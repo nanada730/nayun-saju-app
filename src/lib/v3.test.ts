@@ -117,10 +117,10 @@ describe('v3.0 — 궁합 관계 예시', () => {
   });
 });
 
-describe('v3.0 — 버전', () => {
-  it('3.0.0 (build 4)', () => {
-    expect(APP_VERSION).toBe('3.0.0');
-    expect(APP_BUILD).toBe(4);
+describe('버전 — v3.1.0', () => {
+  it('3.1.0 (build 5)', () => {
+    expect(APP_VERSION).toBe('3.1.0');
+    expect(APP_BUILD).toBe(5);
   });
 
   it('대운 시기 판단은 달릴 때/다질 때 둘 중 하나다', () => {

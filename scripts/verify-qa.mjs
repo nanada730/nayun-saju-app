@@ -124,7 +124,7 @@ check('P1-6 나눔명조·Pretendard·한자 보조 글꼴이 앱 안에서 로�
 
 // ---------- P1-7 버전 표기 ----------
 const footer = await text('.disclaimer');
-check('P1-7 푸터 버전 v3.0.0', footer.includes('v3.0.0'), footer);
+check('P1-7 푸터 버전 v3.1.0', footer.includes('v3.1.0'), footer);
 const trust = await text('.trust-bar');
 check('P1-7 안심 배지 계산 기준 v2.2 (앱 버전과 분리)', trust.includes('계산 기준 v2.2'), trust);
 
@@ -205,7 +205,7 @@ await page.screenshot({ path: '/workspace/downloads/dalbit-qa-fixed-compat.png' 
 await page.click('.nav-btn:has-text("프로필")');
 await page.waitForTimeout(500);
 const appInfo = await page.locator('.card').filter({ hasText: '앱 버전' }).innerText();
-check('P1-7 앱 정보에 버전 3.0.0', appInfo.includes('3.0.0'), appInfo.replace(/\n/g, ' | '));
+check('P1-7 앱 정보에 버전 3.1.0', appInfo.includes('3.1.0'), appInfo.replace(/\n/g, ' | '));
 
 await page.locator('button:has-text("프로필 추가하기")').click();
 await page.waitForTimeout(400);

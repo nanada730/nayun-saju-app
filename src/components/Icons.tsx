@@ -148,3 +148,35 @@ export function IconMoonStar(props: SVGProps<SVGSVGElement>) {
     </svg>
   );
 }
+
+/** 공유 — 위로 향한 화살표가 달린 네모 */
+export function IconShare(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
+      <path d="M12 3v12" />
+      <path d="M8 6.6 12 2.9l4 3.7" />
+      <path d="M5.5 12.5v6.3A2.2 2.2 0 0 0 7.7 21h8.6a2.2 2.2 0 0 0 2.2-2.2v-6.3" />
+    </svg>
+  );
+}
+
+/** 잠금 — 프리미엄 리포트 표시 */
+export function IconLock(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
+      <rect x="4.5" y="10.5" width="15" height="10" rx="2.5" />
+      <path d="M8.2 10.5V7.8a3.8 3.8 0 0 1 7.6 0v2.7" />
+      <path d="M12 14.5v2.2" />
+    </svg>
+  );
+}
+
+/** 별 반짝 — 프리미엄 배지 */
+export function IconGem(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
+      <path d="M7 3.5h10l4 5.5-9 11.5L3 9l4-5.5Z" />
+      <path d="M3 9h18M9.5 9 12 20.5 14.5 9 12 3.5 9.5 9Z" strokeOpacity="0.55" />
+    </svg>
+  );
+}

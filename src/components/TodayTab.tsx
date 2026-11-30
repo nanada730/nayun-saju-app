@@ -5,8 +5,10 @@ import { dailyForecast, groupByMonth, hourlyFlow, scoreDelta } from '../lib/fore
 import { ELEMENT_META } from '../lib/data';
 import { josa } from '../lib/text';
 import { todayActions, todayBubble } from '../lib/voice';
+import { todayCardModel } from '../lib/shareCard';
 import { Hero } from './Hero';
-import { IconCheck, IconX } from './Icons';
+import { ShareSheet } from './ShareSheet';
+import { IconCheck, IconShare, IconX } from './Icons';
 
 function smoothPath(points: Array<{ x: number; y: number }>) {
   if (points.length === 0) return '';
@@ -44,6 +46,7 @@ export function TodayTab({ chart }: { chart: ChartResult }) {
   const delta = useMemo(() => scoreDelta(chart), [chart]);
   const forecast = useMemo(() => dailyForecast(chart, 30), [chart]);
   const [selected, setSelected] = useState(0);
+  const [shareOpen, setShareOpen] = useState(false);
   const selectedDay = forecast[selected] ?? forecast[0];
 
   // 캘린더에서 고른 날이 있으면 아래 흐름·행운·조언을 그날 기준으로 다시 계산합니다.
@@ -57,6 +60,8 @@ export function TodayTab({ chart }: { chart: ChartResult }) {
   const [todayDate, todayWeekday] = splitDateLabel(fortune.dateLabel);
   const dayName = selected === 0 ? '오늘' : `${selectedDay.month}월 ${selectedDay.day}일`;
   const months = useMemo(() => groupByMonth(forecast), [forecast]);
+  const shareMasked = useMemo(() => todayCardModel(chart, shownFortune), [chart, shownFortune]);
+  const shareNamed = useMemo(() => todayCardModel(chart, shownFortune, { showName: true }), [chart, shownFortune]);
 
   const n = flow.slots.length;
   const W = 320;
@@ -110,6 +115,10 @@ export function TodayTab({ chart }: { chart: ChartResult }) {
           <span className="basis-step gold">{shownFortune.basis[2]}</span>
         </div>
       </Hero>
+
+      <button className="btn btn-share btn-block" onClick={() => setShareOpen(true)}>
+        <IconShare width={15} height={15} /> 인스타 공유 카드 저장
+      </button>
 
       <div className="section-title">
         <h2>{dayName} 딱 이것만</h2>
@@ -319,6 +328,10 @@ export function TodayTab({ chart }: { chart: ChartResult }) {
         {dayName}의 운세는 그날의 글자와 내 사주를 규칙표로 맞춰 본 참고 자료예요.
         날짜가 바뀌면 결과도 달라져요. 중요한 결정은 스스로 판단하세요.
       </p>
+
+      {shareOpen && (
+        <ShareSheet masked={shareMasked} named={shareNamed} onClose={() => setShareOpen(false)} />
+      )}
     </div>
   );
 }

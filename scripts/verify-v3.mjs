@@ -212,7 +212,7 @@ checks.push({ name: '스크린샷 dalbit-v3-compat.png', ok: true });
 // ---------- 프로필 ----------
 await go('프로필');
 check('프로필 목록 2명', (await page.locator('.profile-item').count()) === 2);
-check('앱 버전 3.0.0', (await page.locator('.app-main').innerText()).includes('3.0.0'));
+check('앱 버전 3.1.0', (await page.locator('.app-main').innerText()).includes('3.1.0'));
 
 // ---------- 캐릭터 자산 ----------
 for (const f of ['today', 'reading', 'compat']) {

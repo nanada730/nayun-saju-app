@@ -5,7 +5,15 @@ import { ELEMENT_META } from '../lib/data';
 import { PLAIN_GROUP, PLAIN_TEN_GOD } from '../lib/readings';
 import { loveCard, moneyCard, personCard } from '../lib/voice';
 import { josa } from '../lib/text';
+import { characterChips, characterHeadline } from '../lib/character';
+import { PREMIUM_PRODUCTS, type PremiumId } from '../lib/premium';
+import { loadPreview, savePreview } from '../lib/preview';
+import { personCardModel } from '../lib/shareCard';
 import { Hero } from './Hero';
+import { PremiumGate } from './PremiumGate';
+import { PremiumSheet } from './PremiumSheet';
+import { ShareSheet } from './ShareSheet';
+import { IconShare } from './Icons';
 
 const GROUP_META: Record<string, { hanja: string; note: string }> = {
   비겁: { hanja: '比劫', note: '나·동료의 힘' },
@@ -85,6 +93,21 @@ export function ReadingTab({ chart }: { chart: ChartResult }) {
   const year = yearFortune(chart);
   const totalGroups = Object.values(chart.groupCounts).reduce((a, b) => a + b, 0) || 1;
   const dmMeta = ELEMENT_META[chart.dayMasterElement];
+  const character = characterHeadline(chart);
+  const chips = characterChips(chart);
+  const [previewUnlocked, setPreviewUnlocked] = useState(loadPreview);
+  const [premiumOpen, setPremiumOpen] = useState(false);
+  const [premiumId, setPremiumId] = useState<PremiumId | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
+
+  function openPremium(id: PremiumId | null) {
+    setPremiumId(id);
+    setPremiumOpen(true);
+  }
+  function changePreview(v: boolean) {
+    setPreviewUnlocked(v);
+    savePreview(v);
+  }
 
   return (
     <div className="fade-in">
@@ -98,6 +121,31 @@ export function ReadingTab({ chart }: { chart: ChartResult }) {
       >
         <p className="conclusion-title">{conclusion}</p>
       </Hero>
+
+      <div className="char-card card">
+        <span className="char-emoji" aria-hidden="true">{character.emoji}</span>
+        <div className="char-body">
+          <span className="eyebrow">내 사주 한 줄 캐릭터</span>
+          <h3 className="char-name">{character.name}</h3>
+          <p className="char-line">{character.oneLine}</p>
+        </div>
+      </div>
+
+      <div className="char-chips" aria-label="내 사주 한눈에 보기">
+        {chips.map((chip) => (
+          <details className="char-chip" key={chip.key}>
+            <summary>
+              <span className="char-chip-label">{chip.label}</span>
+              <b>{chip.value}</b>
+            </summary>
+            <p>{chip.note}</p>
+          </details>
+        ))}
+      </div>
+
+      <button className="btn btn-share btn-block" onClick={() => setShareOpen(true)}>
+        <IconShare width={15} height={15} /> 인스타 공유 카드 저장
+      </button>
 
       <QCard no="1" title="나는 어떤 사람?" hint="겉모습과 속마음, 강점과 약점" tone="emerald">
         <div className="split">
@@ -310,6 +358,38 @@ export function ReadingTab({ chart }: { chart: ChartResult }) {
           일에서는 ‘{money.title}’ 쪽으로 움직이고, 관계에서는 {love.title}의 리듬을 따라가요.
         </p>
       </div>
+
+      <div className="section-title premium-head">
+        <h2>프리미엄 리포트</h2>
+        <span>목차·분량 먼저 공개</span>
+      </div>
+      <p className="premium-intro">
+        위의 풀이는 여기서 끝까지 다 보여 드렸어요. 아래 리포트는 그 뒤에 이어지는 <b>심화 내용</b>만 담았어요.
+        잠긴 부분은 제목과 분량만 먼저 보여 드려요.
+      </p>
+      {PREMIUM_PRODUCTS.filter((p) => p.id !== 'love').map((p) => (
+        <PremiumGate key={p.id} product={p} onOpen={openPremium} previewUnlocked={previewUnlocked} />
+      ))}
+      <button className="btn btn-block" style={{ marginTop: 4 }} onClick={() => openPremium(null)}>
+        프리미엄 리포트 4종 전체 보기
+      </button>
+
+      {shareOpen && (
+        <ShareSheet
+          masked={personCardModel(chart)}
+          named={personCardModel(chart, { showName: true })}
+          onClose={() => setShareOpen(false)}
+        />
+      )}
+      {premiumOpen && (
+        <PremiumSheet
+          input={{ chart }}
+          initialId={premiumId}
+          preview={previewUnlocked}
+          onPreviewChange={changePreview}
+          onClose={() => setPremiumOpen(false)}
+        />
+      )}
     </div>
   );
 }

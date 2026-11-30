@@ -8,8 +8,14 @@ import {
 } from '../lib/forecast';
 import type { Profile } from '../lib/profiles';
 import { compatHints } from '../lib/voice';
+import { premiumById, type PremiumId } from '../lib/premium';
+import { loadPreview, savePreview } from '../lib/preview';
+import { compatCardModel } from '../lib/shareCard';
 import { Hero } from './Hero';
-import { IconPlus } from './Icons';
+import { PremiumGate } from './PremiumGate';
+import { PremiumSheet } from './PremiumSheet';
+import { ShareSheet } from './ShareSheet';
+import { IconPlus, IconShare } from './Icons';
 
 interface Props {
   profiles: Profile[];
@@ -76,6 +82,19 @@ export function CompatibilityTab({ profiles, activeId, onAdd }: Props) {
   const [directA, setDirectA] = useState<DirectPerson>({ name: '', year: '', month: '1', day: '1', gender: 'female' });
   const [directB, setDirectB] = useState<DirectPerson>({ name: '', year: '', month: '1', day: '1', gender: 'male' });
   const [tierFocus, setTierFocus] = useState<CompatTier | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [premiumOpen, setPremiumOpen] = useState(false);
+  const [premiumId, setPremiumId] = useState<PremiumId | null>(null);
+  const [previewUnlocked, setPreviewUnlocked] = useState(loadPreview);
+
+  function openPremium(id: PremiumId | null) {
+    setPremiumId(id);
+    setPremiumOpen(true);
+  }
+  function changePreview(v: boolean) {
+    setPreviewUnlocked(v);
+    savePreview(v);
+  }
 
   function resolve(slot: Slot, direct: DirectPerson) {
     if (slot.kind === 'direct') return directInput(direct);
@@ -239,8 +258,7 @@ export function CompatibilityTab({ profiles, activeId, onAdd }: Props) {
             <p className="tier-guide">{COMPAT_TIER_GUIDE[result.tier]}</p>
 
             <div className="tier-switch">
-              <span className="tier-switch-label">다른 구간 설명 보기</span>
-              <div className="tier-buttons" role="group" aria-label="다른 구간 설명 보기">
+              <span className="tier-switch-label">다른 구간 설명 보기</span>              <div className="tier-buttons" role="group" aria-label="다른 구간 설명 보기">
                 {TIERS.map((tier) => (
                   <button
                     key={tier}
@@ -263,6 +281,10 @@ export function CompatibilityTab({ profiles, activeId, onAdd }: Props) {
               </div>
             )}
           </div>
+
+          <button className="btn btn-share btn-block" onClick={() => setShareOpen(true)}>
+            <IconShare width={15} height={15} /> 인스타 공유 카드 저장
+          </button>
 
           <div className="section-title">
             <h2>두 사람의 실제 모습</h2>
@@ -345,6 +367,32 @@ export function CompatibilityTab({ profiles, activeId, onAdd }: Props) {
               두 사람의 선택과 노력이 언제나 결과를 바꿔요.
             </p>
           </div>
+
+          <div className="section-title premium-head">
+            <h2>프리미엄 리포트</h2>
+            <span>목차·분량 먼저 공개</span>
+          </div>
+          <PremiumGate product={premiumById('love')} onOpen={openPremium} previewUnlocked={previewUnlocked} />
+          <button className="btn btn-block" style={{ marginTop: 4 }} onClick={() => openPremium(null)}>
+            프리미엄 리포트 4종 전체 보기
+          </button>
+
+          {shareOpen && (
+            <ShareSheet
+              masked={compatCardModel(a, b, result, hints)}
+              named={compatCardModel(a, b, result, hints, { showName: true })}
+              onClose={() => setShareOpen(false)}
+            />
+          )}
+          {premiumOpen && (
+            <PremiumSheet
+              input={{ chart: a.chart, partner: { name: b.name, chart: b.chart } }}
+              initialId={premiumId}
+              preview={previewUnlocked}
+              onPreviewChange={changePreview}
+              onClose={() => setPremiumOpen(false)}
+            />
+          )}
         </>
       )}
     </div>
