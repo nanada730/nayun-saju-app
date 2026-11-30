@@ -438,7 +438,6 @@ function monthList(months: MonthOutlook[], n = 3, kind: 'best' | 'caution' = 'be
     .join(' · ');
 }
 
-/** 세운 문장의 '올해'를 리포트 대상 연도로 바꿔 씁니다. */
 
 /** 일간·오행과 세운 천간의 만남을 한 해 말로 푸는 표 — 일운 문구('…날')를 쓰지 않습니다. */
 const YEAR_MEANING: Record<string, string> = {
