@@ -451,25 +451,29 @@ body {
 }
 
 .hero-plain { display: block; }
-.el-hero-badges { display: flex; gap: 6px; margin-top: 14px; flex-wrap: wrap; }
+.el-hero-badges { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-top: 14px; }
 .el-hero-badge {
-  display: inline-flex;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 3px;
-  padding: 4px 8px;
-  border-radius: 9px;
+  gap: 1px;
+  padding: 7px 2px 6px;
+  border-radius: 11px;
   border: 1px solid transparent;
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 700;
+  line-height: 1.25;
   white-space: nowrap;
 }
-.el-hero-badge b { font-family: var(--serif); font-size: 13px; font-weight: 700; }
+.el-hero-badge b { font-family: var(--serif); font-size: 12px; font-weight: 700; opacity: 0.85; }
 .el-hero-badge i {
   font-style: normal;
-  font-size: 10px;
-  padding: 0 5px;
+  font-size: 9.5px;
+  min-width: 16px;
+  margin-top: 2px;
+  padding: 0 4px;
   border-radius: 99px;
-  background: rgba(255, 255, 255, 0.65);
+  background: rgba(255, 255, 255, 0.72);
 }
 
 /* 첫 화면 보너스 */
