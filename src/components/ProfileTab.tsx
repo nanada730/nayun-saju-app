@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { BirthInput } from '../lib/engine';
 import { DAY_BOUNDARY_LABEL, PLACES, formatBirth } from '../lib/engine';
 import type { Profile } from '../lib/profiles';
-import { APP_VERSION, ENGINE_VERSION, RULESET_VERSION } from '../lib/version';
+import { APP_VERSION, appVersionLabel, ENGINE_VERSION, RULESET_VERSION } from '../lib/version';
 import type { LegalKind } from './LegalSheet';
 import { IconCheck, IconEdit, IconPlus, IconTrash } from './Icons';
 
@@ -111,7 +111,7 @@ export function ProfileTab({ profiles, activeId, onSwitch, onAdd, onEdit, onDele
         <h2>앱 정보</h2>
       </div>
       <div className="card">
-        <SettingRow label="앱 버전" value={APP_VERSION} />
+        <SettingRow label="앱 버전" value={appVersionLabel} />
         <SettingRow label="계산 기준" value={`v${RULESET_VERSION} (규칙표)`} />
         <SettingRow label="계산 엔진" value={`manseryeok ${ENGINE_VERSION}`} />
         <SettingRow label="절입표" value="한국천문연구원 기준 (1800~2300)" />

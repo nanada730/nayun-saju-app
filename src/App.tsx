@@ -9,7 +9,7 @@ import {
   saveProfiles,
   type Profile,
 } from './lib/profiles';
-import { APP_VERSION, RULESET_VERSION } from './lib/version';
+import { appVersionLabel, RULESET_VERSION } from './lib/version';
 import { ChartTab } from './components/ChartTab';
 import { ElementTab } from './components/ElementTab';
 import { TodayTab } from './components/TodayTab';
@@ -276,7 +276,7 @@ export default function App() {
               <footer className="disclaimer">
                 <b>전통 명리학을 참고한 자기성찰·참고용 서비스</b>예요. 의료·재무 같은 중요한 결정을 단정하지 않아요.
                 <div className="source-note">
-                  계산 manseryeok 2.0.0 · 절입표 한국천문연구원 기준 · v{APP_VERSION}
+                  계산 manseryeok 2.0.0 · 절입표 한국천문연구원 기준 · {appVersionLabel}
                 </div>
                 <nav className="legal-links" aria-label="약관 및 정책">
                   <button type="button" className="link-btn" onClick={() => setLegal('privacy')}>개인정보처리방침</button>
