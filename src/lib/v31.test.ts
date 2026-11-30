@@ -438,9 +438,12 @@ describe('v3.1 — 공유 카드 3종', () => {
 
     const result = compatibility(ME, YOU, '테스트', '지인');
     const masked = compatCardModel({ name: '테스트', chart: ME }, { name: '지인', chart: YOU }, result, compatHints(ME, YOU));
-    expect(masked.title).toBe(`테스트 × ${PARTNER_MASK}`);
+    expect(masked.title).toBe(`나 × ${PARTNER_MASK}`);
     const maskedAll = [masked.title, masked.subtitle, ...masked.lines, ...masked.chips].join(' ');
     expect(maskedAll).not.toContain('지인');
+    expect(maskedAll).not.toContain('테스트');
+    const selfOnly = compatCardModel({ name: '테스트', chart: ME }, { name: '지인', chart: YOU }, result, compatHints(ME, YOU), { showName: true });
+    expect(selfOnly.title).toBe(`테스트 × ${PARTNER_MASK}`);
     const both = compatCardModel(
       { name: '테스트', chart: ME },
       { name: '지인', chart: YOU },

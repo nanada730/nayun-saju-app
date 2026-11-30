@@ -175,13 +175,13 @@ const opts = await page.locator('.compat-pickers select').first().locator('optio
 check('4) 저장 프로필 선택지', opts.includes('나') && opts.includes('엄마'), opts.join(','));
 const compatScore = Number(await page.locator('.compat-score b').innerText());
 check('4) 100점 궁합 점수', compatScore >= 5 && compatScore <= 99, `score=${compatScore}`);
-check('4) 추천/보류/비추천 3버튼', (await page.locator('.tier-btn').count()) === 3);
+check('4) 궁합 구간 3버튼', (await page.locator('.tier-btn').count()) === 3);
 const computedTier = await page.locator('.tier-btn.computed').innerText();
-check('4) 판정 표시', /추천|보류|비추천/.test(computedTier), computedTier.replace(/\n/g, ' '));
+check('4) 구간 표시', /잘 맞춰 가는 편|노력이 필요한 편|결이 다른 편/.test(computedTier), computedTier.replace(/\n/g, ' '));
 await shot('nayun-saju-v2-compat.png');
-await page.locator('.tier-btn', { hasText: '보류' }).click();
+await page.locator('.tier-btn', { hasText: '노력이 필요한 편' }).click();
 await page.waitForTimeout(250);
-check('4) 3버튼 클릭 반응', (await page.locator('.tier-btn.active').innerText()).includes('보류'));
+check('4) 3버튼 클릭 반응', (await page.locator('.tier-btn.active').innerText()).includes('노력이 필요한 편'));
 check('4) 케미 포인트', (await page.locator('.compat-list.chem li').count()) >= 1, `chem=${await page.locator('.compat-list.chem li').count()}`);
 check('4) 부딪히는 지점 영역', (await page.locator('.section-title:has-text("부딪히는 지점")').count()) === 1);
 check('4) 한 줄 판정 + 참고 고지', (await page.locator('.compat-verdict').innerText()).length > 10 && (await page.locator('.app-main').innerText()).includes('참고 자료'));

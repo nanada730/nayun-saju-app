@@ -187,10 +187,10 @@ const badgeCount = await page.locator('.compat-verdict-badge').count();
 const badgeText = await text('.compat-verdict-badge');
 const tier = badgeText.split(' | ')[1] ?? '';
 check('P0-1 판정 배지는 한 곳에만 있다', badgeCount === 1, `${badgeCount}개 · ${badgeText}`);
-const expectTier = score >= 78 ? '추천' : score >= 58 ? '보류' : '비추천';
+const expectTier = score >= 66 ? '잘 맞춰 가는 편' : score >= 52 ? '노력이 필요한 편' : '결이 다른 편';
 check('P0-1 배지 판정이 점수 구간과 같다', badgeText.includes(expectTier), `${score}점 → ${badgeText}`);
 
-await page.locator('.tier-btn', { hasText: '비추천' }).click();
+await page.locator('.tier-btn', { hasText: '결이 다른 편' }).click();
 await page.waitForTimeout(300);
 const alt = (await page.locator('.tier-alt').count()) === 1 ? await text('.tier-alt') : '';
 check('P0-1 다른 구간 설명은 이 궁합의 판정을 함께 밝힌다', alt.includes(`이 궁합의 참고 지수는 ${expectTier} ${score}점`), alt.slice(0, 160));

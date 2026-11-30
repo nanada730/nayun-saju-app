@@ -17,6 +17,7 @@ import type { CompatibilityResult } from './forecast';
 import type { CompatHints } from './voice';
 import { DAY_MASTER } from './readings';
 import { characterHeadline } from './character';
+import { josa } from './text';
 
 export type ShareCardKind = 'today' | 'person' | 'compat';
 
@@ -131,19 +132,21 @@ export function compatCardModel(
   opts: ShareCardOptions = {},
 ): ShareCardModel {
   const size = SHARE_SIZE.compat;
-  const partner = opts.showPartnerName ? b.name : PARTNER_MASK;
-  // 상대 이름을 가릴 때는 제목뿐 아니라 본문 문장에 들어간 이름도 가립니다.
-  const maskPartner = (text: string) =>
-    opts.showPartnerName || !b.name.trim() ? text : text.split(b.name.trim()).join(PARTNER_MASK);
+  // 상대 이름은 기본으로 가리고, 내 이름도 '내 이름 표시'를 켜기 전에는 '나'로 씁니다.
+  const selfLabel = opts.showName && a.name.trim() ? a.name.trim() : '나';
+  const partnerLabel = opts.showPartnerName && b.name.trim() ? b.name.trim() : PARTNER_MASK;
+  // 궁합 요약의 앞부분(이름·점수)은 카드에 맞게 다시 씁니다 — 조사가 틀어지지 않게.
+  const [, ...summaryBody] = result.summary.split(' — ');
+  const cardSummary = `${selfLabel}${josa(selfLabel, '과/와')} ${partnerLabel}${josa(partnerLabel, '은/는')} ${result.score}점 — ${summaryBody.join(' — ')}`;
   return {
     kind: 'compat',
     ...size,
     eyebrow: '두 사람의 궁합 · 참고 지수',
-    title: maskPartner(`${a.name} × ${partner}`),
+    title: `${selfLabel} × ${partnerLabel}`,
     subtitle: `${DAY_MASTER[a.chart.dayMaster].title} × ${DAY_MASTER[b.chart.dayMaster].title}`,
     score: result.score,
     scoreSuffix: '/100',
-    lines: [maskPartner(result.summary), maskPartner(hints.tempo)],
+    lines: [cardSummary, hints.tempo],
     chips: [`${a.chart.dayMaster}(${a.chart.dayMasterElement}) × ${b.chart.dayMaster}(${b.chart.dayMasterElement})`],
     badges: [a.chart.dayMaster, b.chart.dayMaster],
     meta: '두 사람 생년월일시 비공개',
