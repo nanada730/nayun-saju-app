@@ -48,6 +48,8 @@ export interface ShareCardModel {
   name: string | null;
   /** 궁합 카드의 두 사람 중심 글자(갑·정 등) — 원 안에 표시 */
   badges?: [string, string];
+  /** 카드 가운데 여백을 채우는 한 줄 정보 (오늘: 행운의 색·방향) */
+  extra?: { label: string; value: string } | null;
   footer: string;
 }
 
@@ -84,6 +86,7 @@ export function todayCardModel(
     scoreSuffix: '/100',
     lines: [fortune.conclusion, fortune.advice[0] ?? '무리하지 않고 내 속도로 가면 돼요.'],
     chips: [...fortune.basis],
+    extra: { label: '오늘의 행운', value: `${fortune.lucky.color} · ${fortune.lucky.direction}` },
     meta: maskBirth(chart.input),
     name: nameOf(chart.input, opts),
     footer: SHARE_FOOTER,
@@ -102,7 +105,7 @@ export function personCardModel(chart: ChartResult, opts: ShareCardOptions = {})
     subtitle: `중심 글자 ${chart.dayMaster}(${chart.dayMasterElement}) · ${dm.keywords.join(' · ')}`,
     score: null,
     scoreSuffix: '',
-    lines: [c.oneLine, `강점 — ${dm.strength}`, `그림자 — ${c.shadow}`],
+    lines: [c.oneLine, `강점 — ${dm.strength}`, `그림자 — ${c.shadow}`, `한 마디 — ${dm.note}`],
     chips: dm.keywords,
     meta: maskBirth(chart.input),
     name: nameOf(chart.input, opts),
@@ -132,7 +135,7 @@ export function compatCardModel(
       `${a.chart.dayMaster}(${a.chart.dayMasterElement}) × ${b.chart.dayMaster}(${b.chart.dayMasterElement})`,
     ],
     badges: [a.chart.dayMaster, b.chart.dayMaster],
-    meta: `${maskBirth(a.chart.input)} · ${maskBirth(b.chart.input)}`,
+    meta: '두 사람 생년월일시 비공개',
     name: nameOf(a.chart.input, opts),
     footer: SHARE_FOOTER,
   };

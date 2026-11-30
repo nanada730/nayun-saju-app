@@ -113,6 +113,7 @@ function drawPill(ctx: CanvasRenderingContext2D, x: number, y: number, text: str
 
 function drawFooter(ctx: CanvasRenderingContext2D, model: ShareCardModel) {
   const { width, height } = model;
+  ctx.save();
   ctx.textAlign = 'center';
   ctx.font = `600 30px ${SANS}`;
   ctx.fillStyle = GOLD_DEEP;
@@ -130,9 +131,11 @@ function drawFooter(ctx: CanvasRenderingContext2D, model: ShareCardModel) {
   g.addColorStop(1, 'rgba(201,162,77,0)');
   ctx.fillStyle = g;
   ctx.fillRect(140, height - 136, width - 280, 2);
+  ctx.restore();
 }
 
 function drawGauge(ctx: CanvasRenderingContext2D, cx: number, cy: number, score: number, r = 108) {
+  ctx.save();
   ctx.lineWidth = 14;
   ctx.strokeStyle = 'rgba(255,255,255,0.16)';
   ctx.beginPath();
@@ -152,6 +155,7 @@ function drawGauge(ctx: CanvasRenderingContext2D, cx: number, cy: number, score:
   ctx.font = `500 24px ${SANS}`;
   ctx.fillStyle = 'rgba(255,255,255,0.72)';
   ctx.fillText('/100', cx, cy + 52);
+  ctx.restore();
 }
 
 /* ------------------------------------------------------------------ */
@@ -159,7 +163,7 @@ function drawGauge(ctx: CanvasRenderingContext2D, cx: number, cy: number, score:
 function layoutToday(ctx: CanvasRenderingContext2D, model: ShareCardModel) {
   const { width, height } = model;
   const M = 72;
-  const heroH = 900;
+  const heroH = 972;
 
   // 히어로 — 딥네이비 카드
   ctx.save();
@@ -195,14 +199,14 @@ function layoutToday(ctx: CanvasRenderingContext2D, model: ShareCardModel) {
   ctx.fillStyle = 'rgba(255,255,255,0.72)';
   ctx.fillText(clampText(ctx, model.subtitle, width - M * 2 - 320), M + 64, ty + 14);
 
-  if (model.score !== null) drawGauge(ctx, width - 210, 690, model.score);
+  if (model.score !== null) drawGauge(ctx, width - 210, 640, model.score);
 
   // 오늘 한 문장
   ctx.font = `700 44px ${SERIF}`;
   ctx.fillStyle = '#FFFFFF';
   const cLines = wrapText(ctx, model.lines[0] ?? '', width - M * 2 - 360);
-  let cy = 760;
-  for (const l of cLines.slice(0, 3)) {
+  let cy = 790;
+  for (const l of cLines.slice(0, 2)) {
     ctx.fillText(l, M + 64, cy);
     cy += 60;
   }
@@ -210,7 +214,7 @@ function layoutToday(ctx: CanvasRenderingContext2D, model: ShareCardModel) {
   // 아래 — 본문
   ctx.font = `400 40px ${SANS}`;
   ctx.fillStyle = INK;
-  let y = 1080;
+  let y = 1136;
   for (const line of model.lines.slice(1, 3)) {
     for (const l of wrapText(ctx, line, width - M * 2)) {
       ctx.fillText(l, M + 8, y);
@@ -230,20 +234,29 @@ function layoutToday(ctx: CanvasRenderingContext2D, model: ShareCardModel) {
     x += w + 14;
   }
 
-  // 신뢰 문구 블록
-  ctx.fillStyle = SURFACE;
-  ctx.strokeStyle = 'rgba(201,162,77,0.35)';
-  ctx.lineWidth = 2;
-  roundRect(ctx, M, height - 360, width - M * 2, 150, 36);
-  ctx.fill();
-  ctx.stroke();
-  ctx.font = `700 34px ${SERIF}`;
-  ctx.fillStyle = INK;
-  ctx.textAlign = 'center';
-  ctx.fillText('같은 사주엔 같은 답 · 광고 없음', width / 2, height - 292);
+  // 오늘의 행운 — 가운데 여백을 채우는 한 줄
+  if (model.extra) {
+    const midY = Math.min(chipY + 220, height - 480);
+    ctx.textAlign = 'center';
+    ctx.font = `600 26px ${SANS}`;
+    ctx.fillStyle = 'rgba(168,131,47,0.85)';
+    ctx.fillText(model.extra.label, width / 2, midY);
+    ctx.font = `700 52px ${SERIF}`;
+    ctx.fillStyle = INK;
+    ctx.fillText(model.extra.value, width / 2, midY + 70);
+    ctx.strokeStyle = 'rgba(201,162,77,0.45)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(width / 2 - 78, midY + 112);
+    ctx.lineTo(width / 2 + 78, midY + 112);
+    ctx.stroke();
+  }
+
+  // 맨 아래 — 개인정보 안내 한 줄
   ctx.font = `400 26px ${SANS}`;
   ctx.fillStyle = INK_SOFT;
-  ctx.fillText('생년월일시는 기기 안에서만 계산하고, 카드에는 남기지 않아요.', width / 2, height - 244);
+  ctx.textAlign = 'center';
+  ctx.fillText('생년월일시는 기기 안에서만 계산하고, 카드에는 남기지 않아요.', width / 2, height - 238);
 
   drawFooter(ctx, model);
 }
@@ -307,8 +320,9 @@ function layoutPerson(ctx: CanvasRenderingContext2D, model: ShareCardModel) {
     y += 14;
   }
 
+  ctx.textAlign = 'left';
   let x = M + 6;
-  const chipY = Math.min(y + 44, height - 270);
+  const chipY = Math.min(y + 40, height - 250);
   ctx.font = `600 28px ${SANS}`;
   for (const chip of model.chips.slice(0, 4)) {
     const w = ctx.measureText(chip).width + 52;
@@ -368,10 +382,10 @@ function layoutCompat(ctx: CanvasRenderingContext2D, model: ShareCardModel) {
     ctx.textBaseline = 'alphabetic';
   }
   // 가운데 하트
-  ctx.font = `700 40px ${SANS}`;
+  ctx.font = `700 34px ${SANS}`;
   ctx.fillStyle = GOLD;
   ctx.textBaseline = 'middle';
-  ctx.fillText('·', width / 2, cy);
+  ctx.fillText('♥', width / 2, cy);
 
   ctx.textAlign = 'left';
   ctx.font = `700 78px ${SERIF}`;
@@ -396,8 +410,9 @@ function layoutCompat(ctx: CanvasRenderingContext2D, model: ShareCardModel) {
     y += 16;
   }
 
+  ctx.textAlign = 'left';
   let x = M + 6;
-  const chipY = Math.min(y + 40, height - 280);
+  const chipY = Math.min(y + 40, height - 300);
   ctx.font = `600 28px ${SANS}`;
   for (const chip of model.chips.slice(0, 3)) {
     const w = ctx.measureText(chip).width + 52;
@@ -406,14 +421,11 @@ function layoutCompat(ctx: CanvasRenderingContext2D, model: ShareCardModel) {
     x += w + 14;
   }
 
-  // 판정 배지 그림자 영역
-  ctx.fillStyle = 'rgba(201,162,77,0.10)';
-  roundRect(ctx, M, height - 316, width - M * 2, 96, 30);
-  ctx.fill();
-  ctx.font = `700 30px ${SERIF}`;
-  ctx.fillStyle = INK;
+  // 참고 안내 — 칩과 겹치지 않게 아래 고정
+  ctx.font = `500 27px ${SANS}`;
+  ctx.fillStyle = INK_SOFT;
   ctx.textAlign = 'center';
-  ctx.fillText('참고 지수예요 · 두 사람의 선택이 언제나 결과를 바꿔요', width / 2, height - 254);
+  ctx.fillText('참고 지수예요 · 두 사람의 선택이 언제나 결과를 바꿔요', width / 2, chipY + 96);
 
   drawFooter(ctx, model);
 }
