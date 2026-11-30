@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ChartResult } from '../lib/engine';
 import { buildNarratives } from '../lib/engine';
 import { luckTimeline, nextLuckDday, oneLineConclusion, yearFortune } from '../lib/forecast';
@@ -16,6 +16,14 @@ const GROUP_META: Record<string, { hanja: string; note: string }> = {
 
 export function ReadingTab({ chart }: { chart: ChartResult }) {
   const [why, setWhy] = useState(false);
+  const timelineRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = timelineRef.current;
+    const current = box?.querySelector('.tl-item.current') as HTMLElement | null;
+    if (box && current) {
+      box.scrollLeft = Math.max(0, current.offsetLeft - 14);
+    }
+  }, [chart]);
   const { personality, work, relation } = buildNarratives(chart);
   const conclusion = oneLineConclusion(chart);
   const dday = nextLuckDday(chart);
@@ -84,7 +92,7 @@ export function ReadingTab({ chart }: { chart: ChartResult }) {
             <span>0세 → 현재 → 미래</span>
           </div>
           <div className="card">
-            <div className="timeline">
+            <div className="timeline" ref={timelineRef}>
               {timeline.items[0]?.age > 0 && (
                 <div className="tl-item past">
                   <div className="tl-age">0–{timeline.items[0].age}세</div>
