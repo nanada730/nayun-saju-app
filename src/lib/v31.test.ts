@@ -170,11 +170,14 @@ describe('v3.1.1 — 실명·자리표시·문구 오류 제거', () => {
     }
   });
 
-  it('연간 테마는 언제나 "…의 해"로 만든다', () => {
+  it('연간 테마는 언제나 자연스러운 "…해"로 만든다', () => {
     for (const y of [2026, 2027, 2028]) {
       const yf = yearFortune(ME, y);
-      expect(yf.theme.endsWith('의 해')).toBe(true);
+      // v3.1.2: 관형형(…하는)에는 '의'를 붙이지 않습니다 — '…하는의 해' 금지.
+      expect(yf.theme.endsWith('해')).toBe(true);
       expect(yf.theme).not.toContain('날');
+      expect(yf.theme).not.toContain('하는의');
+      expect(yf.theme).not.toContain('의의');
     }
     const r = premiumReport({ chart: ME }, 'wealth');
     expect(r.sections.flatMap((s) => s.paragraphs).join(' ')).not.toContain('날의 해');

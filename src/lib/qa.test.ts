@@ -190,8 +190,8 @@ describe('P0-1 궁합 구간은 점수와 한 곳에서만 정한다', () => {
 });
 
 describe('P1-7·P1-8 버전 표기와 내부 식별자', () => {
-  it('앱 버전은 한 곳(version.ts)에서 3.1.1로 관리된다', () => {
-    expect(APP_VERSION).toBe('3.1.1');
+  it('앱 버전은 한 곳(version.ts)에서 3.1.2로 관리된다', () => {
+    expect(APP_VERSION).toBe('3.1.2');
     expect(RULESET_VERSION).toBe('2.2');
   });
 

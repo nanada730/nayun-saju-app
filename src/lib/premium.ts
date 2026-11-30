@@ -30,7 +30,7 @@ import {
   type CompatibilityResult,
 } from './forecast';
 import { DAY_MASTER, PLAIN_GROUP, TEN_GOD_READING } from './readings';
-import { josa } from './text';
+import { ieyo, josa } from './text';
 import { loveCard } from './voice';
 
 export type PremiumId = 'newyear' | 'wealth' | 'love' | 'allinone';
@@ -66,6 +66,44 @@ export interface PremiumProduct {
   /** 풀이 탭 / 궁합 탭 중 어디에 붙는지 */
   where: 'reading' | 'compat' | 'both';
 }
+
+/**
+ * 궁합 리포트의 파트 제목 — **상품 정의(목차·소개)**와 **본문 제목**이 이 상수를 같이 씁니다.
+ * 상대를 고른 모드에서는 목차·소개·잠금 카드·본문이 모두 이 제목을 씁니다. (v3.1.2)
+ */
+export const LOVE_HEADINGS = {
+  solo: ['끌리는 사람과 반복되는 패턴', '인연이 움직이는 때', '오래 가는 3가지 약속'],
+  partner: ['두 사람의 기질 지도', '부딪히는 구조와 두 사람이 함께 움직이기 좋은 달', '오래 가는 3가지 약속'],
+} as const;
+
+/** 혼자 볼 때(내 연애) 목차 */
+export const LOVE_PARTS_SOLO: PremiumPart[] = [
+  { no: '01', title: LOVE_HEADINGS.solo[0], hook: '왜 같은 사람에게 자꾸 마음이 갈까요?', lines: 4, unit: '문단' },
+  { no: '02', title: LOVE_HEADINGS.solo[1], hook: '다음 흐름은 몇 월부터 움직일까요?', lines: 4, unit: '문단' },
+  { no: '03', title: LOVE_HEADINGS.solo[2], hook: '이 관계를 지키는 규칙은 무엇일까요?', lines: 3, unit: '줄' },
+];
+
+/** 상대를 고른 모드(궁합) 목차 — 본문 분량과 1:1로 맞춘 값입니다. */
+export const LOVE_PARTS_PARTNER: PremiumPart[] = [
+  { no: '01', title: LOVE_HEADINGS.partner[0], hook: '두 사람은 어디가 닮고, 어디서 어긋날까요?', lines: 4, unit: '문단' },
+  { no: '02', title: LOVE_HEADINGS.partner[1], hook: '두 사람이 부딪히는 자리와, 함께 움직이기 좋은 달은 언젠가요?', lines: 5, unit: '문단' },
+  { no: '03', title: LOVE_HEADINGS.partner[2], hook: '이 관계를 지키는 규칙은 무엇일까요?', lines: 3, unit: '줄' },
+];
+
+export const LOVE_INCLUDES_SOLO: string[] = [
+  '내가 끌리는 사람의 결과 관계에서 반복되는 패턴',
+  '인연이 움직이기 쉬운 달 3곳 (내 사주와 세운의 관계)',
+  '가까워지는 속도, 서운함이 쌓이는 자리, 곁에 두면 좋은 사람',
+  '오래 가는 약속 3개 — 다툰 날의 대화 순서까지',
+];
+
+/** 상대를 고른 모드의 '이런 내용이 들어 있어요' — 목차·본문과 같은 내용만 적습니다. */
+export const LOVE_INCLUDES_PARTNER: string[] = [
+  '두 사람의 기질 지도 — 오행의 결, 돈·시간 감각, 갈등 회복 속도, 사람 사이 경계',
+  '부딪히는 구조 — 생활 자리의 충·형·파·해와 결정 방식 차이, 줄이는 순서 3단계',
+  '두 사람에게 함께 좋은 달 3곳과 조심할 달 1곳 (두 명식의 월별 점수 평균)',
+  '오래 가는 약속 3개 — 다툰 날의 대화 순서까지',
+];
 
 export const PREMIUM_PRODUCTS: PremiumProduct[] = [
   {
@@ -138,17 +176,8 @@ export const PREMIUM_PRODUCTS: PremiumProduct[] = [
     hook: '우리, 어디서 부딪히고 어디서 오래 갈까요?',
     partLabel: '심화 3파트',
     where: 'both',
-    parts: [
-      { no: '01', title: '끌리는 사람과 반복되는 패턴', hook: '왜 같은 사람에게 자꾸 마음이 갈까요?', lines: 4, unit: '문단' },
-      { no: '02', title: '인연이 움직이는 때', hook: '다음 흐름은 몇 월부터 움직일까요?', lines: 4, unit: '문단' },
-      { no: '03', title: '오래 가는 3가지 약속', hook: '이 관계를 지키는 규칙은 무엇일까요?', lines: 3, unit: '줄' },
-    ],
-    includes: [
-      '내가 끌리는 사람의 결과 관계에서 반복되는 패턴',
-      '인연이 움직이기 쉬운 달 3곳 (내 사주와 세운의 관계)',
-      '두 사람의 돈·시간 감각, 갈등 회복 속도, 사람 사이 경계',
-      '오래 가는 약속 3개 — 다툰 날의 대화 순서까지',
-    ],
+    parts: LOVE_PARTS_SOLO,
+    includes: LOVE_INCLUDES_SOLO,
   },
   {
     id: 'allinone',
@@ -177,10 +206,25 @@ export const PREMIUM_PRODUCTS: PremiumProduct[] = [
   },
 ];
 
-export function premiumById(id: PremiumId): PremiumProduct {
+/**
+ * 상품 정의를 가져옵니다.
+ * 궁합(love)은 상대를 고른 모드인지에 따라 목차·소개가 달라집니다 — 본문과 항상 같은 값을 쓰기 위해
+ * 상품을 부를 때 입력(input)을 같이 넘깁니다. (v3.1.2)
+ */
+export function premiumById(id: PremiumId, input?: PremiumInput): PremiumProduct {
   const found = PREMIUM_PRODUCTS.find((p) => p.id === id);
   if (!found) throw new Error(`unknown premium product: ${id}`);
+  if (id === 'love' && input?.partner) {
+    return { ...found, parts: LOVE_PARTS_PARTNER, includes: LOVE_INCLUDES_PARTNER };
+  }
   return found;
+}
+
+/** 제목만 필요할 때 쓰는 목차 항목 — 파트 번호로 제목을 찾습니다. */
+export function loveHeading(no: string, partner: boolean): string {
+  const list = partner ? LOVE_HEADINGS.partner : LOVE_HEADINGS.solo;
+  const idx = Number(no) - 1;
+  return list[idx] ?? '';
 }
 
 /** 결제 버튼 위에 반드시 보이는 고지 (전자상거래법 제13·17조 · 참고용) */
@@ -337,6 +381,68 @@ export function cautionMonths(months: MonthOutlook[], n = 2): MonthOutlook[] {
 }
 
 /* ------------------------------------------------------------------ */
+/* 1-b. 두 사람의 열두 달 (궁합 심화 02)                               */
+/* ------------------------------------------------------------------ */
+
+export interface CoupleMonth {
+  year: number;
+  month: number;
+  /** '2027년 3월' */
+  label: string;
+  /** 두 사람 점수의 평균 (0~100) */
+  score: number;
+  headline: string;
+}
+
+function coupleMonthHeadline(score: number): string {
+  if (score >= 66) return '두 사람 모두에게 힘이 실리는 달';
+  if (score >= 52) return '한 사람은 앞으로, 한 사람은 잠깐 쉬어 가는 달';
+  return '두 사람 모두 여유를 두는 게 좋은 달';
+}
+
+/**
+ * 앞으로 12개월 — 같은 달에 놓인 두 사람의 월별 점수를 평균합니다.
+ * '함께 움직이기 좋은 달'은 이 배열 하나에서만 고릅니다(상품 소개와 본문이 같은 값).
+ */
+export function coupleMonths(a: ChartResult, b: ChartResult, from = todayInSeoul()): CoupleMonth[] {
+  const cacheA = new Map<number, MonthOutlook[]>();
+  const cacheB = new Map<number, MonthOutlook[]>();
+  const monthsOf = (chart: ChartResult, year: number, cache: Map<number, MonthOutlook[]>) => {
+    const hit = cache.get(year);
+    if (hit) return hit;
+    const made = monthlyOutlook(chart, year);
+    cache.set(year, made);
+    return made;
+  };
+  const out: CoupleMonth[] = [];
+  for (let i = 0; i < 12; i += 1) {
+    const d = new Date(Date.UTC(from.year, from.month - 1 + i, 1));
+    const year = d.getUTCFullYear();
+    const month = d.getUTCMonth() + 1;
+    const am = monthsOf(a, year, cacheA)[month - 1];
+    const bm = monthsOf(b, year, cacheB)[month - 1];
+    const score = clamp((am.score + bm.score) / 2, 0, 100);
+    out.push({ year, month, label: `${year}년 ${month}월`, score, headline: coupleMonthHeadline(score) });
+  }
+  return out;
+}
+
+/** 함께 좋은 달 — 점수 높은 순, 동점이면 앞 달부터 */
+export function coupleBestMonths(months: CoupleMonth[], n = 3): CoupleMonth[] {
+  return [...months]
+    .sort((x, y) => y.score - x.score || x.year - y.year || x.month - y.month)
+    .slice(0, n);
+}
+
+/** 함께 조심할 달 — 점수 낮은 순. 좋은 달과 겹치지 않게 고릅니다. */
+export function coupleCautionMonth(months: CoupleMonth[], exclude: CoupleMonth[] = []): CoupleMonth {
+  const skip = new Set(exclude.map((m) => `${m.year}-${m.month}`));
+  const pool = months.filter((m) => !skip.has(`${m.year}-${m.month}`));
+  const list = pool.length > 0 ? pool : months;
+  return [...list].sort((x, y) => x.score - y.score || x.year - y.year || x.month - y.month)[0];
+}
+
+/* ------------------------------------------------------------------ */
 /* 2. 리포트 본문                                                       */
 /* ------------------------------------------------------------------ */
 
@@ -473,13 +579,13 @@ function newYearReport({ chart, year = 2027 }: PremiumInput): PremiumReport {
         heading: `${year}년의 큰 흐름`,
         badge: '',
         paragraphs: [
-          `${year}년은 ${yf.pillar.korean}(${yf.pillar.hanja})의 해예요. 내 중심 글자 ${chart.dayMaster}(${chart.dayMasterElement})${josa(chart.dayMasterElement, '과/와')} 이 해의 첫 글자 ${yf.pillar.stem}${josa(yf.pillar.stem, '이/가')} 만나 ${yf.tenGod}의 결을 만들어요.`,
+          `${year}년은 ${yf.pillar.korean}(${yf.pillar.hanja})의 해예요. 내 중심 글자 ${chart.dayMaster}(${chart.dayMasterElement})${josa(`${chart.dayMaster}(${chart.dayMasterElement})`, '과/와')} 이 해의 첫 글자 ${yf.pillar.stem}${josa(yf.pillar.stem, '이/가')} 만나 ${yf.tenGod}의 결을 만들어요.`,
           `${YEAR_MEANING[yf.tenGod] ?? '한 해의 흐름을 천천히 살펴보세요.'}`,
           `점수로 보면 ${yf.score}점이에요. 50점을 기준으로 봤을 때 ${yf.score >= 65 ? '평소보다 힘이 실리는 해라서, 미뤄 둔 일을 꺼내기 좋아요' : yf.score >= 50 ? '무리하지 않으면 담담하게 지나가는 해예요' : '속도를 줄이고 안을 다지는 쪽이 유리한 해예요'}.`,
-          `${dm.title}의 결을 가진 사람에게 이 해는 ‘${yf.theme}’으로 남아요. 크게 바꾸기보다 한 가지를 끝까지 가져가는 쪽을 권해요.`,
+          `${dm.title}의 결을 가진 사람에게 이 해는 ‘${yf.theme}’${josa(`‘${yf.theme}’`, '으로/로')} 남아요. 크게 바꾸기보다 한 가지를 끝까지 가져가는 쪽을 권해요.`,
         ],
         bullets: [
-          `세운 첫 글자 ${yf.pillar.stem}(${yearEl}) — 내 중심 글자 ${chart.dayMaster}(${chart.dayMasterElement})와 만나는 자리`,
+          `세운 첫 글자 ${yf.pillar.stem}(${yearEl}) — 내 중심 글자 ${chart.dayMaster}(${chart.dayMasterElement})${josa(`${chart.dayMaster}(${chart.dayMasterElement})`, '과/와')} 만나는 자리`,
           `세운 지지 ${yf.pillar.branch} — 내 일지 ${dayBranch}${josa(dayBranch, '과/와')} ${yearRel ? yearRel.type : '두드러지는 합·충 없음'}`,
           `참고 점수 ${yf.score}점 · ${year}년 세운 계산(7월 1일 정오 기준)`,
         ],
@@ -536,8 +642,8 @@ function wealthReport({ chart }: PremiumInput): PremiumReport {
         heading: '내 돈의 그릇',
         badge: '',
         paragraphs: [
-          `내 사주에서 가장 두꺼운 힘은 ‘${PLAIN_GROUP[dominant] ?? dominant}’이에요. 여덟 글자 중 ${dominantCount}개, ${pct(dominant)}%를 차지해요.`,
-          `그 힘이 돈에서 나타나는 방식이 ‘${vessel.name}’이에요. ${vessel.body}`,
+          `내 사주에서 가장 두꺼운 힘은 ‘${PLAIN_GROUP[dominant] ?? dominant}’${ieyo(`‘${PLAIN_GROUP[dominant] ?? dominant}’`)}. 여덟 글자 중 ${dominantCount}개, ${pct(dominant)}%를 차지해요.`,
+          `그 힘이 돈에서 나타나는 방식이 ‘${vessel.name}’${ieyo(`‘${vessel.name}’`)}. ${vessel.body}`,
           `버는 힘 ${vessel.earn} · 모으는 힘 ${vessel.keep} · 나누는 힘 ${vessel.share}로 계산했어요. ${vessel.keep >= vessel.earn ? '모으는 힘이 버는 힘보다 커서, 들어온 돈을 지키는 쪽에 강점이 있어요. 대신 들어오는 길이 하나면 그 하나가 막힐 때 크게 흔들려요.' : '버는 힘이 모으는 힘보다 커서, 들어오는 길을 넓히는 쪽에 강점이 있어요. 대신 들어온 돈을 붙잡아 두는 규칙이 없으면 손에 남는 것이 적어요.'}`,
           `그래서 이 그릇에는 순서가 필요해요. 들어온 돈은 ① 고정비 ② 변동비 ③ 사람 비용 순서로 먼저 떼어 두세요. ${vessel.name === '나눠 쓰는 그릇' ? '특히 ③에서 “이번엔 내가 낼게”가 반복되지 않게, 달마다 상한을 정해 두는 것이 핵심이에요.' : vessel.name === '만들어 버는 그릇' ? '특히 ②에서 만들기 위해 쓰는 돈과 그냥 쓰는 돈을 구분해 두면, 다음 결과물을 만들 재료가 남아요.' : vessel.name === '모으는 그릇' ? '특히 ①을 자동이체로 고정해 두면, 남은 돈으로 판단하는 일이 줄어들어요.' : '특히 ③에서 사람에게 쓰는 돈을 먼저 떼어 두면, 단계를 밟는 동안 흔들리지 않아요.'}`,
         ],
@@ -632,13 +738,18 @@ function loveReport({ chart, partner }: PremiumInput): PremiumReport {
   const partnerDay = partner ? dayBranchOf(partner.chart) : null;
   const dayRelType = partnerDay ? (dayBranch === partnerDay ? null : branchRelation(dayBranch, partnerDay)?.type ?? null) : null;
 
+  // 두 사람의 열두 달 — 상품 소개의 '달 3곳·1곳'과 본문이 같은 배열을 씁니다.
+  const togetherMonths = partner ? coupleMonths(chart, partner.chart) : [];
+  const togetherBest = coupleBestMonths(togetherMonths, 3).sort((a, b) => a.year - b.year || a.month - b.month);
+  const togetherCaution = togetherMonths.length > 0 ? coupleCautionMonth(togetherMonths, togetherBest) : null;
+
   const dominantOf = (c: ChartResult) =>
     (Object.entries(c.groupCounts) as Array<[string, number]>).sort((a, b) => b[1] - a[1])[0][0];
 
   const sections: ReportSection[] = [
     {
       no: '01',
-      heading: partner ? '두 사람의 기질 지도' : '끌리는 사람과 반복되는 패턴',
+      heading: loveHeading('01', Boolean(partner)),
       badge: '',
       paragraphs: partner
         ? (() => {
@@ -670,14 +781,27 @@ function loveReport({ chart, partner }: PremiumInput): PremiumReport {
     },
     {
       no: '02',
-      heading: partner ? '부딪히는 구조' : '인연이 움직이는 때',
+      heading: loveHeading('02', Boolean(partner)),
       badge: '',
       paragraphs: partner
         ? (() => {
+            const aEl = chart.dayMasterElement;
+            const bEl = partner.chart.dayMasterElement;
             const relWord = dayRelType === '충' ? '정면으로 부딪히는 자리' : dayRelType === '형' ? '예민하게 엮이는 자리' : dayRelType === '파' ? '살짝 어긋나는 자리' : dayRelType === '해' ? '오해가 생기기 쉬운 자리' : '크게 부딪히지 않는 자리';
+            // ① 결정 방식 — 같은 결끼리면 '빨리 정해/오래 걸려'가 아니라 같은 결의 장단점을 씁니다.
+            const decideLine =
+              aEl === bEl
+                ? `${chart.input.name}님도 ${partner.name}님도 ${aEl}의 결로 결정을 내려요. 결정하는 속도가 비슷해서 한 사람이 정하면 다른 사람도 금방 받아들이고, 속도로 어긋나는 일은 잘 생기지 않아요. 대신 두 사람이 같은 방식으로 밀어붙이면 사이를 조율할 사람이 없으니, 한 번은 “내가 한 번 기다려 볼게”를 먼저 말해 보세요.`
+                : `${chart.input.name}님은 ${aEl}의 결로 결정을 내리고, ${partner.name}님은 ${bEl}의 결로 결정을 내려요. 그래서 “왜 그렇게 빨리 정해?”와 “왜 이렇게 오래 걸려?”가 같은 장면에서 나와요.`;
+            // ② 두 사람에게 함께 좋은 달 3곳 · 조심할 달 1곳 — 상품 소개와 같은 계산(coupleMonths)을 씁니다.
+            const monthLine =
+              togetherCaution && togetherBest.length === 3
+                ? `두 사람의 월별 점수를 같은 자리에 놓고 평균을 내면, 함께 움직이기 좋은 달은 ${togetherBest.map((m) => `${m.label}(${m.score}점)`).join(' · ')}이에요. 함께 시작할 일·여행·큰 약속은 이 세 달에 잡아 두세요. 반대로 ${togetherCaution.label}은 두 사람 평균이 ${togetherCaution.score}점으로 가장 낮아요. 큰 결정은 한 주 미루고, 그 달에는 두 사람의 일정을 겹치지 않게 두는 편이 좋아요.`
+                : '두 사람의 월별 점수를 겹쳐 보면 함께 움직이기 좋은 달과 조심할 달이 나뉜어요. 아래 목록에서 확인해 보세요.';
             return [
               `두 사람의 생활 자리는 ${dayBranch}${josa(dayBranch, '과/와')} ${partnerDay} — ${relWord}예요. 감정보다 시간표와 기준에서 차이가 먼저 드러나요.`,
-              `${chart.input.name}님은 ${chart.dayMasterElement}의 결로 결정을 내리고, ${partner.name}님은 ${partner.chart.dayMasterElement}의 결로 결정을 내려요. 그래서 “왜 그렇게 빨리 정해?”와 “왜 이렇게 오래 걸려?”가 같은 장면에서 나와요.`,
+              decideLine,
+              monthLine,
               `줄이는 순서는 세 단계예요. ① 지금 다투는 것이 사실인지, 해석인지 먼저 나누기 ② 다음에 어떻게 할지만 정하기 ③ 정한 것을 문자로 한 번 남기기. 이 순서를 지키면 같은 주제로 다시 싸우는 횟수가 줄어요.`,
               `두 사람 사이에서 결정을 미루는 쪽이 늘 같다면, 그 역할을 한 번 바꿔 보세요. 미루는 사람이 한 번 정하고, 정하는 사람이 한 번 기다리는 것만으로도 체감이 달라져요.`,
             ];
@@ -693,13 +817,19 @@ function loveReport({ chart, partner }: PremiumInput): PremiumReport {
       bullets: partner
         ? [
             `일지 관계: ${dayBranch} · ${partnerDay} (${dayRelType ?? '같은 자리'})`,
-            `결정 방식: ${chart.dayMasterElement} ↔ ${partner.chart.dayMasterElement}`,
+            `결정 방식: ${chart.dayMasterElement} ↔ ${partner.chart.dayMasterElement} (${chart.dayMasterElement === partner.chart.dayMasterElement ? '같은 결' : '다른 결'})`,
+            ...(togetherBest.length === 3
+              ? [
+                  `함께 좋은 달 — ${togetherBest.map((m) => `${m.label}(${m.score}점)`).join(' · ')}`,
+                  ...(togetherCaution ? [`함께 조심할 달 — ${togetherCaution.label}(${togetherCaution.score}점)`] : []),
+                ]
+              : []),
           ]
         : windows.map((m) => `${m.year}년 ${m.month}월 (${m.score}점) — ${m.headline}`),
     },
     {
       no: '03',
-      heading: '오래 가는 3가지 약속',
+      heading: loveHeading('03', Boolean(partner)),
       badge: '',
       paragraphs: [
         partner
@@ -836,11 +966,11 @@ function allInOneReport(input: PremiumInput): PremiumReport {
         heading: '인생의 결',
         badge: '',
         paragraphs: [
-          `중심 글자 ${chart.dayMaster}(${chart.dayMasterElement})에 ‘${PLAIN_GROUP[dominant] ?? dominant}’이 ${dominantCount}개로 가장 두껍게 붙은 명식이에요. 이 조합이 인생의 결을 정해요.`,
+          `중심 글자 ${chart.dayMaster}(${chart.dayMasterElement})에 ‘${PLAIN_GROUP[dominant] ?? dominant}’${josa(`‘${PLAIN_GROUP[dominant] ?? dominant}’`, '이/가')} ${dominantCount}개로 가장 두껍게 붙은 명식이에요. 이 조합이 인생의 결을 정해요.`,
           STRENGTH_SCENE[dominant] ?? STRENGTH_SCENE['비겁'],
           SHADOW_SCENE[dominant] ?? SHADOW_SCENE['비겁'],
           ELEMENT_GAP[chart.dayMasterElement],
-          `평생의 과제는 ‘${dm.keywords.join(' · ')}’를 함께 쓰는 일이에요. 가장 얇은 ${weakElement[0]} 기운이 ${weakElement[1]}개뿐이라, ${weakElement[0]}에 해당하는 습관을 하나씩 더하면 균형이 잡혀요.`,
+          `평생의 과제는 ‘${dm.keywords.join(' · ')}’${josa(`‘${dm.keywords.join(' · ')}’`, '을/를')} 함께 쓰는 일이에요. 가장 얇은 ${weakElement[0]} 기운이 ${weakElement[1]}개뿐이라, ${weakElement[0]}에 해당하는 습관을 하나씩 더하면 균형이 잡혀요.`,
         ],
         bullets: [
           `가장 두꺼운 힘: ${dominant} ${dominantCount}개 (${Math.round((dominantCount / total) * 100)}%)`,
@@ -855,9 +985,9 @@ function allInOneReport(input: PremiumInput): PremiumReport {
         paragraphs: [
           `지금은 ${timeline?.current ? `${timeline.current.age}–${timeline.current.age + 10}세 ‘${timeline.current.theme}’ 구간` : '첫 대운 전'}이에요.`,
           dday
-            ? `다음 구간은 ${dday.targetLabel} 무렵, ${dday.nextAge}세 ‘${dday.theme}’로 바뀌어요. ${dday.days >= 0 ? `약 ${dday.days}일 남았어요.` : '이미 그 구간에 들어섰어요.'}`
+            ? `다음 구간은 ${dday.targetLabel} 무렵, ${dday.nextAge}세 ‘${dday.theme}’${josa(`‘${dday.theme}’`, '으로/로')} 바뀌어요. ${dday.days >= 0 ? `약 ${dday.days}일 남았어요.` : '이미 그 구간에 들어섰어요.'}`
             : '아직 큰 흐름이 잡히지 않았어요.',
-          `이 구간에서 돈은 ‘${vessel.name}’으로 움직여요. ${vessel.body}`,
+          `이 구간에서 돈은 ‘${vessel.name}’${josa(`‘${vessel.name}’`, '으로/로')} 움직여요. ${vessel.body}`,
           `다음 구간으로 넘어가기 전에 정리할 것은 세 가지예요. ① 결과물로 남길 일 하나 ② 곁에 둘 사람 하나 ③ 매달 반복할 습관 하나. 셋 다 지금 구간 안에서 시작해 두면 다음 구간이 가벼워져요.`,
           `${todayYear}년은 ${yf.theme}예요. ${YEAR_MEANING[yf.tenGod] ?? ''}`,
         ],
@@ -909,8 +1039,8 @@ function allInOneReport(input: PremiumInput): PremiumReport {
 }
 
 /** 목차·본문 배지를 상품 정의의 분량 값 하나로 맞춥니다. */
-function withBadges(report: PremiumReport): PremiumReport {
-  const product = premiumById(report.id);
+function withBadges(report: PremiumReport, input: PremiumInput): PremiumReport {
+  const product = premiumById(report.id, input);
   return {
     ...report,
     sections: report.sections.map((s) => {
@@ -923,13 +1053,13 @@ function withBadges(report: PremiumReport): PremiumReport {
 export function premiumReport(input: PremiumInput, id: PremiumId): PremiumReport {
   switch (id) {
     case 'newyear':
-      return withBadges(newYearReport(input));
+      return withBadges(newYearReport(input), input);
     case 'wealth':
-      return withBadges(wealthReport(input));
+      return withBadges(wealthReport(input), input);
     case 'love':
-      return withBadges(loveReport(input));
+      return withBadges(loveReport(input), input);
     case 'allinone':
-      return withBadges(allInOneReport(input));
+      return withBadges(allInOneReport(input), input);
     default:
       throw new Error(`unknown premium product: ${String(id)}`);
   }

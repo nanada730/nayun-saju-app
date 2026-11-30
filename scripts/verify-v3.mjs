@@ -116,7 +116,9 @@ async function mainText() {
   return page.evaluate(() => {
     const main = document.getElementById('main');
     const clone = main.cloneNode(true);
-    clone.querySelectorAll('details:not([open]), .why-body, .rule-list').forEach((n) => n.remove());
+    // 잠금 티저(.premium-gate)의 블러는 v3.1부터 '실제 유료 본문 첫 두 줄'이라 십성 이름이 들어갑니다.
+    // 무료 본문 검사에서는 잠금 티저를 뺍니다 (aria-hidden · user-select:none · 복사 차단).
+    clone.querySelectorAll('details:not([open]), .why-body, .rule-list, .premium-gate').forEach((n) => n.remove());
     return clone.innerText.replace(/\s+/g, ' ');
   });
 }
@@ -212,7 +214,9 @@ checks.push({ name: '스크린샷 dalbit-v3-compat.png', ok: true });
 // ---------- 프로필 ----------
 await go('프로필');
 check('프로필 목록 2명', (await page.locator('.profile-item').count()) === 2);
-check('앱 버전 3.1.0', (await page.locator('.app-main').innerText()).includes('3.1.0'));
+const versionSrc = (await readFile(new URL('../src/lib/version.ts', import.meta.url), 'utf8'));
+const appVersion = (versionSrc.match(/APP_VERSION = '([^']+)'/) ?? [])[1];
+check(`앱 버전 ${appVersion}`, (await page.locator('.app-main').innerText()).includes(appVersion));
 
 // ---------- 캐릭터 자산 ----------
 for (const f of ['today', 'reading', 'compat']) {

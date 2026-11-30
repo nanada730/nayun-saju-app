@@ -14,6 +14,7 @@ import {
   type Element,
 } from './data';
 import type { ChartResult, DailyFortune, AdviceTag } from './engine';
+import { compatCare, type CompatPoint } from './forecast';
 import {
   DAY_BRANCH_READING,
   DAY_MASTER,
@@ -209,8 +210,13 @@ export interface CompatHints {
   care: string[];
 }
 
-/** 두 사람의 오행·지지 관계로 관계 예시를 만듭니다. 판정·점수는 forecast.compatibility가 맡습니다. */
-export function compatHints(a: ChartResult, b: ChartResult): CompatHints {
+/**
+ * 두 사람의 오행·지지 관계로 관계 예시를 만듭니다. 판정·점수는 forecast.compatibility가 맡습니다.
+ *
+ * `tension`에는 궁합 계산 결과의 `tension` 배열을 그대로 넘깁니다. 화면의 '부딪히는 지점'
+ * 목록과 한 줄 정리가 **같은 배열**에서 나오도록, 이 목록은 받은 배열만 봅니다. (v3.1.2)
+ */
+export function compatHints(a: ChartResult, b: ChartResult, tension: CompatPoint[] = []): CompatHints {
   const aEl = a.dayMasterElement;
   const bEl = b.dayMasterElement;
   const aDay = a.pillars.find((p) => p.key === 'day')?.branch ?? a.pillars[2].branch;
@@ -257,14 +263,7 @@ export function compatHints(a: ChartResult, b: ChartResult): CompatHints {
   if (bFill.length > 0) good.push('내게 부족한 기운을 상대가 타고나서, 함께 있으면 이상하게 마음이 놓여요.');
   if (good.length === 0) good.push('두드러지는 합은 없지만, 담담하게 오래 가는 조합이에요.');
 
-  const care: string[] = [];
-  if (rel?.type === '충') care.push('계획을 세울 때 여유 시간을 꼭 넣어 두세요. 촉박하면 두 사람 다 예민해져요.');
-  if (rel?.type === '형' || rel?.type === '파') care.push('약속은 그 자리에서 정하고, 문자로 한 번 더 남기세요.');
-  if (rel?.type === '해') care.push('연락이 뜸해지면 "요즘 어때?"를 먼저 물어보세요. 추측이 오해를 키워요.');
-  if (ELEMENT_CONTROLS[aEl] === bEl || ELEMENT_CONTROLS[bEl] === aEl) {
-    care.push('한쪽이 결정을 서두르면 다른 쪽은 밀린다고 느껴요. "네 생각은 어때?"를 먼저 물어보세요.');
-  }
-  if (care.length === 0) care.push('부딪히는 자리가 거의 없어요. 대신 편할 때일수록 고마움을 말로 표현해 두세요. 그게 관계의 안전장치예요.');
+  const care: string[] = compatCare(tension);
 
   return { tempo, hurt, heal, good, care };
 }

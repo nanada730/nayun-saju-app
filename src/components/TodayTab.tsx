@@ -243,7 +243,7 @@ export function TodayTab({ chart }: { chart: ChartResult }) {
         </div>
         <p className="tiny" style={{ marginTop: 8 }}>
           근거: {dayName} 첫 글자 지지 {shownFortune.dayPillar.branch}{josa(shownFortune.dayPillar.branch, '과/와')}{' '}
-          각 시간대 지지의 합·충, 내 중심 글자 {chart.dayMaster}({chart.dayMasterElement}){josa(chart.dayMasterElement, '과/와')}의 관계를 더해 계산했어요.
+          각 시간대 지지의 합·충, 내 중심 글자 {chart.dayMaster}({chart.dayMasterElement}){josa(`${chart.dayMaster}(${chart.dayMasterElement})`, '과/와')}의 관계를 더해 계산했어요.
           03시부터 다음 날 03시까지 두 시간씩 여섯 구간으로 나눴어요.
         </p>
       </div>

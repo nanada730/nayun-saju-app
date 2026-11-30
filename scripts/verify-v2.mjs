@@ -93,7 +93,7 @@ await page.waitForTimeout(700);
 check('첫 화면 시각 몰라도 OK 배지', (await page.locator('.hero-badge').innerText()).includes('시각 몰라도 OK'));
 check('하단 고정 신뢰 배지 3개', (await page.locator('.trust-bar .trust-chip').count()) === 3, (await page.locator('.trust-bar').innerText()).replace(/\n/g, ' | '));
 const trustText = await page.locator('.trust-bar').innerText();
-check('신뢰 배지 문구', trustText.includes('광고 없음') && trustText.includes('시각 몰라도 OK') && trustText.includes('계산 기준 v2.2'));
+check('신뢰 배지 문구', trustText.includes('광고 없음') && trustText.includes('시각 몰라도 OK') && trustText.includes('계산 규칙표 v2.2'));
 
 // ---------- 프로필 2명 만들기 ----------
 async function addProfile({ name, year, month, day, hour, minute, unknown }) {

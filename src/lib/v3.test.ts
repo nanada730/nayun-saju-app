@@ -56,7 +56,7 @@ describe('v3.0 — 메인 해석에는 명리 용어를 쓰지 않는다', () =>
 
   it('궁합 본문과 판정 안내에 십성·신살 이름이 없다', () => {
     const r = compatibility(ME, MOM, '나', '엄마');
-    const hints = compatHints(ME, MOM);
+    const hints = compatHints(ME, MOM, r.tension);
     const body = [r.summary, ...hints.good, ...hints.care, hints.tempo, hints.hurt, hints.heal].join(' ');
     expect(body).not.toMatch(FORBIDDEN);
   });
@@ -103,7 +103,7 @@ describe('v3.0 — 오늘 딱 이것만 (해볼 1 · 피할 1)', () => {
 
 describe('v3.0 — 궁합 관계 예시', () => {
   it('대화 템포·서운함·화해 팁과 잘 맞는/부딪히는 문장을 만든다', () => {
-    const hints = compatHints(ME, MOM);
+    const hints = compatHints(ME, MOM, compatibility(ME, MOM).tension);
     expect(hints.tempo.length).toBeGreaterThan(10);
     expect(hints.hurt.length).toBeGreaterThan(10);
     expect(hints.heal.length).toBeGreaterThan(10);
@@ -113,14 +113,15 @@ describe('v3.0 — 궁합 관계 예시', () => {
   });
 
   it('같은 두 명식이면 언제나 같은 문장이 나온다', () => {
-    expect(compatHints(ME, MOM)).toEqual(compatHints(ME, MOM));
+    const tension = compatibility(ME, MOM).tension;
+    expect(compatHints(ME, MOM, tension)).toEqual(compatHints(ME, MOM, tension));
   });
 });
 
-describe('버전 — v3.1.1', () => {
-  it('3.1.1 (build 6)', () => {
-    expect(APP_VERSION).toBe('3.1.1');
-    expect(APP_BUILD).toBe(6);
+describe('버전 — v3.1.2', () => {
+  it('3.1.2 (build 7)', () => {
+    expect(APP_VERSION).toBe('3.1.2');
+    expect(APP_BUILD).toBe(7);
   });
 
   it('대운 시기 판단은 달릴 때/다질 때 둘 중 하나다', () => {

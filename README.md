@@ -1,4 +1,4 @@
-# 달빛사주 (Dalbit Saju) v3.1.1
+# 달빛사주 (Dalbit Saju) v3.1.2
 
 크림 바탕·순백 카드·딥네이비 히어로의 사주 앱. **달빛 토끼 도사** 캐릭터가 만세력 4기둥·오행·오늘의 운세·궁합을
 쉬운 말로 읽어 주고, 궁금하면 `왜? (명리 근거 보기)`로 근거를 펼쳐 볼 수 있습니다.
@@ -8,6 +8,28 @@
 - 개인정보처리방침: https://nayun-saju.nanada730.workers.dev/privacy.html
 - 이용약관: https://nayun-saju.nanada730.workers.dev/terms.html
 - 스토어 제출 키트: `../documents/saju-store-launch-kit-2026-11-30.md`
+
+## v3.1.2 (build 7) — 재검수 P0 2건 + P1 2건 (궁합 정합 · 같은 일간 분기 · 조사)
+
+v3.1.1 재검수 리포트(다나피클)의 남은 지적을 모두 닫았습니다.
+
+- **P0-1 궁합 상대 모드 목차·소개·잠금 카드·본문 100% 일치**
+  - 파트 제목을 상수 하나(`LOVE_HEADINGS`)로 모아 상품 정의와 본문이 같은 값을 씁니다.
+    상대 모드 = 01 `두 사람의 기질 지도`(4문단) · 02 `부딪히는 구조와 두 사람이 함께 움직이기 좋은 달`(5문단) · 03 `오래 가는 3가지 약속`(3줄).
+  - 02에 **두 사람에게 함께 좋은 달 3곳 · 조심할 달 1곳**을 실제로 계산해 넣었습니다(`coupleMonths`: 같은 달의 두 사람 월별 점수 평균).
+  - `이런 내용이 들어 있어요`도 상대 모드 전용으로 바꿔, 본문에 없는 `내 사주와 세운의 관계` 문구를 없앴습니다.
+- **P0-2 궁합 한 화면 모순 제거**
+  - 한 줄 정리와 화면의 `부딪히는 지점` 목록이 궁합 계산의 `tension` 배열 **하나**에서만 나옵니다(`compatCare`). 금 과다 겹침처럼 목록에 있던 항목이 요약에서 빠지지 않습니다.
+  - 같은 일간 쌍(`경금 × 경금` 등)은 "왜 그렇게 빨리 정해? / 왜 이렇게 오래 걸려?" 대신 **같은 결 전용 문장**으로 분기합니다.
+  - 구간 설명문(`COMPAT_TIER_GUIDE`)을 점수 구간 기준 문구로 바꿔, 같은 오행 쌍에서 `생각의 속도가 비슷해요`와 어긋나지 않게 했습니다.
+- **P1 `…하는의 해` 9건** — 십성 10종의 한 해 문장을 표(`YEAR_THEME`)로 명시: `압박을 버텨내는 해`·`질서와 책임의 해`·`배움과 도움을 받는 해` 등.
+- **P1 조사 5종** — `josa()`가 괄호(`경(금)`, `금(3개)`)와 닫는 따옴표(`‘…10년’`) 앞 **낱말의 받침**을 보고 조사를 고릅니다. `ieyo()`(이에요/예요)를 더해 `‘배움과 정리’예요`까지 수정. 숫자로 끝나는 말은 읽는 소리(1=일, 2=이)로 판정합니다.
+- 버전 `3.1.2 (build 7)` 통일(PWA 캐시 이름 포함).
+
+**검증**
+- `npm test` **107개** 통과 (신규 `v312.test.ts` 23개: 목차=본문·분량=문단 수·블러=본문 첫 문장·좋은 달 3/조심할 달 1 재계산 일치·100쌍 모순 검사·조사 전수 감사)
+- `node scripts/verify-v312.mjs` **73항목** 통과 — 로컬 dist와 **라이브**(`BASE_URL=…`) 양쪽, 콘솔·페이지 오류 0건
+- 기존 검증도 모두 통과: `verify.mjs` 57 · `verify-v2.mjs` 42 · `verify-qa.mjs` 37 · `verify-v3.mjs` 59 · `verify-v31.mjs` 74
 
 ## v3.1.1 (build 6) — 검수 P0 수정 (실명 제거 · 유료 본문 고유화 · 문구/로직)
 
@@ -137,7 +159,7 @@ android/               Capacitor Android 프로젝트 (Gradle)
 
 ```bash
 npm install
-npm test          # 단위 테스트 53개 (manseryeok 검증값 대조 + v2.0 계산 + QA 회귀 + v3 용어/문장)
+npm test          # 단위 테스트 107개 (manseryeok 검증값 대조 + v2.0 계산 + QA 회귀 + v3·v3.1·v3.1.2 회귀)
 npm run build     # tsc --noEmit && vite build
 node scripts/verify.mjs                                   # 로컬 dist 검증
 node scripts/verify-v2.mjs                                # v2.0 기능 5종 클릭 검증(로컬)
@@ -146,6 +168,8 @@ BASE_URL=https://nayun-saju.nanada730.workers.dev node scripts/verify-v2.mjs   #
 BASE_URL=https://nayun-saju.nanada730.workers.dev node scripts/verify-qa.mjs    # 라이브 QA 검증
 node scripts/verify-v3.mjs                                                      # v3 검증(로컬)
 BASE_URL=https://nayun-saju.nanada730.workers.dev node scripts/verify-v3.mjs     # 라이브 v3 검증
+node scripts/verify-v312.mjs                                                    # v3.1.2 검증(로컬 · 궁합 정합/모순/조사)
+BASE_URL=https://nayun-saju.nanada730.workers.dev node scripts/verify-v312.mjs   # 라이브 v3.1.2 검증
 ```
 
 배포(Cloudflare Workers, 워커 이름 `nayun-saju`):

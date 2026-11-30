@@ -113,7 +113,10 @@ export function CompatibilityTab({ profiles, activeId, onAdd }: Props) {
     () => (a && b ? compatibility(a.chart, b.chart, a.name, b.name) : null),
     [a?.chart, b?.chart, a?.name, b?.name],
   );
-  const hints = useMemo(() => (a && b ? compatHints(a.chart, b.chart) : null), [a?.chart, b?.chart]);
+  const hints = useMemo(
+    () => (a && b ? compatHints(a.chart, b.chart, result?.tension ?? []) : null),
+    [a?.chart, b?.chart, result?.tension],
+  );
 
   useEffect(() => {
     setTierFocus(null);
@@ -377,7 +380,7 @@ export function CompatibilityTab({ profiles, activeId, onAdd }: Props) {
               미리보기가 켜져 있어요 — 리포트를 열면 실제 내용을 볼 수 있어요. 모든 사용자에게 같은 조건으로 열려 있는 검수용 화면이에요.
             </p>
           )}
-          <PremiumGate product={premiumById('love')} input={{ chart: a.chart, partner: { name: b.name, chart: b.chart } }} onOpen={openPremium} />
+          <PremiumGate product={premiumById('love', { chart: a.chart, partner: { name: b.name, chart: b.chart } })} input={{ chart: a.chart, partner: { name: b.name, chart: b.chart } }} onOpen={openPremium} />
           <button className="btn btn-block" style={{ marginTop: 4 }} onClick={() => openPremium(null)}>
             프리미엄 리포트 4종 전체 보기
           </button>

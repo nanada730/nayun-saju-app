@@ -113,7 +113,11 @@ async function go(tab) {
 
 // 푸터 버전
 const footerText = await page.locator('.source-note').innerText();
-check('푸터 버전 v3.1.1 (build 6)', footerText.includes('v3.1.1') && footerText.includes('build 6'), footerText);
+// 버전은 src/lib/version.ts 한 곳에서 관리합니다 — 스크립트가 값을 베끼지 않습니다.
+const versionSrc = await readFile(new URL('../src/lib/version.ts', import.meta.url), 'utf8');
+const appVersion = (versionSrc.match(/APP_VERSION = '([^']+)'/) ?? [])[1];
+const appBuild = (versionSrc.match(/APP_BUILD = (\d+)/) ?? [])[1];
+check(`푸터 버전 v${appVersion} (build ${appBuild})`, footerText.includes(`v${appVersion}`) && footerText.includes(`build ${appBuild}`), footerText);
 
 // ---------- 풀이: 캐릭터 + 칩 + 프리미엄 잠금 ----------
 await go('풀이');
@@ -305,7 +309,7 @@ await browser.close();
 if (server) server.close();
 
 const passed = checks.filter((c) => c.ok).length;
-console.log(`\nv3.1.1 검증: ${passed}/${checks.length} 통과`);
+console.log(`\nv3.1.1 스크립트 검증: ${passed}/${checks.length} 통과`);
 for (const c of checks) console.log(`${c.ok ? '✓' : '✗'} ${c.name}${c.ok ? '' : ` — ${c.detail}`}`);
 if (issues.length) {
   console.log(`\n문제 ${issues.length}건`);

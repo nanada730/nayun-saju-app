@@ -732,7 +732,7 @@ export function computeDailyFortune(chart: ChartResult, date = todayInSeoul()): 
       colors: meta.luckyColors,
       direction: meta.direction,
       directionDetail: meta.directionDetail,
-      reason: `내 일간 ${dayMaster}(${dmElement})${josa(dmElement, '을/를')} 생하는 ${luckyElementValue} 기운을 보완하는 쪽입니다.`,
+      reason: `내 일간 ${dayMaster}(${dmElement})${josa(`${dayMaster}(${dmElement})`, '을/를')} 생하는 ${luckyElementValue} 기운을 보완하는 쪽입니다.`,
     },
     advice,
     adviceItems,

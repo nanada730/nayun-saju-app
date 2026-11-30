@@ -84,7 +84,7 @@ export function PremiumSheet({ input, initialId = null, preview, onPreviewChange
     };
   }, [onClose]);
 
-  const product = id ? premiumById(id) : null;
+  const product = id ? premiumById(id, input) : null;
   const report = useMemo(() => (id ? premiumReport(input, id) : null), [id, input]);
 
   return createPortal(

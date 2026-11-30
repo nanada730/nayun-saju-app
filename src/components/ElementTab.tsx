@@ -218,7 +218,7 @@ export function ElementTab({ chart }: { chart: ChartResult }) {
         <p className="body-text">
           {strongest.count === weakest.count
             ? '다섯 기운이 비교적 고르게 퍼져 있어요. 어느 하나에 치우치지 않아서 상황에 따라 유연하게 쓸 수 있는 구조예요.'
-            : `${strongest.element}(${strongest.count}개)${josa('개', '은/는')} ${ELEMENT_BALANCE[strongest.element].tip} 쪽으로 다스리고, ${weakest.element}(${weakest.count}개)${josa('개', '은/는')} ${ELEMENT_BALANCE[weakest.element].tip} 쪽으로 채워 주면 좋아요.`}
+            : `${strongest.element}(${strongest.count}개)${josa(`${strongest.element}(${strongest.count}개)`, '은/는')} ${ELEMENT_BALANCE[strongest.element].tip} 쪽으로 다스리고, ${weakest.element}(${weakest.count}개)${josa(`${weakest.element}(${weakest.count}개)`, '은/는')} ${ELEMENT_BALANCE[weakest.element].tip} 쪽으로 채워 주면 좋아요.`}
         </p>
         <div className="chip-row" style={{ marginTop: 12 }}>
           {insights.filter((i) => i.status !== '균형').map((i) => (

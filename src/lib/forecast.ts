@@ -338,11 +338,30 @@ export function getYearPillar(year: number): YearPillar {
 
 /**
  * 세운(年)의 테마 — 일운 문구('…의 날')를 연간에 그대로 쓰면 연도 문장이 어색해집니다.
- * 연간 문장은 '…의 해'로만 만듭니다. (v3.1.1)
+ *
+ * v3.1.2: `압박을 이겨내는의 해`처럼 '…하는' + '의 해'가 겹치던 9건을 없앱니다.
+ * 십성마다 한 해 문장을 **명시적으로** 적어 두고, 표에 없는 값만 규칙으로 만듭니다.
  */
+export const YEAR_THEME: Record<string, string> = {
+  비견: '내 페이스가 살아나는 해',
+  겁재: '나누고 겨루는 해',
+  식신: '편안하게 표현하는 해',
+  상관: '재치가 살아나는 해',
+  편재: '기회가 움직이는 해',
+  정재: '차곡차곡 쌓는 해',
+  편관: '압박을 버텨내는 해',
+  정관: '질서와 책임의 해',
+  편인: '혼자 깊어지는 해',
+  정인: '배움과 도움을 받는 해',
+};
+
 export function yearTheme(tenGod: string): string {
+  const fixed = YEAR_THEME[tenGod];
+  if (fixed) return fixed;
   const title = TEN_GOD_READING[tenGod]?.title ?? '새로운 흐름';
   const base = title.replace(/의 날$/, '').replace(/날$/, '').trim();
+  // 관형형(…하는·…받는·…내는)은 '의 해'를 붙이지 않고 바로 '해'로 이어 붙입니다.
+  if (/(하는|받는|내는|되는|있는|없는|는)$/.test(base)) return `${base} 해`;
   return `${base}의 해`;
 }
 
@@ -452,15 +471,47 @@ export interface CompatibilityResult {
   evidence: string[];
 }
 
+/**
+ * 구간 설명 — 구간은 **점수**로 정해지므로, 설명도 점수 기준으로 씁니다. (v3.1.2)
+ * '속도와 표현 방식이 달라서'처럼 두 사람의 성질을 단정하던 문장은, 같은 오행 쌍에서
+ * 화면의 다른 문장('생각의 속도가 비슷해요')과 어긋났습니다.
+ */
 export const COMPAT_TIER_GUIDE: Record<CompatTier, string> = {
-  '잘 맞춰 가는 편': '오행과 지지가 서로를 도와서, 편하게 맞춰 갈 수 있는 조합이에요.',
-  '노력이 필요한 편': '속도와 표현 방식이 달라서, 맞춰 가는 연습이 필요한 조합이에요.',
-  '결이 다른 편': '오행의 결이 달라 서로 설명이 필요한 조합이에요. 관계의 시작이나 지속을 단정하지 않아요.',
+  '잘 맞춰 가는 편': '서로를 도와주는 자리가 부딪히는 자리보다 많이 잡힌 구간(66~100점)이에요. 그 자리를 알아 두면 편하게 맞춰 갈 수 있어요.',
+  '노력이 필요한 편': '도와주는 자리와 걸리는 자리가 함께 잡힌 구간(52~65점)이에요. 어느 자리가 걸리는지는 아래 목록에서 확인하고, 그 자리만 미리 맞춰 가면 좋아요.',
+  '결이 다른 편': '지금 명식에서는 부딪히는 자리가 더 크게 잡힌 구간(51점 이하)이에요. 관계의 시작이나 지속을 단정하지 않고, 설명이 필요한 자리만 짚어 드려요.',
 };
 
 /** 점수 → 구간. 화면의 구간 배지와 점수가 언제나 같은 규칙을 쓰도록 한 곳에 둡니다. */
 export function compatTierOf(score: number): CompatTier {
   return score >= COMPAT_TIER_WELL ? '잘 맞춰 가는 편' : score >= COMPAT_TIER_MID ? '노력이 필요한 편' : '결이 다른 편';
+}
+
+/** 부딪히는 자리가 잡히지 않았을 때의 한 줄 — 이때만 이 문장이 나옵니다. */
+export const COMPAT_CARE_NONE =
+  '부딪히는 자리가 거의 없어요. 대신 편할 때일수록 고마움을 말로 표현해 두세요. 그게 관계의 안전장치예요.';
+
+/** 부딪히는 종류 → 화면에 쓸 말. 목록(tension)과 요약이 같은 표를 씁니다. */
+const TENSION_CARE: Array<{ match: RegExp; text: string }> = [
+  { match: /충/, text: '계획을 세울 때 여유 시간을 꼭 넣어 두세요. 촉박하면 두 사람 다 예민해져요.' },
+  { match: /형|파/, text: '약속은 그 자리에서 정하고, 문자로 한 번 더 남기세요.' },
+  { match: /해/, text: '연락이 뜸해지면 “요즘 어때?”를 먼저 물어보세요. 추측이 오해를 키워요.' },
+  { match: /상극/, text: '한쪽이 결정을 서두르면 다른 쪽은 밀린다고 느껴요. “네 생각은 어때?”를 먼저 물어보세요.' },
+  { match: /과다/, text: '두 사람이 같은 기운으로 밀어붙이면 답답해질 수 있어요. 한 번씩 다른 방식으로 풀어 보세요.' },
+];
+
+/**
+ * 부딪히는 지점 목록 — 궁합 계산이 낸 tension 배열 **하나**에서만 만듭니다.
+ * 화면 목록과 한 줄 정리가 이 함수를 같이 보므로 서로 다른 말을 할 수 없습니다. (v3.1.2)
+ */
+export function compatCare(tension: CompatPoint[]): string[] {
+  const out: string[] = [];
+  for (const t of tension) {
+    const row = TENSION_CARE.find((r) => r.match.test(t.label));
+    if (row && !out.includes(row.text)) out.push(row.text);
+  }
+  if (out.length === 0) out.push(COMPAT_CARE_NONE);
+  return out;
 }
 
 /** 두 명식의 궁합 — 오행 보완·천간합·지지 합충·삼합을 점수로 모읍니다. */
@@ -629,6 +680,8 @@ export function compatibility(
   const score = clamp(55 + total, 5, 99);
   const tier: CompatTier = compatTierOf(score);
 
+  // 요약과 화면의 '부딪히는 지점' 목록이 **같은 배열**을 봅니다 — 같은 화면이 반대말을 하지 않게. (v3.1.2)
+  // 두 관점이 어긋나지 않는 것은 compatCare가 tension 배열만으로 목록을 만드는 것으로 보장합니다(테스트로 고정).
   const hasTension = tension.length > 0;
   const pairName = `${nameA}${josa(nameA, '과/와')} ${nameB}${josa(nameB, '은/는')}`;
   // 요약은 '부딪히는 지점' 목록과 같은 사실에서 만듭니다 — 한 화면이 서로 다른 말을 하지 않게.
