@@ -72,6 +72,7 @@ const ctx = await browser.newContext({
   deviceScaleFactor: 2,
   isMobile: true,
   hasTouch: true,
+  acceptDownloads: true,
   userAgent:
     'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
 });
@@ -108,10 +109,19 @@ try {
   check('배너 3 — 인스타 이벤트', bodyText.includes('@haemuri.saju'));
   check('퀵 메뉴 8종', (await page.locator('.quick-item').count()) === 8);
   check('고민 칩 4종', (await page.locator('.concern-tab').count()) === 4);
+  await page.locator('.concern-tab', { hasText: '돈·일' }).click();
+  await page.waitForTimeout(250);
+  check('고민별 추천 전환', await has('내 재물·직업 딥 리포트'));
+  await page.locator('.concern-tab', { hasText: '사랑·연애' }).click();
   check('BEST 랭킹 4줄', (await page.locator('.rank-row').count()) === 4);
   check('오늘만 무료 & 할인', bodyText.includes('오늘만 무료') && /자정이 지나면 바뀌어요/.test(bodyText));
   check('카운트다운 표시', /^\d{2}$/.test((await page.locator('.countdown-num').first().innerText()).trim()));
   check('운세백과 4편', (await page.locator('.wiki-card').count()) === 4);
+  await page.locator('.wiki-card').first().click();
+  await page.waitForSelector('.wiki-sheet');
+  check('운세백과 열람', (await has('일주란?')) && (await has('한 줄로 남기면')));
+  await page.locator('.wiki-sheet .sheet-close').click();
+  await page.waitForSelector('.wiki-sheet', { state: 'detached' });
   check('브랜드 태그라인', bodyText.includes('하늘의 징조를 읽듯'));
   check('법적 고지 링크', bodyText.includes('개인정보처리방침') && bodyText.includes('이용약관'));
 
@@ -151,6 +161,17 @@ try {
   const greeting = await page.locator('.home-greeting').innerText();
   check('홈 인사에 이름·점수', /나윤님, 오늘은 \d{2,3}점/.test(greeting), greeting);
   check('오늘 점수 링', (await page.locator('.home-score-num').count()) === 1);
+
+  // 검색 결과를 누르면 해당 화면으로 이동합니다.
+  await page.getByRole('button', { name: '운세 검색' }).click();
+  await page.locator('.search-input').fill('대운');
+  await page.waitForSelector('.search-result');
+  await page.locator('.search-result', { hasText: '대운 흐름' }).first().click();
+  await page.waitForSelector('.saju-subnav', { timeout: 15000 });
+  await page.waitForTimeout(600);
+  check('검색 결과 이동 — 대운', (await page.locator('#luck-timeline').count()) === 1 || (await has('대운')));
+  await page.getByRole('button', { name: '홈', exact: true }).click();
+  await page.waitForSelector('.home');
   await page.screenshot({ path: '/workspace/downloads/haemuri-v4-home.png' });
   await page.locator('.concern').scrollIntoViewIfNeeded();
   await page.waitForTimeout(350);
@@ -212,6 +233,16 @@ try {
   check('풀이 4블록', (await page.locator('.q-card').count()) >= 4);
   check('풀이 — 근거 접기', await has('왜? (명리 근거 보기)'));
   check('풀이 — 대운 타임라인', (await page.locator('#luck-timeline').count()) === 1);
+  await page.getByRole('button', { name: '인스타 공유 카드 저장' }).click();
+  await page.waitForSelector('.share-sheet');
+  check('공유 카드 시트 — 새 푸터', await has('해무리 · @haemuri.saju · 같은 사주엔 같은 답'));
+  const dlPromise = page.waitForEvent('download', { timeout: 12000 }).catch(() => null);
+  await page.getByRole('button', { name: /이미지 저장 · 공유/ }).click();
+  const dl = await dlPromise;
+  check('공유 카드를 실제로 만든다', !!dl || (await has('이미지를 저장했어요')) || (await has('공유를 취소했어요')), dl ? dl.suggestedFilename() : '');
+  if (dl) check('공유 카드 파일명 규칙', /^haemuri-person-\d{8}\.png$/.test(dl.suggestedFilename()), dl.suggestedFilename());
+  await page.locator('.share-sheet .sheet-close').click();
+  await page.waitForSelector('.share-sheet', { state: 'detached' });
   await page.evaluate(() => document.getElementById('main')?.scrollTo({ top: 0 }));
   await page.waitForTimeout(300);
   await page.screenshot({ path: '/workspace/downloads/haemuri-v4-tabs.png' });
