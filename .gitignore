@@ -1,0 +1,22 @@
+node_modules
+dist
+.wrangler
+.DS_Store
+
+# 네이티브 빌드 산출물·서명 키
+android/local.properties
+android/.gradle/
+android/app/build/
+android/build/
+android/capacitor-cordova-android-plugins/build/
+ios/App/App/public/
+ios/App/build/
+ios/App/DerivedData/
+ios/App/Pods/
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+*.ipa
+*.aab
+app-debug.apk

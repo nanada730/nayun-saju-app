@@ -1,0 +1,25 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="60" y1="20" x2="470" y2="500" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FDFAF3"/>
+      <stop offset="0.55" stop-color="#FBF8F1"/>
+      <stop offset="1" stop-color="#F0E7D4"/>
+    </linearGradient>
+    <linearGradient id="moon" x1="180" y1="120" x2="360" y2="400" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F2DFAF"/>
+      <stop offset="1" stop-color="#C9A24D"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="translate(300 200) rotate(90) scale(230)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#E8C97F" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#E8C97F" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect width="512" height="512" rx="112" fill="url(#glow)"/>
+  <rect x="10" y="10" width="492" height="492" rx="102" stroke="#B8860B" stroke-opacity="0.28" stroke-width="2"/>
+  <path d="M318 116c-58 12-101 63-101 124 0 69 56 125 125 125 15 0 30-3 43-8-26 31-65 51-109 51-78 0-141-63-141-141 0-78 63-141 141-141 15 0 29 2 42 7Z" fill="url(#moon)" stroke="#B8860B" stroke-opacity="0.5" stroke-width="3"/>
+  <circle cx="352" cy="150" r="13" fill="#C9A24D"/>
+  <circle cx="386" cy="208" r="7" fill="#C9A24D" fill-opacity="0.75"/>
+  <circle cx="170" cy="170" r="6" fill="#C9A24D" fill-opacity="0.55"/>
+  <circle cx="196" cy="368" r="4.5" fill="#C9A24D" fill-opacity="0.5"/>
+</svg>
