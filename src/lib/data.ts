@@ -53,31 +53,31 @@ export const ELEMENT_META: Record<Element, {
   weekdayColor: string; taste: string; keyword: string[]; luckyColors: string[];
 }> = {
   목: {
-    hanja: '木', color: '#3F6B4A', soft: '#E8EFE4', ink: '#2C4B33',
+    hanja: '木', color: '#2E9E7A', soft: '#E3F4EE', ink: '#146149',
     season: '봄', direction: '동쪽', directionDetail: '동쪽 · 새벽 · 나무가 많은 곳',
     weekdayColor: '청록·연두', taste: '신맛', keyword: ['성장', '기획', '시작'],
     luckyColors: ['청록', '연두', '옥색'],
   },
   화: {
-    hanja: '火', color: '#A8443A', soft: '#F8E7E2', ink: '#7E2F28',
+    hanja: '火', color: '#F1655A', soft: '#FDEAE7', ink: '#9C2F24',
     season: '여름', direction: '남쪽', directionDetail: '남쪽 · 한낮 · 볕이 드는 곳',
     weekdayColor: '붉은·주황', taste: '쓴맛', keyword: ['표현', '열정', '관계'],
     luckyColors: ['붉은색', '주황', '코랄'],
   },
   토: {
-    hanja: '土', color: '#9A7B3F', soft: '#F4EBD8', ink: '#6E5528',
+    hanja: '土', color: '#DFA02B', soft: '#FBF1D8', ink: '#7B560F',
     season: '환절기', direction: '중앙', directionDetail: '중앙 · 남서쪽 · 흙과 돌이 있는 곳',
     weekdayColor: '황토·베이지', taste: '단맛', keyword: ['중심', '안정', '신뢰'],
     luckyColors: ['황토색', '베이지', '머스터드'],
   },
   금: {
-    hanja: '金', color: '#6B6B72', soft: '#ECECEF', ink: '#4A4A50',
+    hanja: '金', color: '#C9A227', soft: '#F8F1D6', ink: '#6D540D',
     season: '가을', direction: '서쪽', directionDetail: '서쪽 · 해질녘 · 금속과 흰빛',
     weekdayColor: '흰색·은색', taste: '매운맛', keyword: ['결단', '정리', '원칙'],
-    luckyColors: ['흰색', '은색', '회색'],
+    luckyColors: ['흰색', '은색', '금색'],
   },
   수: {
-    hanja: '水', color: '#37546B', soft: '#E5EDF2', ink: '#27404F',
+    hanja: '水', color: '#3A5BD9', soft: '#E9EDFC', ink: '#1D3494',
     season: '겨울', direction: '북쪽', directionDetail: '북쪽 · 밤 · 물가',
     weekdayColor: '검정·남색', taste: '짠맛', keyword: ['지혜', '유연', '탐구'],
     luckyColors: ['남색', '검정', '물빛'],

@@ -104,7 +104,14 @@ check('적용 기준 배지 표시', (await page.locator('.badge-card .chip').co
 const badgeText = await page.locator('.badge-card').innerText();
 check('진태양시 배지', badgeText.includes('진태양시 ON'), badgeText.replace(/\n/g, ' | ').slice(0, 160));
 check('일주 강조', (await page.locator('.pillar.is-day').count()) === 1);
-check('지장간 표시', (await page.locator('.pillar-hidden .hrow').count()) >= 6);
+await page.click('.tech-toggle');
+await page.waitForTimeout(250);
+check('전문 용어(지장간·12운성·신살) 접기 안에서 표시', (await page.locator('.pillar-hidden .hrow').count()) >= 6, `hrow=${await page.locator('.pillar-hidden .hrow').count()}`);
+const techBody = await page.locator('.why-body').first().innerText();
+check('전문 용어 설명 접기 본문', techBody.includes('십성') && techBody.includes('12운성'), techBody.replace(/\n/g, ' | ').slice(0, 120));
+await page.click('.tech-toggle');
+await page.waitForTimeout(200);
+check('기본 명식에는 십성 이름을 노출하지 않는다', (await page.locator('.pillar-god').count()) === 0);
 check('대운 타임라인', (await page.locator('.luck-item').count()) >= 8, `luck=${await page.locator('.luck-item').count()}`);
 
 const dmText = await page.locator('.dm-card').innerText();
@@ -170,16 +177,14 @@ await page.waitForTimeout(200);
 await page.click('.btn-danger:has-text("지우기")');
 await page.waitForTimeout(400);
 check('프로필 삭제', (await page.locator('.profile-item').count()) === 1, `profiles=${await page.locator('.profile-item').count()}`);
-check('프로필 탭 약관 링크(앱정보+푸터)', (await page.locator('.legal-links a').count()) === 4, `links=${await page.locator('.legal-links a').count()}`);
-{
-  const hrefs = await page.locator('.legal-links a').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
-  check('약관 링크 상대경로(앱 내부에서도 열림)', hrefs.includes('privacy.html') && hrefs.includes('terms.html'), hrefs.join(','));
-}
-await page.locator('.legal-links a', { hasText: '이용약관' }).first().click();
+check('프로필 탭 약관 링크(앱정보+푸터)', (await page.locator('.legal-links .link-btn').count()) === 4, `links=${await page.locator('.legal-links .link-btn').count()}`);
+await page.locator('.legal-links .link-btn', { hasText: '이용약관' }).first().click();
 await page.waitForTimeout(700);
-check('프로필 탭에서 이용약관 열림', (await page.title()).includes('이용약관'), await page.title());
-await page.goBack({ waitUntil: 'networkidle' });
-await page.waitForTimeout(600);
+check('프로필 탭에서 이용약관 모달 열림(앱 화면 유지)', (await page.locator('.legal-overlay').count()) === 1, 'legal-overlay');
+const termsSrc = await page.locator('.legal-frame').getAttribute('src');
+check('약관 모달이 상대경로 문서를 띄운다', termsSrc === 'terms.html', String(termsSrc));
+await page.locator('.legal-actions .btn').click();
+await page.waitForTimeout(400);
 await page.click('.nav-btn:has-text("명식")');
 await page.waitForTimeout(400);
 
@@ -219,13 +224,13 @@ check('terms.html 실제 문서(SPA fallback 아님)', termsBody.includes('이�
 check('terms.html 계산 기준 공개', termsBody.includes('한국천문연구원'));
 
 // --- 앱 안에서 약관 링크 열기
-const legalLinks = await page.locator('.legal-links a').count();
+const legalLinks = await page.locator('.legal-links .link-btn').count();
 check('앱 하단 약관 링크(푸터)', legalLinks === 2, `links=${legalLinks}`);
-await page.locator('.legal-links a', { hasText: '개인정보처리방침' }).first().click();
+await page.locator('.legal-links .link-btn', { hasText: '개인정보처리방침' }).first().click();
 await page.waitForTimeout(700);
-check('앱에서 개인정보처리방침 열림', (await page.title()).includes('개인정보처리방침'), await page.title());
-await page.goBack({ waitUntil: 'networkidle' });
-await page.waitForTimeout(700);
+check('앱에서 개인정보처리방침 모달 열림', (await page.locator('.legal-frame').getAttribute('src')) === 'privacy.html');
+await page.locator('.legal-actions .btn').click();
+await page.waitForTimeout(500);
 
 // --- 데스크톱
 await page.setViewportSize({ width: 1440, height: 900 });

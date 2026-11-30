@@ -148,21 +148,25 @@ export default function App() {
   return (
     <div className="stage">
       <aside className="intro-panel" aria-hidden="false">
-        <MoonMark className="intro-moon" style={{ color: '#1F1C18' }} />
-        <div>
-          <p className="eyebrow" style={{ marginBottom: 10 }}>달빛 한지 만세력</p>
-          <h1 className="intro-title">달빛사주</h1>
+        <div className="intro-brand">
+          <MoonMark className="intro-moon" style={{ color: '#1E2646' }} />
+          <div>
+            <p className="eyebrow" style={{ marginBottom: 8 }}>달빛 토끼 도사</p>
+            <h1 className="intro-title">달빛사주</h1>
+          </div>
         </div>
         <p className="intro-sub">
-          만세력으로 내 사주의 네 기둥을 세우고, 오행의 치우침과 오늘의 일진을 근거와 함께 읽는 앱입니다.
+          생년월일만 알려 주면, 여덟 글자와 다섯 기운을 읽어서
+          <br />쉬운 말로 이야기해 줄게요.
         </p>
+        <img className="intro-art" src="/illustrations/reading.webp" alt="달빛사주 마스코트 달빛 토끼 도사" width={330} height={330} />
         <ul className="intro-list">
-          <li><span className="dot">1</span><span><b>계산 기준을 숨기지 않아요</b><br />양력·음력, 진태양시, 야자시 관법까지 무엇을 적용했는지 결과 위에 그대로 적습니다.</span></li>
-          <li><span className="dot">2</span><span><b>풀이마다 근거가 붙어요</b><br />“왜 이런 말이 나왔는지” 어느 글자·어느 규칙 때문인지 함께 보여 줍니다.</span></li>
-          <li><span className="dot">3</span><span><b>기기에만 저장해요</b><br />입력한 생년월일시는 서버로 보내지 않고 이 브라우저에만 남깁니다.</span></li>
+          <li><span className="dot">1</span><span><b>어려운 말 없이</b><br />비견·식신 같은 말은 접어 두고, 일상 말로 풀어 써요.</span></li>
+          <li><span className="dot">2</span><span><b>궁금하면 근거까지</b><br />“왜 이런 말이 나왔는지” 접어서 함께 보여 줘요.</span></li>
+          <li><span className="dot">3</span><span><b>기기에만 저장</b><br />생년월일시는 서버로 보내지 않아요.</span></li>
         </ul>
         <p className="intro-foot">
-          전통 명리학을 참고한 자기성찰용 서비스입니다. 의료·재무 등 중요한 결정을 단정하지 않습니다.<br />
+          전통 명리학을 참고한 자기성찰용 서비스예요. 의료·재무 같은 중요한 결정을 단정하지 않아요.<br />
           계산: manseryeok 2.0.0 · 절입표 한국천문연구원 기준
         </p>
       </aside>
@@ -170,15 +174,15 @@ export default function App() {
       <div className="app-shell">
         <header className="app-header">
           <div className="brand">
-            <MoonMark className="brand-mark" style={{ color: '#1F1C18' }} />
+            <MoonMark className="brand-mark" style={{ color: '#1E2646' }} />
             <div className="brand-text">
               <span className="brand-name">달빛사주</span>
-              <span className="brand-tag">Dalbit Hanji</span>
+              <span className="brand-tag">달빛 토끼 도사</span>
             </div>
           </div>
           {active && !editing.open && (
             <button className="profile-pill" onClick={() => setTab('profile')} aria-label="프로필 관리">
-              <span style={{ width: 6, height: 6, borderRadius: 99, background: '#B8860B', flex: 'none' }} />
+              <span className="pill-dot" />
               {active.name}
             </button>
           )}
@@ -187,19 +191,27 @@ export default function App() {
         <main className="app-main" id="main">
           {showOnboarding && (
             <div className="fade-in">
-              <section className="hero-card">
-                <MoonMark className="hero-moon" style={{ color: '#1F1C18' }} />
-                <p className="eyebrow">첫 사주 보기</p>
-                <h1>달빛 아래,<br />내 여덟 글자를<br />펼쳐 볼까요</h1>
-                <p>생년월일과 태어난 시각만 있으면 됩니다. 시각을 몰라도 세 기둥으로 볼 수 있어요.</p>
-                <span className="hero-badge">✓ 시각 몰라도 OK (삼주로 봅니다)</span>
-                <ul className="hero-points">
-                  <li><span className="mark">·</span>만세력 4기둥 · 십성 · 지장간 · 12운성 · 신살</li>
-                  <li><span className="mark">·</span>오행 분포와 치우침 해설</li>
-                  <li><span className="mark">·</span>오늘 일진과 내 사주를 맞춘 오늘의 운세</li>
-                  <li><span className="mark">·</span>프로필 여러 명 저장하고 탭으로 전환</li>
-                </ul>
+              <section className="hero hero-card">
+                <div className="hero-text">
+                  <p className="hero-eyebrow">첫 사주 보기</p>
+                  <h1 className="hero-title">달빛 아래,<br />내 여덟 글자를<br />펼쳐 볼까요</h1>
+                  <p className="hero-sub">생년월일만 있으면 돼요. 시각을 몰라도 세 기둥으로 읽어 줄게요.</p>
+                  <span className="hero-badge">✓ 시각 몰라도 OK (삼주로 봐요)</span>
+                </div>
+                <div className="hero-art">
+                  <span className="hero-bubble">안녕! 내가 읽어 줄게</span>
+                  <span className="hero-photo">
+                    <img src="/illustrations/reading.webp" alt="달빛 토끼 도사" width={220} height={220} />
+                  </span>
+                </div>
               </section>
+
+              <div className="perk-row">
+                <span className="perk">🔍 근거 있는 풀이</span>
+                <span className="perk">🗓 오늘·30일 운세</span>
+                <span className="perk">💞 궁합 비교</span>
+              </div>
+
               <div className="section-title">
                 <h2>사주 정보 입력</h2>
                 <span>이 기기에만 저장</span>
@@ -225,10 +237,10 @@ export default function App() {
             <>
               {chart && !chart.ok && (
                 <div className="card" style={{ marginTop: 12 }}>
-                  <div className="eyebrow">계산 오류</div>
-                  <p style={{ fontSize: 13, lineHeight: 1.7, margin: '8px 0 12px' }}>{chart.message}</p>
-                  <button className="btn btn-block" onClick={() => setEditing({ open: true, profile: active })}>
-                    생년월일 다시 입력
+                  <div className="eyebrow">계산이 안 됐어요</div>
+                  <p className="body-text">{chart.message}</p>
+                  <button className="btn btn-primary btn-block" onClick={() => setEditing({ open: true, profile: active })}>
+                    생년월일 다시 입력하기
                   </button>
                 </div>
               )}
@@ -262,9 +274,9 @@ export default function App() {
               )}
 
               <footer className="disclaimer">
-                <b>전통 명리학 기반 자기성찰·참고용 서비스</b>이며 의료·재무 등 중요 결정을 단정하지 않습니다.
+                <b>전통 명리학을 참고한 자기성찰·참고용 서비스</b>예요. 의료·재무 같은 중요한 결정을 단정하지 않아요.
                 <div className="source-note">
-                  계산 manseryeok 2.0.0 · 절입표 한국천문연구원 기준 · 달빛 한지 톤 · v{APP_VERSION}
+                  계산 manseryeok 2.0.0 · 절입표 한국천문연구원 기준 · v{APP_VERSION}
                 </div>
                 <nav className="legal-links" aria-label="약관 및 정책">
                   <button type="button" className="link-btn" onClick={() => setLegal('privacy')}>개인정보처리방침</button>
@@ -296,8 +308,8 @@ export default function App() {
                   document.getElementById('main')?.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
               >
-                <Icon />
-                {label}
+                <span className="nav-icon"><Icon /></span>
+                <span className="nav-label">{label}</span>
               </button>
             ))}
           </nav>

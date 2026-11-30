@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { ChartResult } from '../lib/engine';
-import { buildNarratives } from '../lib/engine';
-import { luckTimeline, nextLuckDday, oneLineConclusion, yearFortune } from '../lib/forecast';
+import { luckTimeline, nextLuckDday, oneLineConclusion, runSeason, yearFortune } from '../lib/forecast';
 import { ELEMENT_META } from '../lib/data';
-import { SAL_READING } from '../lib/readings';
+import { PLAIN_GROUP, PLAIN_TEN_GOD } from '../lib/readings';
+import { loveCard, moneyCard, personCard } from '../lib/voice';
 import { josa } from '../lib/text';
+import { Hero } from './Hero';
 
 const GROUP_META: Record<string, { hanja: string; note: string }> = {
   비겁: { hanja: '比劫', note: '나·동료의 힘' },
@@ -14,8 +15,57 @@ const GROUP_META: Record<string, { hanja: string; note: string }> = {
   인성: { hanja: '印星', note: '배움·보호의 힘' },
 };
 
+/** '왜? (명리 근거 보기)' — 본문에는 용어를 두지 않고 여기에만 담습니다. */
+function Why({ items, note, children }: { items: string[]; note?: string; children?: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button className="why-toggle" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        {open ? '왜? (근거 접기)' : '왜? (명리 근거 보기)'}
+      </button>
+      {open && (
+        <div className="why-body">
+          <ul>
+            {items.map((e) => (
+              <li key={e}>{e}</li>
+            ))}
+          </ul>
+          {note && <p className="tiny">{note}</p>}
+          {children}
+        </div>
+      )}
+    </>
+  );
+}
+
+function QCard({
+  no,
+  title,
+  hint,
+  tone,
+  children,
+}: {
+  no: string;
+  title: string;
+  hint: string;
+  tone: 'emerald' | 'coral' | 'amber' | 'cobalt';
+  children: ReactNode;
+}) {
+  return (
+    <section className={`card q-card tone-${tone}`}>
+      <div className="q-head">
+        <span className="q-no">{no}</span>
+        <div>
+          <h3 className="q-title">{title}</h3>
+          <p className="q-hint">{hint}</p>
+        </div>
+      </div>
+      {children}
+    </section>
+  );
+}
+
 export function ReadingTab({ chart }: { chart: ChartResult }) {
-  const [why, setWhy] = useState(false);
   const timelineRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const box = timelineRef.current;
@@ -24,74 +74,177 @@ export function ReadingTab({ chart }: { chart: ChartResult }) {
       box.scrollLeft = Math.max(0, current.offsetLeft - 14);
     }
   }, [chart]);
-  const { personality, work, relation } = buildNarratives(chart);
+
+  const person = personCard(chart);
+  const money = moneyCard(chart);
+  const love = loveCard(chart);
   const conclusion = oneLineConclusion(chart);
+  const season = runSeason(chart);
   const dday = nextLuckDday(chart);
   const timeline = luckTimeline(chart);
   const year = yearFortune(chart);
   const totalGroups = Object.values(chart.groupCounts).reduce((a, b) => a + b, 0) || 1;
-  const sals = Array.from(new Set(chart.pillars.flatMap((p) => p.sals)));
   const dmMeta = ELEMENT_META[chart.dayMasterElement];
 
   return (
     <div className="fade-in">
-      <div className="card" style={{ marginTop: 10 }}>
-        <div className="eyebrow">한 줄 결론</div>
-        <h3 className="conclusion-title">{conclusion}</h3>
-        <button className="why-toggle" aria-expanded={why} onClick={() => setWhy((v) => !v)}>
-          {why ? '왜? (근거 접기)' : '왜? (근거 보기)'}
-        </button>
-        {why && (
-          <div className="why-body">
-            <ul>
-              {personality.evidence.map((e) => <li key={e}>{e}</li>)}
-              {work.evidence.map((e) => <li key={e}>{e}</li>)}
-            </ul>
-            <p className="tiny">
-              일간의 성향과 십성 분포를 규칙표로 대조해 한 문장으로 묶었습니다.
-              같은 명식이면 언제나 같은 문장이 나옵니다.
+      <Hero
+        image="/illustrations/reading.webp"
+        alt="책을 펼친 달빛 토끼 도사"
+        bubble="천천히 읽어 봐"
+        eyebrow="사주 풀이"
+        title={<>네 이야기를<br />해볼게</>}
+        sub={`중심 글자 ${chart.dayMaster}(${chart.dayMasterElement}) · ${dmMeta.keyword.join(' · ')}`}
+      >
+        <p className="conclusion-title">{conclusion}</p>
+      </Hero>
+
+      <QCard no="1" title="나는 어떤 사람?" hint="겉모습과 속마음, 강점과 약점" tone="emerald">
+        <div className="split">
+          <div className="split-box">
+            <span className="split-label">겉모습</span>
+            <p>{person.outside}</p>
+          </div>
+          <div className="split-box">
+            <span className="split-label">속마음</span>
+            <p>{person.inside}</p>
+          </div>
+        </div>
+        <div className="q-line strong">
+          <b>이런 점이 강해요</b>
+          <p>{person.strength}</p>
+        </div>
+        <div className="q-line weak">
+          <b>솔직히, 이건 조심해요</b>
+          <p>{person.weakSpot}</p>
+        </div>
+        <div className="tender-note">
+          <span aria-hidden="true">🐰</span>
+          <p>{person.note}</p>
+        </div>
+        <div className="chip-row" style={{ marginTop: 10 }}>
+          {person.keywords.map((k) => (
+            <span className="chip gold" key={k}>{k}</span>
+          ))}
+        </div>
+        <Why items={person.evidence} note="중심 글자와 오행·십성 분포를 규칙표로 대조해 정리했어요. 같은 명식이면 언제나 같은 문장이 나와요." />
+      </QCard>
+
+      <QCard no="2" title="돈과 일, 어떻게 풀릴까?" hint="버는 방식 · 새는 구멍 · 맞는 일" tone="amber">
+        <p className="q-lead">{money.title}</p>
+        <div className="q-line">
+          <b>돈이 모이는 방식</b>
+          <p>{money.style}</p>
+        </div>
+        <div className="q-line weak">
+          <b>새기 쉬운 구멍</b>
+          <p>{money.leak}</p>
+        </div>
+        <div className="q-line">
+          <b>잘 맞는 일 스타일</b>
+          <p>{money.work}</p>
+        </div>
+        <Why items={money.evidence} note="가장 큰 비중을 차지하는 기운 계열로 돈과 일의 결을 정리했어요. (십성 계열 이름은 근거 표기예요)">
+          <div className="why-bars">
+            {Object.entries(chart.groupCounts).map(([group, count]) => {
+              const meta = GROUP_META[group];
+              const pct = (count / totalGroups) * 100;
+              return (
+                <div className="el-row" key={group} style={{ gridTemplateColumns: '68px 1fr 44px' }}>
+                  <div className="el-name" style={{ gap: 4 }}>
+                    <span className="hanja" style={{ fontSize: 12, color: 'var(--gold)' }}>{meta.hanja}</span>
+                    <span style={{ fontSize: 11.5 }}>{PLAIN_GROUP[group] ?? group}</span>
+                  </div>
+                  <div className="el-track" style={{ height: 8 }}>
+                    <div
+                      className="el-fill"
+                      style={{ width: `${count === 0 ? 0 : Math.max(6, pct)}%`, background: count > 0 ? 'linear-gradient(90deg, #C9A24Dcc, #C9A24D)' : 'transparent' }}
+                    />
+                  </div>
+                  <div className="el-count">{count}개</div>
+                </div>
+              );
+            })}
+          </div>
+        </Why>
+      </QCard>
+
+      <QCard no="3" title="연애와 인간관계는?" hint="끌리는 사람 · 반복되는 패턴 · 조심할 점" tone="coral">
+        <div className="q-line">
+          <b>내가 끌리는 사람</b>
+          <p>{love.attract}</p>
+        </div>
+        <div className="q-line">
+          <b>관계에서 자주 겪는 패턴</b>
+          <p>{love.pattern}</p>
+        </div>
+        <div className="q-line weak">
+          <b>이건 조심하는 게 좋아요</b>
+          <p>{love.care}</p>
+        </div>
+        <div className="soft-block">
+          <h4>관계의 리듬</h4>
+          <p>{love.rhythm}</p>
+        </div>
+        <Why
+          items={love.evidence}
+          note={love.sals.length > 0 ? '신살은 참고로만 봐요. 학파에 따라 채택하는 자리가 달라요.' : undefined}
+        >
+          {love.sals.length > 0 && (
+            <div className="why-bars">
+              {love.sals.map((s) => (
+                <p key={s.label} className="tiny" style={{ margin: '0 0 6px' }}>
+                  <b style={{ color: 'var(--ink-soft)' }}>{s.label}</b> — {s.text}
+                </p>
+              ))}
+            </div>
+          )}
+        </Why>
+      </QCard>
+
+      <QCard no="4" title="대운 & 올해 흐름" hint="지금 달릴 때인지, 다질 때인지" tone="cobalt">
+        {season ? (
+          <div className={`season-card ${season.label === '달릴 때' ? 'run' : 'rest'}`}>
+            <span className="season-badge">{season.label}</span>
+            <h4>{season.headline}</h4>
+            <p>{season.body}</p>
+            <details className="evidence">
+              <summary>왜? (명리 근거 보기)</summary>
+              <ul>
+                {season.evidence.map((e) => (
+                  <li key={e}>{e}</li>
+                ))}
+              </ul>
+            </details>
+          </div>
+        ) : (
+          <p className="body-text">첫 대운이 시작되기 전이라 아직 큰 흐름은 잡지 않았어요.</p>
+        )}
+
+        {dday && (
+          <div className="dday-card">
+            <div className="eyebrow">다음 흐름까지</div>
+            <div className="dday-row">
+              <div className="dday-num">{dday.days >= 0 ? `D-${dday.days}` : `D+${Math.abs(dday.days)}`}</div>
+              <div>
+                <div className="dday-title">{dday.nextAge}세 · {dday.korean} 대운</div>
+                <div className="tiny">{dday.targetLabel} 무렵 시작 · {dday.theme}</div>
+              </div>
+            </div>
+            <div className="luck-progress" aria-hidden="true">
+              <span style={{ width: `${Math.round(dday.progress * 100)}%` }} />
+            </div>
+            <p className="tiny" style={{ marginTop: 8 }}>
+              {dday.current
+                ? `지금은 ${dday.current.age}–${dday.current.age + 10}세 ${dday.current.korean} 대운 · ${Math.round(dday.progress * 100)}% 지났어요.`
+                : '첫 대운이 시작되기 전이에요.'}
+              {' '}대운은 만 나이 기준 10년이고, 시작일은 생일을 기준으로 어림한 날짜예요.
             </p>
           </div>
         )}
-        <div className="chip-row" style={{ marginTop: 10 }}>
-          <span className="chip gold" style={{ background: dmMeta.soft, color: dmMeta.ink, borderColor: `${dmMeta.color}44` }}>
-            일간 {chart.dayMaster} · {dmMeta.keyword.join(' / ')}
-          </span>
-          {chart.pillars.filter((p) => p.key === 'day').map((p) => (
-            <span className="chip" key="stage">일지 {p.branch} · {p.stage}</span>
-          ))}
-        </div>
-      </div>
 
-      {dday && (
-        <div className="card dday-card" style={{ marginTop: 12 }}>
-          <div className="eyebrow">다음 대운 전환</div>
-          <div className="dday-row">
-            <div className="dday-num">{dday.days >= 0 ? `D-${dday.days}` : `D+${Math.abs(dday.days)}`}</div>
-            <div>
-              <div className="dday-title">{dday.nextAge}세 · {dday.korean} 대운</div>
-              <div className="tiny">{dday.targetLabel} 무렵 시작 · {dday.theme}</div>
-            </div>
-          </div>
-          <div className="luck-progress" aria-hidden="true">
-            <span style={{ width: `${Math.round(dday.progress * 100)}%` }} />
-          </div>
-          <p className="tiny" style={{ marginTop: 8 }}>
-            {dday.current
-              ? `현재 ${dday.current.age}–${dday.current.age + 10}세 ${dday.current.korean} 대운 · ${Math.round(dday.progress * 100)}% 지났습니다.`
-              : '첫 대운이 시작되기 전입니다.'}
-            {' '}대운은 만 나이 기준 10년 단위이며, 시작일은 생일을 기준으로 어림한 날짜입니다.
-          </p>
-        </div>
-      )}
-
-      {timeline && (
-        <>
-          <div className="section-title">
-            <h2>대운 타임라인</h2>
-            <span>0세 → 현재 → 미래</span>
-          </div>
-          <div className="card">
+        {timeline && (
+          <>
             <div className="timeline" ref={timelineRef}>
               {timeline.items[0]?.age > 0 && (
                 <div className="tl-item past">
@@ -112,24 +265,24 @@ export function ReadingTab({ chart }: { chart: ChartResult }) {
               ))}
             </div>
             <p className="tiny" style={{ marginTop: 8 }}>
-              대운 천간이 내 일간에게 어떤 십성인지로 10년 테마를 한 줄로 묶었습니다. 실제 체감은 해마다 오는 세운과 함께 달라집니다.
+              큰 흐름의 첫 글자가 내게 어떤 결인지로 10년 테마를 한 줄로 묶었어요. 해마다 오는 기운에 따라 체감은 달라져요.
             </p>
-          </div>
-        </>
-      )}
+          </>
+        )}
+      </QCard>
 
       <div className="section-title">
-        <h2>올해 세운</h2>
+        <h2>올해 흐름</h2>
         <span>{year.year}년 · {year.pillar.korean}</span>
       </div>
       <div className="card year-card">
         <div className="year-head">
           <div className="year-hanja">{year.pillar.hanja}</div>
           <div>
-            <div className="eyebrow">세운 카드</div>
+            <div className="eyebrow">올해의 카드</div>
             <h3 className="year-title">{year.headline}</h3>
             <div className="chip-row" style={{ marginTop: 6 }}>
-              <span className="chip gold">{year.tenGod}</span>
+              <span className="chip gold">{PLAIN_TEN_GOD[year.tenGod] ?? year.tenGod}</span>
               <span className="chip">{year.score}점</span>
               <span className="chip">{year.theme}</span>
             </div>
@@ -141,112 +294,22 @@ export function ReadingTab({ chart }: { chart: ChartResult }) {
           ))}
         </ul>
         <details className="evidence">
-          <summary>계산 근거 보기</summary>
+          <summary>왜? (명리 근거 보기)</summary>
           <ul>
-            {year.evidence.map((e) => <li key={e}>{e}</li>)}
-          </ul>
-        </details>
-      </div>
-
-      <div className="section-title">
-        <h2>이 명식의 결</h2>
-        <span>일간 · 십성</span>
-      </div>
-      <div className="card">
-        <h3 style={{ fontFamily: 'var(--serif)', fontSize: 19, margin: '0 0 6px', lineHeight: 1.5 }}>
-          {personality.title}
-        </h3>
-        {personality.body.split('\n\n').map((para) => (
-          <p key={para.slice(0, 12)} style={{ margin: '0 0 8px', fontSize: 12.5, lineHeight: 1.8, color: 'var(--ink-soft)' }}>
-            {para}
-          </p>
-        ))}
-      </div>
-
-      <div className="section-title">
-        <h2>일과 돈</h2>
-        <span>십성 분포</span>
-      </div>
-
-      <div className="card">
-        <h3 style={{ fontFamily: 'var(--serif)', fontSize: 17, margin: '0 0 8px' }}>{work.title}</h3>
-        <p style={{ margin: '0 0 14px', fontSize: 12.5, lineHeight: 1.8, color: 'var(--ink-soft)' }}>{work.body}</p>
-
-        {Object.entries(chart.groupCounts).map(([group, count]) => {
-          const meta = GROUP_META[group];
-          const pct = (count / totalGroups) * 100;
-          return (
-            <div className="el-row" key={group} style={{ gridTemplateColumns: '52px 1fr 46px' }}>
-              <div className="el-name" style={{ gap: 4 }}>
-                <span className="hanja" style={{ fontSize: 12, color: 'var(--gold)' }}>{meta.hanja}</span>
-                <span style={{ fontSize: 11.5 }}>{group}</span>
-              </div>
-              <div className="el-track" style={{ height: 8 }}>
-                <div
-                  className="el-fill"
-                  style={{ width: `${count === 0 ? 0 : Math.max(6, pct)}%`, background: count > 0 ? 'linear-gradient(90deg, #c9a24dcc, #b8860b)' : 'transparent' }}
-                />
-              </div>
-              <div className="el-count">{count}개</div>
-            </div>
-          );
-        })}
-        <p className="tiny" style={{ marginTop: 6 }}>{GROUP_META[dominantOf(chart)].note}이 가장 큰 비중을 차지합니다.</p>
-        <details className="evidence">
-          <summary>근거 보기</summary>
-          <ul>
-            {work.evidence.map((e) => <li key={e}>{e}</li>)}
-          </ul>
-        </details>
-      </div>
-
-      <div className="section-title">
-        <h2>사람과의 관계</h2>
-        <span>일지·신살</span>
-      </div>
-
-      <div className="card">
-        <h3 style={{ fontFamily: 'var(--serif)', fontSize: 17, margin: '0 0 8px' }}>{relation.title}</h3>
-        <p style={{ margin: '0 0 8px', fontSize: 12.5, lineHeight: 1.8, color: 'var(--ink-soft)' }}>{relation.body}</p>
-        <details className="evidence">
-          <summary>근거 보기</summary>
-          <ul>
-            {relation.evidence.map((e) => <li key={e}>{e}</li>)}
-          </ul>
-        </details>
-      </div>
-
-      {sals.length > 0 && (
-        <div className="card" style={{ marginTop: 12 }}>
-          <div className="eyebrow">신살 풀이</div>
-          <div style={{ display: 'grid', gap: 10, marginTop: 10 }}>
-            {sals.map((s) => (
-              <div key={s}>
-                <div className="chip-row" style={{ marginBottom: 4 }}>
-                  <span className={`chip ${s === '공망' ? '' : 'gold'}`}>{s}</span>
-                </div>
-                <p className="tiny" style={{ margin: 0 }}>{SAL_READING[s] ?? '자체 규칙표에 따라 잡힌 자리입니다.'}</p>
-              </div>
+            {year.evidence.map((e) => (
+              <li key={e}>{e}</li>
             ))}
-          </div>
-          <p className="tiny" style={{ marginTop: 12 }}>
-            신살은 년지·일지의 삼합국과 일간을 기준으로 잡았습니다. 학파에 따라 채택하는 신살과 기준 지지가 달라,
-            여기서는 참고용으로만 표시합니다.
-          </p>
-        </div>
-      )}
+          </ul>
+        </details>
+      </div>
 
       <div className="card" style={{ marginTop: 12 }}>
         <div className="eyebrow">한 줄 정리</div>
-        <p style={{ margin: '8px 0 0', fontSize: 13, lineHeight: 1.85 }}>
-          {chart.dayMaster}{josa(chart.dayMaster, '은/는')} {chart.dayMasterElement}의 결을 가진 사람입니다.
-          일에서는 ‘{work.title}’ 쪽으로 움직이고, 관계에서는 일지 {chart.pillars.find((p) => p.key === 'day')?.branch}의 기운을 따라갑니다.
+        <p className="body-text" style={{ marginTop: 8 }}>
+          중심 글자 {chart.dayMaster}{josa(chart.dayMaster, '은/는')} {chart.dayMasterElement}의 결을 가진 사람이에요.
+          일에서는 ‘{money.title}’ 쪽으로 움직이고, 관계에서는 {love.title}의 리듬을 따라가요.
         </p>
       </div>
     </div>
   );
-}
-
-function dominantOf(chart: ChartResult): string {
-  return (Object.entries(chart.groupCounts) as Array<[string, number]>).sort((a, b) => b[1] - a[1])[0][0];
 }

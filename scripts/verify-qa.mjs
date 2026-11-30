@@ -109,18 +109,22 @@ await page.waitForTimeout(700);
 // ---------- P1-6 글꼴 ----------
 const fontsOk = await page.evaluate(async () => {
   await document.fonts.ready;
+  // 번들 글꼴은 쓰는 글자가 화면에 나오기 전까지 'unloaded'라, 직접 불러온 뒤 확인합니다.
+  await document.fonts.load('700 16px "Nanum Myeongjo"', '달빛사주');
+  await document.fonts.load('16px "Dalbit Hanja Serif"', '庚');
+  await document.fonts.ready;
   return {
-    serif: document.fonts.check('16px "Nanum Myeongjo"'),
-    sans: document.fonts.check('16px "Pretendard Variable"'),
+    serif: document.fonts.check('700 16px "Nanum Myeongjo"', '달빛사주'),
+    sans: document.fonts.check('16px "Pretendard Variable"', '달빛사주'),
     hanja: document.fonts.check('16px "Dalbit Hanja Serif"', '庚'),
-    files: [...document.fonts].map((f) => f.family),
+    files: [...document.fonts].map((f) => `${f.family}/${f.status}`),
   };
 });
 check('P1-6 나눔명조·Pretendard·한자 보조 글꼴이 앱 안에서 로드된다', fontsOk.serif && fontsOk.sans && fontsOk.hanja, JSON.stringify(fontsOk.files));
 
 // ---------- P1-7 버전 표기 ----------
 const footer = await text('.disclaimer');
-check('P1-7 푸터 버전 v2.0.1', footer.includes('v2.0.1'), footer);
+check('P1-7 푸터 버전 v3.0.0', footer.includes('v3.0.0'), footer);
 const trust = await text('.trust-bar');
 check('P1-7 안심 배지 계산 기준 v2.2 (앱 버전과 분리)', trust.includes('계산 기준 v2.2'), trust);
 
@@ -164,7 +168,7 @@ const luckyAfter = await text('.lucky-grid');
 const adviceAfter = await page.locator('.advice-list li').allInnerTexts();
 const headings = await page.locator('.section-title h2').allInnerTexts();
 check('P1-2 고른 날짜에 흐름 점수가 바뀐다', JSON.stringify(flowBefore) !== JSON.stringify(flowAfter), `${flowBefore.join(',')} → ${flowAfter.join(',')}`);
-check('P1-2 행운의 색·방향은 내 사주 기준임을 밝힌다', (await text('.app-main')).includes('날짜를 바꿔도 같습니다'), decLabel ?? '');
+check('P1-2 행운의 색·방향은 내 사주 기준임을 밝힌다', (await text('.app-main')).includes('날짜를 바꿔도 같'), decLabel ?? '');
 check('P1-2 고른 날짜에 조언이 바뀐다', JSON.stringify(adviceBefore) !== JSON.stringify(adviceAfter), adviceAfter.join(' || '));
 check('P1-2 섹션 제목이 고른 날짜를 가리킨다', headings.some((h) => /12월 \d+일의 시간대별 흐름/.test(h)), headings.join(' / '));
 check('P1-2 아래 문구가 그날 기준임을 알린다', (await page.locator('.selection-note').count()) === 1, await text('.selection-note'));
@@ -201,7 +205,7 @@ await page.screenshot({ path: '/workspace/downloads/dalbit-qa-fixed-compat.png' 
 await page.click('.nav-btn:has-text("프로필")');
 await page.waitForTimeout(500);
 const appInfo = await page.locator('.card').filter({ hasText: '앱 버전' }).innerText();
-check('P1-7 앱 정보에 버전 2.0.1', appInfo.includes('2.0.1'), appInfo.replace(/\n/g, ' | '));
+check('P1-7 앱 정보에 버전 3.0.0', appInfo.includes('3.0.0'), appInfo.replace(/\n/g, ' | '));
 
 await page.locator('button:has-text("프로필 추가하기")').click();
 await page.waitForTimeout(400);

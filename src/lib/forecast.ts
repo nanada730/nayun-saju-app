@@ -24,7 +24,7 @@ import {
   type ChartResult,
   type DailyFortune,
 } from './engine';
-import { DAY_MASTER, GROUP_READING, LUCK_THEME, TEN_GOD_READING } from './readings';
+import { DAY_MASTER, GROUP_READING, LUCK_THEME, PLAIN_GROUP, TEN_GOD_READING } from './readings';
 import { josa } from './text';
 
 export interface CalendarDay {
@@ -164,8 +164,8 @@ export function hourlyFlow(chart: ChartResult, fortune: DailyFortune): HourlyFlo
   const worstName = `${worst.label}(${worst.zhi} ${worst.range})${josa(worst.label, '은/는')}`;
   const summary =
     best.score - worst.score >= 12
-      ? `${bestName} 가장 좋고, ${worstName} 힘을 빼는 편이 좋습니다.`
-      : '시간대에 따른 기복이 크지 않습니다. 하루 리듬을 고르게 가져가세요.';
+      ? `${bestName} 가장 좋아요. ${worstName} 힘을 빼는 편이 좋아요.`
+      : '시간대에 따른 기복이 크지 않아요. 하루 리듬을 고르게 가져가세요.';
 
   return { slots, best, worst, summary };
 }
@@ -357,19 +357,19 @@ export function yearFortune(chart: ChartResult, year = todayInSeoul().year): Yea
 
   let weight = TEN_GOD_READING[tenGod]?.score ?? 0;
   if (yearElement === dmElement) {
-    points.push(`세운 천간도 ${yearElement} — 내 기운과 같은 결이라 페이스가 이어집니다.`);
+    points.push(`올해도 ${yearElement} 기운이라 내 페이스가 그대로 이어져요.`);
     weight += 3;
   } else if (ELEMENT_GENERATES[yearElement] === dmElement) {
-    points.push(`세운의 ${yearElement} 기운이 내 ${dmElement}${josa(dmElement, '을/를')} 생해 줍니다.`);
+    points.push(`올해의 ${yearElement} 기운이 내 ${dmElement}${josa(dmElement, '을/를')} 채워 줘요. 도움과 여유가 따라와요.`);
     weight += 6;
   } else if (ELEMENT_GENERATES[dmElement] === yearElement) {
-    points.push(`내 ${dmElement} 기운이 세운의 ${yearElement}${josa(yearElement, '을/를')} 생합니다 — 쓰는 만큼 채워야 합니다.`);
+    points.push(`내 ${dmElement} 기운이 올해의 ${yearElement}${josa(yearElement, '을/를')} 밀어 줘요. 쓰는 만큼 채워야 해요.`);
     weight += 1;
   } else if (ELEMENT_CONTROLS[yearElement] === dmElement) {
-    points.push(`세운의 ${yearElement} 기운이 내 ${dmElement}${josa(dmElement, '을/를')} 극합니다 — 압박이 오는 해입니다.`);
+    points.push(`올해의 ${yearElement} 기운이 내 ${dmElement}${josa(dmElement, '을/를')} 누르는 해예요. 압박이 오지만 그만큼 단단해져요.`);
     weight -= 4;
   } else {
-    points.push(`내 ${dmElement} 기운이 세운의 ${yearElement}${josa(yearElement, '을/를')} 극합니다 — 성과를 챙기되 힘이 듭니다.`);
+    points.push(`내 ${dmElement} 기운이 올해의 ${yearElement}${josa(yearElement, '을/를')} 누르는 해예요. 성과를 챙기되 힘이 들어요.`);
     weight += 2;
   }
 
@@ -378,9 +378,17 @@ export function yearFortune(chart: ChartResult, year = todayInSeoul().year): Yea
   if (rel) {
     const w = rel.type === '육합' ? 6 : rel.type === '충' ? -7 : rel.type === '형' ? -4 : -2;
     weight += w;
-    points.push(`세운 지지 ${pillar.branch}${josa(pillar.branch, '은/는')} 내 일지 ${dayBranch}${josa(dayBranch, '과/와')} ${rel.type}을 이룹니다.`);
+    points.push(
+      rel.type === '육합'
+        ? `올해 지지 ${pillar.branch}${josa(pillar.branch, '이/가')} 내 일지 ${dayBranch}${josa(dayBranch, '과/와')} 잘 맞아서, 사람과 일이 부드럽게 이어져요.`
+        : rel.type === '충'
+          ? `올해 지지 ${pillar.branch}${josa(pillar.branch, '이/가')} 내 일지 ${dayBranch}${josa(dayBranch, '과/와')} 부딪혀요. 계획이 자주 바뀔 수 있어요.`
+          : rel.type === '형'
+            ? `올해 지지 ${pillar.branch}${josa(pillar.branch, '이/가')} 내 일지 ${dayBranch}${josa(dayBranch, '과/와')} 예민하게 엮여요. 말이 세지지 않게 조심하세요.`
+            : `올해 지지 ${pillar.branch}${josa(pillar.branch, '이/가')} 내 일지 ${dayBranch}${josa(dayBranch, '과/와')} 살짝 어긋나요. 약속을 한 번 더 확인하세요.`,
+    );
   } else {
-    points.push(`세운 지지 ${pillar.branch}${josa(pillar.branch, '은/는')} 내 일지 ${dayBranch}${josa(dayBranch, '과/와')} 두드러진 합·충이 없습니다.`);
+    points.push(`올해 지지 ${pillar.branch}${josa(pillar.branch, '은/는')} 내 일지 ${dayBranch}${josa(dayBranch, '과/와')} 크게 부딪히지 않아요. 담담하게 가는 해예요.`);
   }
 
   const score = clamp(50 + weight);
@@ -389,8 +397,8 @@ export function yearFortune(chart: ChartResult, year = todayInSeoul().year): Yea
     pillar,
     tenGod,
     score,
-    headline: `${year}년 ${pillar.korean}년 — ${tenGod}의 해`,
-    theme: TEN_GOD_READING[tenGod]?.title ?? `${tenGod}의 기운`,
+    headline: `${year}년은 ${TEN_GOD_READING[tenGod]?.label ?? '새로운 흐름'}의 해예요`,
+    theme: TEN_GOD_READING[tenGod]?.title ?? '새로운 흐름의 해',
     points,
     evidence: [
       `세운: ${year}년 ${pillar.korean}(${pillar.hanja}) — 7월 1일 정오 기준 연주`,
@@ -422,9 +430,9 @@ export interface CompatibilityResult {
 }
 
 export const COMPAT_TIER_GUIDE: Record<CompatTier, string> = {
-  추천: '오행과 지지가 서로를 도와, 편안하게 맞춰 갈 수 있는 조합입니다.',
-  보류: '좋은 점과 부딪히는 점이 함께 있어, 대화로 속도를 맞춰 가는 과정이 필요합니다.',
-  비추천: '기운이 부딪히는 자리가 있어, 서로의 속도를 존중하는 시간이 필요합니다. 관계의 시작이나 지속을 단정하지 않습니다.',
+  추천: '오행과 지지가 서로를 도와서, 편하게 맞춰 갈 수 있는 조합이에요.',
+  보류: '좋은 점과 부딪히는 점이 같이 있어요. 대화로 속도를 맞춰 가면 좋아요.',
+  비추천: '부딪히는 자리가 있어서, 서로의 속도를 존중하는 시간이 필요해요. 관계의 시작이나 지속을 단정하지 않아요.',
 };
 
 /** 점수 → 구간. 화면의 판정 배지와 점수가 언제나 같은 규칙을 쓰도록 한 곳에 둡니다. */
@@ -602,10 +610,11 @@ export function compatibility(
   const pairName = `${nameA}${josa(nameA, '과/와')} ${nameB}${josa(nameB, '은/는')}`;
   const summary =
     tier === '추천'
-      ? `${pairName} ${score}점 — ${strongest ? `‘${strongest}’ 같은 좋은 이어짐이 있고,` : ''} 서로의 빈자리를 채워 주는 조합입니다.`
+      ? `${pairName} ${score}점 — 서로의 빈자리를 채워 주는 조합이에요. 같이 있을 때 편안한 쪽이에요.`
       : tier === '보류'
-        ? `${pairName} ${score}점 — 좋은 점과 부딪히는 점이 함께 있어, 대화로 속도를 맞춰 가면 좋습니다.`
-        : `${pairName} ${score}점 — 기운이 부딪히는 자리가 있어, 서로의 속도를 존중하는 시간이 필요합니다.`;
+        ? `${pairName} ${score}점 — 좋은 점과 부딪히는 점이 같이 있어요. 대화로 속도를 맞춰 가면 좋아요.`
+        : `${pairName} ${score}점 — 부딪히는 자리가 있어요. 서로의 속도를 존중하는 시간이 필요해요.`;
+  void strongest;
 
   return {
     score,
@@ -637,6 +646,47 @@ const GROUP_NOTE: Record<string, string> = {
 export function oneLineConclusion(chart: ChartResult): string {
   const dm = DAY_MASTER[chart.dayMaster];
   const dominant = (Object.entries(chart.groupCounts) as Array<[string, number]>).sort((x, y) => y[1] - x[1])[0][0];
-  const work = GROUP_READING[dominant]?.title ?? dominant;
-  return `${dm.title}의 결 — ${dominant}(${GROUP_NOTE[dominant] ?? work})이 가장 크게 자리한 명식입니다.`;
+  const plain = PLAIN_GROUP[dominant] ?? dominant;
+  return `${dm.title}의 결 — ${plain}${josa(plain, '이/가')} 가장 크게 자리한 사람이에요.`;
+}
+
+/* ------------------------------------------------------------------ */
+/* 6. 지금이 달릴 때인지 다질 때인지 (대운 한 줄 결론)                  */
+/* ------------------------------------------------------------------ */
+
+export interface RunSeason {
+  label: '달릴 때' | '다질 때';
+  headline: string;
+  body: string;
+  evidence: string[];
+}
+
+const RUN_TEN_GODS = ['식신', '상관', '편재', '정재', '정관'];
+
+export function runSeason(chart: ChartResult, now = new Date()): RunSeason | null {
+  const tl = luckTimeline(chart, now);
+  if (!tl || !tl.current) return null;
+  const cur = tl.current;
+  const isRun = RUN_TEN_GODS.includes(cur.tenGod);
+  const pct = Math.round(tl.progress * 100);
+  const label: RunSeason['label'] = isRun ? '달릴 때' : '다질 때';
+  const headline = isRun ? '지금은 달려도 되는 때예요' : '지금은 안을 다지는 때예요';
+  const main = isRun
+    ? '새로 벌이기보다 벌여 둔 걸 세상에 꺼내 놓을 때예요. 미뤄 둔 신청·연락·제안을 지금 꺼내면 잘 붙어요.'
+    : '겉으로 벌이기보다 안을 단단하게 만드는 때예요. 배우고 정리하고, 사람을 곁에 두면 다음 구간이 편해져요.';
+  const edge =
+    tl.progress >= 0.8
+      ? ' 이 구간이 거의 끝나 가요. 다음 10년에 뭘 가져갈지 지금 정해 두면 좋아요.'
+      : tl.progress < 0.15
+        ? ' 이 구간에 막 들어섰어요. 몸을 풀듯 천천히 시작하세요.'
+        : '';
+  return {
+    label,
+    headline,
+    body: `${cur.age}–${cur.age + 10}세, ‘${cur.theme}’ 구간이에요. 이 중 ${pct}%쯤 지났어요. ${main}${edge}`,
+    evidence: [
+      `현재 대운: ${cur.korean}(${cur.tenGod}) · ${cur.age}–${cur.age + 10}세 · ${pct}% 진행`,
+      `대운 천간의 십성이 ${isRun ? '식신·상관·편재·정재·정관' : '비견·겁재·편인·정인·편관'} 계열이라 ${label}으로 판단했습니다.`,
+    ],
+  };
 }

@@ -3,22 +3,30 @@ import { elementInsights } from '../lib/engine';
 import { ELEMENT_META, ELEMENTS, type Element } from '../lib/data';
 import { ELEMENT_BALANCE, ELEMENT_POETRY } from '../lib/readings';
 import { josa } from '../lib/text';
+import { Hero } from './Hero';
 
-/** 차트 전용 팔레트 — 금은 아이보리골드로 표시합니다. */
+/** 차트 전용 팔레트 — v3 오행 배지 색과 같습니다. */
 const CHART_COLORS: Record<Element, string> = {
-  목: '#3F6B4A',
-  화: '#A8443A',
-  토: '#9A7B3F',
-  금: '#B8A46A',
-  수: '#37546B',
+  목: '#2E9E7A',
+  화: '#F1655A',
+  토: '#DFA02B',
+  금: '#C9A227',
+  수: '#3A5BD9',
 };
 
 const CHART_LABELS: Record<Element, string> = {
   목: '청록',
-  화: '주홍',
-  토: '황토',
-  금: '아이보리골드',
-  수: '먹청',
+  화: '코랄',
+  토: '앰버',
+  금: '골드',
+  수: '코발트',
+};
+
+/** 많음/적음/균형을 화면 말로 */
+const STATUS_WORD: Record<string, string> = {
+  과다: '많아요',
+  부족: '적어요',
+  균형: '딱 좋아요',
 };
 
 function Donut({ chart }: { chart: ChartResult }) {
@@ -27,7 +35,7 @@ function Donut({ chart }: { chart: ChartResult }) {
   let acc = 0;
   return (
     <svg viewBox="0 0 100 100" className="donut" role="img" aria-label="오행 비율 도넛 차트">
-      <circle cx="50" cy="50" r={R} fill="none" stroke="rgba(31,28,24,0.07)" strokeWidth="15" />
+      <circle cx="50" cy="50" r={R} fill="none" stroke="rgba(30,38,70,0.07)" strokeWidth="15" />
       {ELEMENTS.map((el) => {
         const frac = chart.totalChars === 0 ? 0 : chart.elementCounts[el] / chart.totalChars;
         const offset = acc;
@@ -77,19 +85,19 @@ function Radar({ chart }: { chart: ChartResult }) {
   return (
     <svg viewBox="0 0 140 132" className="radar" role="img" aria-label="오행 오각 레이더 차트">
       {[0.25, 0.5, 0.75, 1].map((ratio) => (
-        <polygon key={ratio} points={ring(ratio)} fill="none" stroke="rgba(31,28,24,0.12)" strokeWidth="0.8" />
+        <polygon key={ratio} points={ring(ratio)} fill="none" stroke="rgba(30,38,70,0.12)" strokeWidth="0.8" />
       ))}
       {ELEMENTS.map((el, i) => {
         const p = pt(i, 1);
-        return <line key={el} x1={cx} y1={cy} x2={p.x} y2={p.y} stroke="rgba(31,28,24,0.1)" strokeWidth="0.8" />;
+        return <line key={el} x1={cx} y1={cy} x2={p.x} y2={p.y} stroke="rgba(30,38,70,0.1)" strokeWidth="0.8" />;
       })}
-      <polygon points={values} fill="rgba(184,134,11,0.16)" stroke="#B8860B" strokeWidth="1.6" strokeLinejoin="round" />
+      <polygon points={values} fill="rgba(201,162,77,0.18)" stroke="#C9A24D" strokeWidth="1.6" strokeLinejoin="round" />
       {ELEMENTS.map((el, i) => {
         const p = pt(i, 1);
-        const lp = pt(i, 1.22);
+        const lp = pt(i, 1.24);
         return (
           <g key={el}>
-            <circle cx={p.x} cy={p.y} r="2.4" fill={CHART_COLORS[el]} />
+            <circle cx={p.x} cy={p.y} r="2.6" fill={CHART_COLORS[el]} />
             <text
               x={lp.x}
               y={lp.y + 2.5}
@@ -119,7 +127,30 @@ export function ElementTab({ chart }: { chart: ChartResult }) {
 
   return (
     <div className="fade-in">
-      <div className="section-title" style={{ marginTop: 10 }}>
+      <Hero
+        plain
+        image=""
+        alt=""
+        bubble=""
+        eyebrow="오행의 지도"
+        title={<>내 안의 다섯 기운</>}
+        sub="목·화·토·금·수가 얼마씩 들어 있는지 봐요. 많고 적음이 좋고 나쁨은 아니에요."
+      >
+        <div className="el-hero-badges">
+          {ELEMENTS.map((el) => {
+            const meta = ELEMENT_META[el];
+            return (
+              <span className="el-hero-badge" key={el} style={{ background: meta.soft, color: meta.ink, borderColor: `${meta.color}55` }}>
+                <b>{meta.hanja}</b>
+                {el}
+                <i>{chart.elementCounts[el]}</i>
+              </span>
+            );
+          })}
+        </div>
+      </Hero>
+
+      <div className="section-title" style={{ marginTop: 16 }}>
         <h2>오행의 모양</h2>
         <span>{chart.totalChars}글자 기준</span>
       </div>
@@ -144,8 +175,7 @@ export function ElementTab({ chart }: { chart: ChartResult }) {
           ))}
         </div>
         <p className="tiny" style={{ marginTop: 8 }}>
-          도넛은 {chart.totalChars}글자 중 각 오행의 비율, 레이더는 가장 많은 오행을 100으로 두고 비교한 모양입니다.
-          수치에 따라 모양이 달라지며, 좋고 나쁨을 뜻하지 않습니다.
+          도넛은 {chart.totalChars}글자 중 각 오행의 비율, 레이더는 가장 많은 오행을 100으로 두고 비교한 모양이에요.
         </p>
       </div>
 
@@ -176,50 +206,50 @@ export function ElementTab({ chart }: { chart: ChartResult }) {
           );
         })}
         <p className="tiny" style={{ marginTop: 8 }}>
-          천간 4글자 + 지지 4글자의 오행만 셉니다. 지장간(숨은 기운)은 원국 아래에 따로 표시했습니다.
+          천간 4글자 + 지지 4글자의 오행만 세요. 숨어 있는 기운(지장간)은 명식 탭의 ‘전문 용어 보기’에서 볼 수 있어요.
         </p>
       </div>
 
       <div className="card" style={{ marginTop: 12 }}>
-        <div className="eyebrow">밸런스 요약</div>
-        <h3 style={{ fontFamily: 'var(--serif)', fontSize: 18, margin: '10px 0 8px', lineHeight: 1.5 }}>
-          {strongMeta.hanja} {strongest.element}{josa(strongest.element, '이/가')} 가장 많고, {weakMeta.hanja} {weakest.element}{josa(weakest.element, '이/가')} 가장 적은 명식
+        <div className="eyebrow">한눈에 정리</div>
+        <h3 className="balance-title">
+          {strongMeta.hanja} {strongest.element}{josa(strongest.element, '이/가')} 가장 많고, {weakMeta.hanja} {weakest.element}{josa(weakest.element, '이/가')} 가장 적어요
         </h3>
-        <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.8, color: 'var(--ink-soft)' }}>
+        <p className="body-text">
           {strongest.count === weakest.count
-            ? '다섯 오행이 비교적 고르게 퍼져 있습니다. 어느 하나에 치우치지 않아 상황에 따라 유연하게 기운을 쓸 수 있는 구조입니다.'
-            : `${strongest.element}(${strongest.count}개)${josa('개', '은/는')} ${ELEMENT_BALANCE[strongest.element].tip} 쪽으로 다스리고, ${weakest.element}(${weakest.count}개)${josa('개', '은/는')} ${ELEMENT_BALANCE[weakest.element].tip} 쪽으로 채워 주면 좋습니다.`}
+            ? '다섯 기운이 비교적 고르게 퍼져 있어요. 어느 하나에 치우치지 않아서 상황에 따라 유연하게 쓸 수 있는 구조예요.'
+            : `${strongest.element}(${strongest.count}개)는 ${ELEMENT_BALANCE[strongest.element].tip} 쪽으로 다스리고, ${weakest.element}(${weakest.count}개)는 ${ELEMENT_BALANCE[weakest.element].tip} 쪽으로 채워 주면 좋아요.`}
         </p>
         <div className="chip-row" style={{ marginTop: 12 }}>
           {insights.filter((i) => i.status !== '균형').map((i) => (
             <span className={`chip ${i.status === '과다' ? 'warn' : 'gold'}`} key={i.element}>
-              {i.element} {i.status} · {i.count}개
+              {i.element} {STATUS_WORD[i.status]} · {i.count}개
             </span>
           ))}
-          {insights.every((i) => i.status === '균형') && <span className="chip">다섯 오행 균형</span>}
+          {insights.every((i) => i.status === '균형') && <span className="chip">다섯 기운이 고르게 있어요</span>}
         </div>
       </div>
 
       <div className="section-title">
         <h2>오행별 한 마디</h2>
-        <span>많음/적음 · 비유 · 보완</span>
+        <span>비유 · 보완법</span>
       </div>
 
       <div className="card">
         {insights.map((i) => {
           const meta = ELEMENT_META[i.element];
           const poetry = ELEMENT_POETRY[i.element];
-          const word = i.status === '과다' ? '많음' : i.status === '부족' ? '적음' : '균형';
+          const word = STATUS_WORD[i.status] ?? i.status;
           const balanceLine =
             i.status === '과다'
-              ? `보완: ${ELEMENT_BALANCE[i.element].tip}처럼 기운을 고르게 순환시키는 활동이 도움이 됩니다.`
+              ? `보완: ${ELEMENT_BALANCE[i.element].tip}처럼 기운을 고르게 돌리는 활동이 도움이 돼요.`
               : i.status === '부족'
                 ? `보완: ${poetry.boost}`
-                : `보완: 지금의 균형을 지키면 됩니다. ${poetry.boost}`;
+                : `보완: 지금의 균형을 지키면 돼요. ${poetry.boost}`;
           return (
             <div className="el-poem" key={i.element}>
               <div className="el-poem-head">
-                <span style={{ color: meta.color, fontFamily: 'var(--serif)', fontSize: 16 }}>{meta.hanja}</span>
+                <span className="el-badge" style={{ background: meta.soft, color: meta.ink, border: `1px solid ${meta.color}55` }}>{meta.hanja}</span>
                 <b>{i.element}</b>
                 <span className={`status ${i.status}`}>{word}</span>
                 <span className="tiny" style={{ marginLeft: 'auto' }}>{i.count}개 · {Math.round(i.ratio * 100)}%</span>
@@ -230,7 +260,7 @@ export function ElementTab({ chart }: { chart: ChartResult }) {
           );
         })}
         <p className="tiny" style={{ marginTop: 10 }}>
-          많고 적음은 {chart.totalChars}글자 중 5분의 1(약 {Math.round(chart.totalChars / 5)}개)을 기준으로 나눕니다.
+          많고 적음은 {chart.totalChars}글자 중 5분의 1(약 {Math.round(chart.totalChars / 5)}개)을 기준으로 나눠요.
         </p>
       </div>
 
@@ -248,7 +278,7 @@ export function ElementTab({ chart }: { chart: ChartResult }) {
                 <span style={{ color: meta.color, fontFamily: 'var(--serif)', fontSize: 15 }}>{meta.hanja}</span>
                 <b style={{ fontWeight: 600 }}>{i.element}</b>
                 <span className="tiny">{i.count}개 · {Math.round(i.ratio * 100)}%</span>
-                <span className={`status ${i.status}`}>{i.status}</span>
+                <span className={`status ${i.status}`}>{STATUS_WORD[i.status] ?? i.status}</span>
               </div>
               <p>{i.text}</p>
               <span className="balance-basis">{i.basis}</span>
@@ -258,9 +288,9 @@ export function ElementTab({ chart }: { chart: ChartResult }) {
       </div>
 
       <div className="card" style={{ marginTop: 12 }}>
-        <div className="eyebrow">보완 포인트</div>
-        <p style={{ margin: '8px 0 10px', fontSize: 12.5, lineHeight: 1.75, color: 'var(--ink-soft)' }}>
-          부족한 {weakest.element} 기운은 일상에서 조금씩 채울 수 있습니다. 아래는 전통적인 상징에 따른 제안이며, 꼭 지켜야 하는 규칙은 아닙니다.
+        <div className="eyebrow">채워 주는 법</div>
+        <p className="body-text" style={{ marginTop: 8 }}>
+          적은 {weakest.element} 기운은 일상에서 조금씩 채울 수 있어요. 전통적인 상징에 따른 제안이니 꼭 지켜야 하는 규칙은 아니에요.
         </p>
         <div className="chip-row">
           <span className="chip gold">{weakMeta.directionDetail}</span>

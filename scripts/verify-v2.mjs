@@ -150,14 +150,14 @@ check('2) 오각 레이더 차트', (await page.locator('.radar polygon').count(
 check('2) 레이더 5축 라벨', (await page.locator('.radar-label').count()) === 5);
 check('2) 오행별 많음/적음 + 비유', (await page.locator('.el-poem').count()) === 5 && (await page.locator('.el-poem .metaphor').count()) === 5);
 const poemText = await page.locator('.el-poem').first().innerText();
-check('2) 오행 한 마디·보완 문장', /많음|적음|균형/.test(poemText) && poemText.includes('보완:'), poemText.replace(/\n/g, ' | ').slice(0, 120));
+check('2) 오행 한 마디·보완 문장', /많아요|적어요|딱 좋아요|많음|적음|균형/.test(poemText) && poemText.includes('보완:'), poemText.replace(/\n/g, ' | ').slice(0, 120));
 await shot('nayun-saju-v2-elements.png');
 
 // ---------- 3. 대운 D-day + 타임라인 + 올해 세운 ----------
 await page.click('.nav-btn:has-text("풀이")');
 await page.waitForTimeout(700);
 check('3) 풀이 상단 한 줄 결론', ((await page.locator('.conclusion-title').innerText()).length) > 10);
-check('3) 왜? 접기 토글', (await page.locator('.why-toggle').count()) === 1);
+check('3) 왜? 접기 토글(카드마다)', (await page.locator('.why-toggle').count()) >= 3, `toggles=${await page.locator('.why-toggle').count()}`);
 await page.click('.why-toggle');
 await page.waitForTimeout(300);
 check('3) 왜? 근거 펼침', await page.locator('.why-body').isVisible());
@@ -183,7 +183,7 @@ await page.locator('.tier-btn', { hasText: '보류' }).click();
 await page.waitForTimeout(250);
 check('4) 3버튼 클릭 반응', (await page.locator('.tier-btn.active').innerText()).includes('보류'));
 check('4) 케미 포인트', (await page.locator('.compat-list.chem li').count()) >= 1, `chem=${await page.locator('.compat-list.chem li').count()}`);
-check('4) 갈등 포인트 영역', (await page.locator('.section-title:has-text("갈등 포인트")').count()) === 1);
+check('4) 부딪히는 지점 영역', (await page.locator('.section-title:has-text("부딪히는 지점")').count()) === 1);
 check('4) 한 줄 판정 + 참고 고지', (await page.locator('.compat-verdict').innerText()).length > 10 && (await page.locator('.app-main').innerText()).includes('참고 자료'));
 
 // 직접 입력 모드

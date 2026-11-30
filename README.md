@@ -1,12 +1,37 @@
-# 달빛사주 (Dalbit Saju)
+# 달빛사주 (Dalbit Saju) v3.0.0
 
-달빛 한지 톤(아이보리·먹빛·금색)의 사주 앱. 만세력 4기둥·오행·오늘의 운세를 **근거와 함께** 보여 주고,
+크림 바탕·순백 카드·딥네이비 히어로의 사주 앱. **달빛 토끼 도사** 캐릭터가 만세력 4기둥·오행·오늘의 운세·궁합을
+쉬운 말로 읽어 주고, 궁금하면 `왜? (명리 근거 보기)`로 근거를 펼쳐 볼 수 있습니다.
 입력한 생년월일시는 기기(localStorage)에만 저장합니다. 서버·로그인·광고·분석 도구 없음.
 
 - 웹/PWA 라이브: https://nayun-saju.nanada730.workers.dev
 - 개인정보처리방침: https://nayun-saju.nanada730.workers.dev/privacy.html
 - 이용약관: https://nayun-saju.nanada730.workers.dev/terms.html
 - 스토어 제출 키트: `../documents/saju-store-launch-kit-2026-11-30.md`
+
+## v3.0.0 — 캐릭터·카드 UI 전면 개편 + 다정한 구어체
+
+"전체 디자인이 틀이 없고 단조롭다" + "해석이 어렵다"는 피드백에 맞춰 화면과 문장을 다시 만들었습니다.
+계산 엔진(`manseryeok` 2.0.0)·삼주 모드·30일 캘린더·`josa()`·v2.0.1 P0/P1 수정은 그대로입니다.
+
+**디자인**
+- 크림 바탕 `#F7F3EA` + 순백 카드 `#FFFFFF`(1.5px 테두리·입체 그림자) + 딥네이비/인디고 `#1E2646` 히어로 카드
+- 마스코트 **달빛 토끼 도사** 3종(`public/illustrations/today·reading·compat.webp`, 총 39KB)을 히어로 원형 액자에 배치
+- 히어로마다 말풍선 한 마디("오늘은 이런 날이에요", "이게 네 여덟 글자야" …)
+- 오행 컬러 배지: 목 에메랄드 `#2E9E7A` · 화 코랄 `#F1655A` · 토 앰버 `#DFA02B` · 금 골드 `#C9A227` · 수 코발트 `#3A5BD9`
+- 하단 탭바를 떠 있는 **독(dock)** 형태로: 활성 탭은 네이비 알약 + 금색 라벨
+
+**해석**
+- 본문에서 비견·겁재·식신·상관·편재·정재·편관·정관·편인·정인·신살 이름을 모두 제거(테스트로 고정).
+  용어는 `왜? (명리 근거 보기)` 접기 안에서만 나옵니다. 명식 탭도 `명식의 숨은 정보 보기`를 열어야 십성·지장간·12운성·신살이 보입니다.
+- 문장을 전부 `~해요체`로 다시 씀(일간 10종·십성 10종·오행 5종·신살 10종·일지 12종·대운 10구간)
+- **풀이 탭 4대 질문 카드**: ① 나는 어떤 사람?(겉모습/속마음·강점·솔직한 약점·다정한 한 마디) ② 돈과 일(버는 방식·새는 구멍·맞는 일) ③ 연애와 인간관계(끌리는 사람·반복 패턴·조심할 점) ④ 대운 & 올해(달릴 때/다질 때 한 줄 결론)
+- **오늘 탭**: 점수·시진 그래프·30일 캘린더 유지 + `오늘 딱 이것만` 카드(꼭 해볼 1가지 / 피할 1가지, 조언 태그에서 파생돼 서로 어긋나지 않음)
+- **궁합 탭**: 대화 템포·서운해지는 포인트·화해 팁을 오행·지지 관계로 만들어 현실적인 예시로 제시(단정·결혼 날짜 표현 없음)
+
+**검증**
+- `npm test` 53개(계산 43 + v3 용어·행동팁·궁합 예시 10)
+- `node scripts/verify-v3.mjs` 59항목, `verify.mjs` 57항목, `verify-v2.mjs`, `verify-qa.mjs` 37항목 모두 통과(콘솔/페이지 에러 0)
 
 ## v2.0.1 — QA(P0·P1) 수정
 
@@ -42,19 +67,23 @@
 
 ```
 src/lib/data.ts        천간·지지·오행·지장간·12운성·합충형파해·신살 규칙표
-src/lib/readings.ts    해석 문구(일간 10종·십성·오행·일지·신살)
+src/lib/readings.ts    해석 문구(일간 10종·십성·오행·일지·신살) + 용어→일상 말 표(PLAIN_*)
+src/lib/voice.ts       v3 문장 조립(네 질문 카드·오늘 해볼/피할·궁합 관계 예시)
 src/lib/engine.ts      manseryeok 래퍼 + 오행 분석 + 오늘의 운세 + 풀이 조립
 src/lib/forecast.ts    v2.0 — 시간대 흐름·30일 캘린더·대운 D-day·올해 세운·궁합 점수
 src/lib/profiles.ts    localStorage 프로필 저장/전환
 src/lib/text.ts        한국어 조사(josa) 유틸 — 모든 문장 조립이 이 함수를 씁니다
 src/lib/version.ts     앱 버전(2.0.1)·계산 기준 버전(2.2) 한 곳 관리
-src/components/*       명식 · 풀이 · 오행 · 오늘 · 궁합 · 프로필 · 입력 폼 · 약관 모달
+src/components/*       명식 · 풀이 · 오행 · 오늘 · 궁합 · 프로필 · 입력 폼 · 약관 모달 · 히어로(Hero)
+public/illustrations/  달빛 토끼 도사 캐릭터 3종(webp)
 public/fonts/          Pretendard·나눔명조·한자 보조 글꼴(woff2, OFL)
 public/privacy.html    개인정보처리방침 (스토어 제출용 · 앱 안에서도 링크)
 public/terms.html      이용약관
 public/                manifest, SVG/PNG 아이콘, 서비스 워커
 scripts/verify.mjs     헤드리스 브라우저 검증(로컬·라이브 공용)
 scripts/verify-qa.mjs          QA P0/P1 항목 검증(로컬·라이브 공용)
+scripts/verify-v3.mjs          v3 카드 UI·네 질문 카드·용어 제거 검증 + 스크린샷(로컬·라이브 공용)
+scripts/shots-v3.mjs           탭별 화면 캡처(로컬 dist)
 scripts/make-icons.mjs          SVG 아이콘 → PWA PNG 생성
 scripts/make-native-assets.mjs  iOS/Android 앱 아이콘·스플래시 생성
 scripts/make-store-shots.mjs    스토어 스크린샷·기능 그래픽 생성
@@ -68,13 +97,15 @@ android/               Capacitor Android 프로젝트 (Gradle)
 
 ```bash
 npm install
-npm test          # 계산 단위 테스트 43개 (manseryeok 검증값 대조 + v2.0 계산 + QA 회귀)
+npm test          # 단위 테스트 53개 (manseryeok 검증값 대조 + v2.0 계산 + QA 회귀 + v3 용어/문장)
 npm run build     # tsc --noEmit && vite build
 node scripts/verify.mjs                                   # 로컬 dist 검증
 node scripts/verify-v2.mjs                                # v2.0 기능 5종 클릭 검증(로컬)
 node scripts/verify-qa.mjs                                # QA P0/P1 검증(로컬)
 BASE_URL=https://nayun-saju.nanada730.workers.dev node scripts/verify-v2.mjs   # 라이브 v2.0 검증
 BASE_URL=https://nayun-saju.nanada730.workers.dev node scripts/verify-qa.mjs    # 라이브 QA 검증
+node scripts/verify-v3.mjs                                                      # v3 검증(로컬)
+BASE_URL=https://nayun-saju.nanada730.workers.dev node scripts/verify-v3.mjs     # 라이브 v3 검증
 ```
 
 배포(Cloudflare Workers, 워커 이름 `nayun-saju`):

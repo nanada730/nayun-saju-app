@@ -30,7 +30,7 @@ export function ProfileTab({ profiles, activeId, onSwitch, onAdd, onEdit, onDele
       </div>
 
       <div className="card">
-        {profiles.length === 0 && <p className="tiny">저장된 프로필이 없습니다.</p>}
+        {profiles.length === 0 && <p className="tiny">저장된 프로필이 없어요.</p>}
         {profiles.map((p) => (
           <div className="profile-item" key={p.id}>
             <div className="info">
@@ -65,7 +65,7 @@ export function ProfileTab({ profiles, activeId, onSwitch, onAdd, onEdit, onDele
       {confirmId && (
         <div className="card" style={{ marginTop: 12, borderColor: 'rgba(138,58,48,0.3)' }}>
           <p style={{ margin: '0 0 10px', fontSize: 12.5, lineHeight: 1.7 }}>
-            이 프로필을 이 기기에서 지울까요? 저장한 입력값도 함께 사라지고 되돌릴 수 없습니다.
+            이 프로필을 이 기기에서 지울까요? 저장한 입력값도 함께 사라지고 되돌릴 수 없어요.
           </p>
           <div className="form-actions">
             <button className="btn" onClick={() => setConfirmId(null)}>취소</button>
@@ -118,7 +118,7 @@ export function ProfileTab({ profiles, activeId, onSwitch, onAdd, onEdit, onDele
         <SettingRow label="저장 위치" value="이 브라우저 localStorage" />
         <SettingRow label="서버 전송" value="없음" />
         <p className="tiny" style={{ marginTop: 12 }}>
-          사주 계산은 모두 이 기기 안에서 이뤄집니다. 이름·생년월일시가 서버로 전송되지 않아 로그인도 필요 없습니다.
+          사주 계산은 모두 이 기기 안에서 이뤄져요. 이름·생년월일시가 서버로 전송되지 않아서 로그인도 필요 없어요.
           브라우저 데이터를 지우면 저장한 프로필도 함께 사라집니다.
         </p>
         <nav className="legal-links" aria-label="약관 및 정책" style={{ marginTop: 14, justifyContent: 'flex-start' }}>
@@ -137,7 +137,7 @@ export function ProfileTab({ profiles, activeId, onSwitch, onAdd, onEdit, onDele
         ) : (
           <>
             <p style={{ margin: '10px 0', fontSize: 12.5, lineHeight: 1.7 }}>
-              모든 프로필과 입력값을 이 기기에서 지웁니다. 되돌릴 수 없습니다.
+              모든 프로필과 입력값을 이 기기에서 지워요. 되돌릴 수 없어요.
             </p>
             <div className="form-actions">
               <button className="btn" onClick={() => setConfirmClear(false)}>취소</button>
@@ -156,7 +156,7 @@ export function ProfileTab({ profiles, activeId, onSwitch, onAdd, onEdit, onDele
       </div>
 
       <p className="tiny" style={{ marginTop: 16, textAlign: 'center' }}>
-        운영: 김나윤 · 달빛 한지 톤 · 버전 {APP_VERSION}
+        만든 사람: 김나윤 · 달빛 토끼 도사 · 버전 {APP_VERSION}
       </p>
     </div>
   );

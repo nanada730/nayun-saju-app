@@ -1,9 +1,10 @@
 /* 달빛사주 — 오프라인에서도 열리도록 정적 자산을 캐시합니다. */
-const CACHE = 'dalbit-saju-v3';
+const CACHE = 'dalbit-saju-v3.0';
 const CORE = [
   '/', '/index.html', '/manifest.webmanifest', '/icon.svg', '/privacy.html', '/terms.html',
   '/fonts/PretendardVariable.woff2', '/fonts/NanumMyeongjo-Regular.woff2',
   '/fonts/NanumMyeongjo-Bold.woff2', '/fonts/DalbitHanja-Serif.woff2',
+  '/illustrations/today.webp', '/illustrations/reading.webp', '/illustrations/compat.webp',
 ];
 
 self.addEventListener('install', (event) => {
@@ -48,7 +49,7 @@ self.addEventListener('fetch', (event) => {
       (hit) =>
         hit ??
         fetch(req).then((res) => {
-          if (res.ok && (url.pathname.startsWith('/assets/') || /\.(png|svg|css|js|woff2?)$/.test(url.pathname))) {
+          if (res.ok && (url.pathname.startsWith('/assets/') || /\.(png|svg|webp|css|js|woff2?)$/.test(url.pathname))) {
             const copy = res.clone();
             caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => undefined);
           }

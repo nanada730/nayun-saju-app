@@ -30,8 +30,14 @@ import {
   DAY_MASTER,
   ELEMENT_BALANCE,
   GROUP_READING,
+  PLAIN_TEN_GOD,
+  PLAIN_SAL,
   TEN_GOD_READING,
 } from './readings';
+
+/** 십성 이름을 화면용 일상 말로 바꿉니다. 용어 자체는 근거(evidence)에만 남깁니다. */
+const plainTenGod = (term: string) => PLAIN_TEN_GOD[term] ?? term;
+const plainSal = (term: string) => PLAIN_SAL[term] ?? term;
 
 export type Gender = 'female' | 'male';
 export type CalendarType = 'solar' | 'lunar';
@@ -579,8 +585,8 @@ export function computeDailyFortune(chart: ChartResult, date = todayInSeoul()): 
   // 천간: 오늘 천간이 내게 어떤 십성인가
   relations.push({
     kind: '천간',
-    label: `${dayWord} 천간 ${today.stem}(${STEM_ELEMENT[today.stem]}) · 나에게 '${todayTenGod}'`,
-    detail: `일간 ${dayMaster}(${dmElement}) 기준으로 ${dayWord}의 천간 ${today.stem}${josa(today.stem, '은/는')} ${todayTenGod}에 해당합니다.`,
+    label: `${dayWord} 천간 ${today.stem}(${STEM_ELEMENT[today.stem]}) · 나에게 '${plainTenGod(todayTenGod)}'`,
+    detail: `내 중심 글자 ${dayMaster}(${dmElement}) 기준으로 보면, ${dayWord}의 천간 ${today.stem}${josa(today.stem, '은/는')} 나에게 '${plainTenGod(todayTenGod)}' 결이에요.`,
     weight: 0,
   });
 
@@ -593,9 +599,9 @@ export function computeDailyFortune(chart: ChartResult, date = todayInSeoul()): 
   } else if (ELEMENT_GENERATES_LOCAL[dmElement] === tElem) {
     relations.push({ kind: '천간', label: '상생 — 내가 일진을 생함', detail: `내 ${dmElement} 기운이 ${dayWord}의 ${tElem}${josa(tElem, '을/를')} 생합니다. 에너지가 밖으로 나가는 날이라, 쓰는 만큼 피로가 올 수 있습니다.`, weight: 1 });
   } else if (todayTenGod === '편재' || todayTenGod === '정재') {
-    relations.push({ kind: '천간', label: '상극 — 내가 일진을 극함', detail: `내 ${dmElement} 기운이 ${dayWord}의 ${tElem}${josa(tElem, '을/를')} 극합니다. 재성으로 이어져 성과를 챙기기 좋지만, 힘이 듭니다.`, weight: 3 });
+    relations.push({ kind: '천간', label: '상극 — 내가 일진을 누름', detail: `내 ${dmElement} 기운이 ${dayWord}의 ${tElem}${josa(tElem, '을/를')} 누르는 날이에요. 성과를 챙기기 좋지만, 그만큼 힘이 들어요.`, weight: 3 });
   } else {
-    relations.push({ kind: '천간', label: '상극 — 일진이 나를 극함', detail: `${dayWord}의 ${tElem} 기운이 내 ${dmElement}${josa(dmElement, '을/를')} 극합니다. 압박과 긴장이 생기기 쉬운 흐름입니다.`, weight: -5 });
+    relations.push({ kind: '천간', label: '상극 — 일진이 나를 누름', detail: `${dayWord}의 ${tElem} 기운이 내 ${dmElement}${josa(dmElement, '을/를')} 누르는 날이에요. 압박과 긴장이 생기기 쉬워요.`, weight: -5 });
   }
 
   // 지지: 오늘 지지 vs 명식의 지지들
@@ -608,14 +614,14 @@ export function computeDailyFortune(chart: ChartResult, date = todayInSeoul()): 
       label: `${dayWord} ${today.branch} · ${p.label} ${p.branch} ${rel.type}`,
       detail:
         rel.type === '충'
-          ? `${dayWord}의 지지 ${today.branch}${josa(today.branch, '이/가')} ${p.label}의 ${p.branch}${josa(p.branch, '과/와')} 충합니다. 갑작스러운 일정 변경이나 말다툼이 생기기 쉬운 자리입니다.`
+          ? `${dayWord}의 지지 ${today.branch}${josa(today.branch, '이/가')} ${p.label}의 ${p.branch}${josa(p.branch, '과/와')} 부딪히는 자리예요. 갑작스러운 일정 변경이나 말다툼이 생기기 쉬워요.`
           : rel.type === '육합'
-            ? `${dayWord}의 지지 ${today.branch}${josa(today.branch, '이/가')} ${p.label}의 ${p.branch}${josa(p.branch, '과/와')} 합합니다. 사람과 일이 부드럽게 이어지는 자리입니다.`
+            ? `${dayWord}의 지지 ${today.branch}${josa(today.branch, '이/가')} ${p.label}의 ${p.branch}${josa(p.branch, '과/와')} 잘 맞는 자리예요. 사람과 일이 부드럽게 이어져요.`
             : rel.type === '형'
-              ? `${dayWord}의 지지 ${today.branch}${josa(today.branch, '이/가')} ${p.label}의 ${p.branch}${josa(p.branch, '과/와')} 형을 이룹니다. 예민해지거나 일이 꼬일 수 있으니 서두르지 마세요.`
+              ? `${dayWord}의 지지 ${today.branch}${josa(today.branch, '이/가')} ${p.label}의 ${p.branch}${josa(p.branch, '과/와')} 예민하게 엮이는 자리예요. 일이 꼬일 수 있으니 서두르지 마세요.`
               : rel.type === '파'
-                ? `${dayWord}의 지지 ${today.branch}${josa(today.branch, '이/가')} ${p.label}의 ${p.branch}${josa(p.branch, '과/와')} 파를 이룹니다. 작은 약속이 어긋나기 쉬운 자리입니다.`
-                : `${dayWord}의 지지 ${today.branch}${josa(today.branch, '이/가')} ${p.label}의 ${p.branch}${josa(p.branch, '과/와')} 해를 이룹니다. 오해가 생기면 바로 풀어야 하는 자리입니다.`,
+                ? `${dayWord}의 지지 ${today.branch}${josa(today.branch, '이/가')} ${p.label}의 ${p.branch}${josa(p.branch, '과/와')} 어긋나기 쉬운 자리예요. 작은 약속일수록 한 번 더 확인하세요.`
+                : `${dayWord}의 지지 ${today.branch}${josa(today.branch, '이/가')} ${p.label}의 ${p.branch}${josa(p.branch, '과/와')} 오해가 생기기 쉬운 자리예요. 생기면 바로 푸는 게 좋아요.`,
       weight: weightMap[rel.type] ?? 0,
     });
   }
@@ -630,14 +636,14 @@ export function computeDailyFortune(chart: ChartResult, date = todayInSeoul()): 
       relations.push({
         kind: '삼합',
         label: `${dayWord} ${today.branch} + 명식 ${have.join('·')} → ${g.name}`,
-        detail: `${dayWord}의 지지가 명식의 ${have.join('·')}${josa(have[have.length - 1], '과/와')} 만나 ${g.name}${josa(g.name, '을/를')} 이룹니다. ${g.to} 기운이 크게 살아나는 날입니다.`,
+        detail: `${dayWord}의 지지가 내 명식의 ${have.join('·')}${josa(have[have.length - 1], '과/와')} 만나 힘을 키우는 날이에요. ${g.to} 기운이 크게 살아나요.`,
         weight: 8,
       });
     } else if (have.length === 1) {
       relations.push({
         kind: '삼합',
         label: `${dayWord} ${today.branch} + 명식 ${have[0]} → ${g.name} 반합`,
-        detail: `${dayWord}의 지지가 명식의 ${have[0]}${josa(have[0], '과/와')} 반합을 이룹니다. ${g.to} 기운이 살짝 도와줍니다.`,
+        detail: `${dayWord}의 지지가 내 명식의 ${have[0]}${josa(have[0], '과/와')} 살짝 힘을 합쳐요. ${g.to} 기운이 조금 도와줘요.`,
         weight: 3,
       });
     }
@@ -647,10 +653,10 @@ export function computeDailyFortune(chart: ChartResult, date = todayInSeoul()): 
   const salWeightMap: Record<string, number> = { 천을귀인: 8, 문창귀인: 3, 도화: 3, 역마: 2, 화개: 1, 양인: -2, 홍염: 1 };
   const todaySals = salOfBranch(today.branch, [chart.pillars[0].branch, chart.pillars[chart.pillars.length > 2 ? 2 : 0].branch], dayMaster);
   for (const s of todaySals) {
-    relations.push({ kind: '신살', label: `${dayWord} ${today.branch} — ${s}`, detail: `${dayWord}의 지지가 명식 기준 ${s} 자리에 듭니다.`, weight: salWeightMap[s] ?? 0 });
+    relations.push({ kind: '신살', label: `${dayWord}의 자리 — ${plainSal(s)}`, detail: `${dayWord}의 지지가 나에게 '${plainSal(s)}' 자리로 들어와요.`, weight: salWeightMap[s] ?? 0 });
   }
   if (chart.voidBranches.includes(today.branch)) {
-    relations.push({ kind: '신살', label: `${dayWord} ${today.branch} — 공망`, detail: `${dayWord}의 지지가 내 일주의 공망에 해당합니다. 기대를 비우고 가볍게 움직이는 편이 좋습니다.`, weight: -5 });
+    relations.push({ kind: '신살', label: `${dayWord}의 자리 — 빈자리`, detail: `${dayWord}의 지지가 내 빈자리에 걸려요. 기대를 비우고 가볍게 움직이는 편이 좋아요.`, weight: -5 });
   }
 
   // 점수: 기본 50 + 가중치 합, 0~100으로 제한
@@ -667,11 +673,11 @@ export function computeDailyFortune(chart: ChartResult, date = todayInSeoul()): 
   const headline = `${band.label} — ${reading.title}`;
 
   // 근거 3단: 오늘 일진 → 내 일간 → 십성·생극 관계
-  const flowWord = relations.find((r) => r.kind === '천간' && r.weight !== 0)?.label.split(' — ')[0] ?? '비화';
+  const flowWord = relations.find((r) => r.kind === '천간' && r.weight !== 0)?.label.split(' — ')[0] ?? '같은 결';
   const basis: [string, string, string] = [
     `일진 ${today.korean}(${today.hanja})`,
-    `내 일간 ${dayMaster}(${dmElement})`,
-    `${todayTenGod} · ${flowWord}`,
+    `내 중심 ${dayMaster}(${dmElement})`,
+    `${plainTenGod(todayTenGod)} · ${flowWord}`,
   ];
 
   // 강한 관계 하나 골라 근거 문장 만들기 (가중치 절댓값 최대)
@@ -691,17 +697,19 @@ export function computeDailyFortune(chart: ChartResult, date = todayInSeoul()): 
   });
   const advice = adviceItems.map((a) => a.text);
 
+  // 한 줄 결론은 그날 가장 크게 작용한 자리 하나로만 말합니다.
+  // (십성 제목과 관계 판단이 서로 다른 말을 하던 문제를 없앴습니다)
   const conclusion = strongest
     ? strongest.weight >= 6
-      ? `${reading.title} — 먼저 다가가면 흐름이 열리는 하루`
+      ? '먼저 다가가면 흐름이 열리는 하루예요.'
       : strongest.weight <= -4
-        ? `${reading.title} — 서두르지 말고 한 박자 쉬어 가는 하루`
-        : `${reading.title} — 내 페이스대로 정리하기 좋은 하루`
-    : `${reading.title} — 무리 없이 흘려보내기 좋은 하루`;
+        ? '서두르지 말고 한 박자 쉬어 가는 하루예요.'
+        : '내 페이스대로 정리하기 좋은 하루예요.'
+    : '무리 없이 흘려보내기 좋은 하루예요.';
 
   const evidence: string[] = [
     `${dayWord} 일진: ${date.label} — ${today.korean}(${today.hanja})일`,
-    `내 일간: ${dayMaster}(${dmElement}) · ${dayWord} 천간 ${today.stem}(${tElem}) → ${todayTenGod}`,
+    `내 일간: ${dayMaster}(${dmElement}) · ${dayWord} 천간 ${today.stem}(${tElem}) → ${todayTenGod} (십성)`,
     strongest ? `가장 크게 작용한 관계: ${strongest.label}` : '특별히 강하게 작용하는 합·충은 없습니다.',
     `점수 산식: 기본 50 + 관계 가중치 ${total >= 0 ? '+' : ''}${total} → ${score}점 (0~100 범위로 제한)`,
   ];

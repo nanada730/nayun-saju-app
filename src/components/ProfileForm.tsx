@@ -57,11 +57,11 @@ export function ProfileForm({ initial, onSave, onCancel, allowCancel = true }: P
         const s = lunarToSolar(y, m, d, leap);
         return `양력 ${s.year}.${pad(s.month)}.${pad(s.day)} 기준으로 계산됩니다`;
       }
-      if (!isValidSolarDate(y, m, d)) return '없는 날짜입니다';
+      if (!isValidSolarDate(y, m, d)) return '없는 날짜예요';
       const l = solarToLunar(y, m, d);
       return `음력 ${l.year}.${pad(l.month)}.${pad(l.day)}${l.isLeapMonth ? '(윤달)' : ''}`;
     } catch {
-      return '변환할 수 없는 날짜입니다';
+      return '변환할 수 없는 날짜예요';
     }
   }, [year, month, day, calendar, leap]);
 
@@ -80,12 +80,12 @@ export function ProfileForm({ initial, onSave, onCancel, allowCancel = true }: P
     if (!y || y < 1920 || y > 2030) return setError('출생 연도를 1920~2030 사이로 입력해 주세요.');
     if (!m || m < 1 || m > 12) return setError('출생 월을 선택해 주세요.');
     if (!d || d < 1 || d > 31) return setError('출생 일을 선택해 주세요.');
-    if (calendar === 'solar' && !isValidSolarDate(y, m, d)) return setError('달력에 없는 날짜입니다. 생년월일을 확인해 주세요.');
+    if (calendar === 'solar' && !isValidSolarDate(y, m, d)) return setError('달력에 없는 날짜예요. 생년월일을 확인해 주세요.');
     if (calendar === 'lunar') {
       try {
         lunarToSolar(y, m, d, leap);
       } catch {
-        return setError('음력으로 변환할 수 없는 날짜입니다. 윤달 여부와 날짜를 확인해 주세요.');
+        return setError('음력으로 변환할 수 없는 날짜예요. 윤달 여부와 날짜를 확인해 주세요.');
       }
     }
     const h = unknownTime ? 12 : Number(hour);
@@ -140,7 +140,7 @@ export function ProfileForm({ initial, onSave, onCancel, allowCancel = true }: P
             maxLength={20}
             autoComplete="off"
           />
-          <span className="field-help">이 기기에만 저장됩니다. 실명이 아니어도 됩니다.</span>
+          <span className="field-help">이 기기에만 저장돼요. 실명이 아니어도 돼요.</span>
         </div>
 
         <div className="field">
@@ -149,7 +149,7 @@ export function ProfileForm({ initial, onSave, onCancel, allowCancel = true }: P
             <button type="button" aria-pressed={gender === 'female'} onClick={() => setGender('female')}>여성</button>
             <button type="button" aria-pressed={gender === 'male'} onClick={() => setGender('male')}>남성</button>
           </div>
-          <span className="field-help">대운의 순행·역행을 정하는 데만 씁니다.</span>
+          <span className="field-help">대운의 순행·역행을 정하는 데만 써요.</span>
         </div>
 
         <div className="field">
@@ -192,7 +192,7 @@ export function ProfileForm({ initial, onSave, onCancel, allowCancel = true }: P
         <div className="switch-row">
           <div className="text">
             <b>태어난 시각 모름 (삼주 모드)</b>
-            <span>시각을 모르면 연·월·일 세 기둥으로 봅니다. 연·월 경계는 정오 기준으로 판정합니다.</span>
+            <span>시각을 모르면 연·월·일 세 기둥으로 봐요. 연·월 경계는 정오 기준으로 판정해요.</span>
           </div>
           <label className="switch">
             <input
@@ -221,7 +221,7 @@ export function ProfileForm({ initial, onSave, onCancel, allowCancel = true }: P
                 ))}
               </select>
             </div>
-            <span className="field-help">출생신고서나 어머니의 기억이 다를 수 있어요. 아는 만큼만 넣으면 됩니다.</span>
+            <span className="field-help">출생신고서나 어머니의 기억이 다를 수 있어요. 아는 만큼만 넣으면 돼요.</span>
           </div>
         )}
 
@@ -232,13 +232,13 @@ export function ProfileForm({ initial, onSave, onCancel, allowCancel = true }: P
               <option key={p.id} value={p.id}>{p.name}</option>
             ))}
           </select>
-          <span className="field-help">진태양시를 켜면 출생지 경도만큼 태양 시각을 보정합니다(경도 1° = 4분).</span>
+          <span className="field-help">진태양시를 켜면 출생지 경도만큼 태양 시각을 보정해요(경도 1° = 4분).</span>
         </div>
 
         <div className="switch-row">
           <div className="text">
             <b>진태양시 보정</b>
-            <span>경도·균시차·과거 표준시와 서머타임을 반영합니다. 1954~61년생, 1987·88년 여름 출생은 차이가 큽니다.</span>
+            <span>경도·균시차·과거 표준시와 서머타임을 반영해요. 1954~61년생, 1987·88년 여름 출생은 차이가 커요.</span>
           </div>
           <label className="switch">
             <input
@@ -264,7 +264,7 @@ export function ProfileForm({ initial, onSave, onCancel, allowCancel = true }: P
               <option key={value} value={value}>{label}</option>
             ))}
           </select>
-          <span className="field-help">학파마다 밤 11시를 다음 날로 보는 기준이 다릅니다. 기본은 자정 경계입니다.</span>
+          <span className="field-help">학파마다 밤 11시를 다음 날로 보는 기준이 달라요. 기본은 자정 경계예요.</span>
         </div>
 
         {error && <div className="form-error">{error}</div>}
@@ -280,7 +280,7 @@ export function ProfileForm({ initial, onSave, onCancel, allowCancel = true }: P
       </form>
 
       <p className="tiny" style={{ marginTop: 14, textAlign: 'center' }}>
-        입력한 정보는 이 기기 브라우저(localStorage)에만 저장되며 어디로도 전송되지 않습니다.
+        입력한 정보는 이 기기 브라우저(localStorage)에만 저장되고 어디로도 전송되지 않아요.
       </p>
     </div>
   );

@@ -7,6 +7,8 @@ import {
   type CompatTier,
 } from '../lib/forecast';
 import type { Profile } from '../lib/profiles';
+import { compatHints } from '../lib/voice';
+import { Hero } from './Hero';
 import { IconPlus } from './Icons';
 
 interface Props {
@@ -27,6 +29,13 @@ interface DirectPerson {
 
 const YEARS = Array.from({ length: 111 }, (_, i) => 2030 - i);
 const TIERS: CompatTier[] = ['추천', '보류', '비추천'];
+
+/** 판정을 말풍선 한 마디로 */
+const TIER_BUBBLE: Record<CompatTier, string> = {
+  추천: '잘 맞는 사이예요!',
+  보류: '맞춰 가면 좋아요',
+  비추천: '천천히 알아가요',
+};
 
 function directInput(person: DirectPerson) {
   const y = Number(person.year);
@@ -85,6 +94,7 @@ export function CompatibilityTab({ profiles, activeId, onAdd }: Props) {
     () => (a && b ? compatibility(a.chart, b.chart, a.name, b.name) : null),
     [a?.chart, b?.chart, a?.name, b?.name],
   );
+  const hints = useMemo(() => (a && b ? compatHints(a.chart, b.chart) : null), [a?.chart, b?.chart]);
 
   useEffect(() => {
     setTierFocus(null);
@@ -156,19 +166,23 @@ export function CompatibilityTab({ profiles, activeId, onAdd }: Props) {
           <button type="button" aria-pressed={person.gender === 'female'} onClick={() => setPerson({ ...person, gender: 'female' })}>여성</button>
           <button type="button" aria-pressed={person.gender === 'male'} onClick={() => setPerson({ ...person, gender: 'male' })}>남성</button>
         </div>
-        <span className="field-help">시각은 몰라도 됩니다 — 세 기둥(삼주)으로 봅니다. 저장하지 않고 계산에만 씁니다.</span>
+        <span className="field-help">시각은 몰라도 돼요 — 세 기둥으로 봐요. 저장하지 않고 계산에만 써요.</span>
       </div>
     );
   }
 
   return (
     <div className="fade-in">
-      <div className="section-title" style={{ marginTop: 10 }}>
-        <h2>궁합</h2>
-        <span>참고용 · 단정하지 않음</span>
-      </div>
+      <Hero
+        image="/illustrations/compat.webp"
+        alt="마주 앉은 두 마리 토끼"
+        bubble={result ? TIER_BUBBLE[result.tier] : '두 사람을 견줘 볼까요?'}
+        eyebrow="궁합"
+        title={result ? <>{a?.name} × {b?.name}</> : <>두 사람의 케미</>}
+        sub={result ? `${result.score}점 · 참고 지수` : '저장한 프로필 두 개를 고르면 바로 볼 수 있어요'}
+      />
 
-      <div className="card">
+      <div className="card" style={{ marginTop: 12 }}>
         <div className="compat-pickers">
           <div className="person-slot">
             <span className="field-label">첫 번째 사람</span>
@@ -188,26 +202,26 @@ export function CompatibilityTab({ profiles, activeId, onAdd }: Props) {
           </button>
         )}
         <p className="tiny" style={{ marginTop: 10 }}>
-          저장된 프로필은 이 기기에만 있습니다. 두 사람의 명식을 기기 안에서만 계산하며 어디로도 보내지 않습니다.
+          저장된 프로필은 이 기기에만 있어요. 두 사람의 명식도 기기 안에서만 계산하고 어디로도 보내지 않아요.
         </p>
       </div>
 
       {!result && (
         <div className="card" style={{ marginTop: 12 }}>
-          <p className="tiny" style={{ margin: 0 }}>
-            두 사람의 생년월일을 고르면 궁합 카드가 나타납니다. 직접 입력은 시각을 몰라도 세 기둥으로 계산합니다.
+          <p className="body-text">
+            두 사람의 생년월일을 고르면 궁합 카드가 나타나요. 직접 입력은 시각을 몰라도 세 기둥으로 계산해요.
           </p>
         </div>
       )}
 
-      {result && a && b && (
+      {result && hints && a && b && (
         <>
           <div className="card compat-result" style={{ marginTop: 12 }}>
             <div className="compat-score-row">
               <div className="compat-names">
                 <div className="compat-pair">{a.name} <span>×</span> {b.name}</div>
                 <div className="tiny">
-                  일간 {a.chart.dayMaster}({a.chart.dayMasterElement}) · {b.chart.dayMaster}({b.chart.dayMasterElement})
+                  중심 글자 {a.chart.dayMaster}({a.chart.dayMasterElement}) · {b.chart.dayMaster}({b.chart.dayMasterElement})
                 </div>
               </div>
               <div className="compat-score">
@@ -243,7 +257,7 @@ export function CompatibilityTab({ profiles, activeId, onAdd }: Props) {
             {tierFocus && tierFocus !== result.tier && (
               <div className="tier-alt">
                 <p className="tier-alt-head">
-                  ‘{tierFocus}’ 구간은 이렇게 읽습니다 — 이 궁합의 참고 지수는 {result.tier} {result.score}점입니다.
+                  ‘{tierFocus}’ 구간은 이렇게 읽어요 — 이 궁합의 참고 지수는 {result.tier} {result.score}점이에요.
                 </p>
                 <p className="tier-guide" style={{ marginTop: 4 }}>{COMPAT_TIER_GUIDE[tierFocus]}</p>
               </div>
@@ -251,55 +265,84 @@ export function CompatibilityTab({ profiles, activeId, onAdd }: Props) {
           </div>
 
           <div className="section-title">
-            <h2>케미 포인트</h2>
-            <span>오행 보완 · 합</span>
+            <h2>두 사람의 실제 모습</h2>
+            <span>대화 템포 · 서운함 · 화해</span>
           </div>
-          <div className="card">
-            {result.chemistry.length === 0 ? (
-              <p className="tiny" style={{ margin: 0 }}>두드러지는 합이나 보완점이 없습니다. 담담하게 지나가는 조합입니다.</p>
-            ) : (
-              <ul className="compat-list chem">
-                {result.chemistry.map((c) => (
-                  <li key={c.label + c.detail}>
-                    <span className="compat-badge">+</span>
-                    <span><b>{c.label}</b><br />{c.detail}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
+
+          <div className="card hint-card">
+            <div className="hint">
+              <span className="hint-icon">💬</span>
+              <div>
+                <b>대화 템포</b>
+                <p>{hints.tempo}</p>
+              </div>
+            </div>
+            <div className="hint">
+              <span className="hint-icon">💧</span>
+              <div>
+                <b>서운해지는 포인트</b>
+                <p>{hints.hurt}</p>
+              </div>
+            </div>
+            <div className="hint">
+              <span className="hint-icon">🤝</span>
+              <div>
+                <b>화해 팁</b>
+                <p>{hints.heal}</p>
+              </div>
+            </div>
           </div>
 
           <div className="section-title">
-            <h2>갈등 포인트</h2>
-            <span>충 · 형 · 파 · 해</span>
+            <h2>잘 맞는 점</h2>
+            <span>케미 포인트</span>
           </div>
           <div className="card">
-            {result.tension.length === 0 ? (
-              <p className="tiny" style={{ margin: 0 }}>부딪히는 자리가 크지 않습니다. 그래도 서로의 속도는 확인해 보세요.</p>
-            ) : (
-              <ul className="compat-list tension">
+            <ul className="compat-list chem">
+              {hints.good.map((text) => (
+                <li key={text}>
+                  <span className="compat-badge">+</span>
+                  <span>{text}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="section-title">
+            <h2>부딪히는 지점</h2>
+            <span>미리 알면 줄어요</span>
+          </div>
+          <div className="card">
+            <ul className="compat-list tension">
+              {hints.care.map((text) => (
+                <li key={text}>
+                  <span className="compat-badge">!</span>
+                  <span>{text}</span>
+                </li>
+              ))}
+            </ul>
+            <details className="evidence">
+              <summary>왜? (명리 근거 보기)</summary>
+              <ul>
+                {result.chemistry.map((c) => (
+                  <li key={c.label + c.detail}>{c.label} — {c.detail}</li>
+                ))}
                 {result.tension.map((c) => (
-                  <li key={c.label + c.detail}>
-                    <span className="compat-badge">!</span>
-                    <span><b>{c.label}</b><br />{c.detail}</span>
-                  </li>
+                  <li key={c.label + c.detail}>{c.label} — {c.detail}</li>
+                ))}
+                {result.evidence.map((e) => (
+                  <li key={e}>{e}</li>
                 ))}
               </ul>
-            )}
+            </details>
           </div>
 
           <div className="card" style={{ marginTop: 12 }}>
-            <div className="eyebrow">한 줄 판정</div>
+            <div className="eyebrow">한 줄 정리</div>
             <p className="compat-verdict">{result.summary}</p>
-            <details className="evidence">
-              <summary>점수 계산 근거 보기</summary>
-              <ul>
-                {result.evidence.map((e) => <li key={e}>{e}</li>)}
-              </ul>
-            </details>
             <p className="tiny" style={{ marginTop: 10 }}>
-              궁합은 두 명식의 오행·합충을 규칙표로 대조한 참고 자료입니다. 결혼 날짜나 관계의 성사 여부를 단정하지 않으며,
-              두 사람의 선택과 노력이 언제나 결과를 바꿉니다.
+              궁합은 두 명식의 오행과 지지를 규칙표로 맞춰 본 참고 자료예요. 결혼 날짜나 관계의 성사 여부를 단정하지 않고,
+              두 사람의 선택과 노력이 언제나 결과를 바꿔요.
             </p>
           </div>
         </>
