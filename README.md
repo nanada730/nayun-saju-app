@@ -8,12 +8,21 @@
 - 이용약관: https://nayun-saju.nanada730.workers.dev/terms.html
 - 스토어 제출 키트: `../documents/saju-store-launch-kit-2026-11-30.md`
 
+## v2.0 업그레이드
+
+- **오늘**: 100점 카드(어제 대비 변화량·한 줄 결론·근거 3단 배지) + 6구간 시간대 흐름 그래프 + 30일 운세 캘린더(날짜 탭)
+- **오행**: 오행 비율 도넛 + 오각 레이더 차트, 오행별 많음/적음·비유·보완 한 마디
+- **풀이**: 상단 한 줄 결론 + `왜? (근거 보기)`, 다음 대운 D-day 카드, 0세~미래 대운 타임라인, 올해 세운 카드
+- **궁합**: 저장 프로필 2명(또는 직접 입력) 비교 — 100점 점수, 추천/보류/비추천 3버튼, 케미·갈등 포인트, 한 줄 판정(참고용)
+- **신뢰**: `광고 없음` · `시각 몰라도 OK` · `계산 기준 v2.2` 고정 배지, 입력 첫 화면 삼주 안내 배지
+
 ## 구성
 
 ```
 src/lib/data.ts        천간·지지·오행·지장간·12운성·합충형파해·신살 규칙표
 src/lib/readings.ts    해석 문구(일간 10종·십성·오행·일지·신살)
 src/lib/engine.ts      manseryeok 래퍼 + 오행 분석 + 오늘의 운세 + 풀이 조립
+src/lib/forecast.ts    v2.0 — 시간대 흐름·30일 캘린더·대운 D-day·올해 세운·궁합 점수
 src/lib/profiles.ts    localStorage 프로필 저장/전환
 src/components/*       명식 · 풀이 · 오행 · 오늘 · 프로필 · 입력 폼
 public/privacy.html    개인정보처리방침 (스토어 제출용 · 앱 안에서도 링크)
@@ -33,10 +42,11 @@ android/               Capacitor Android 프로젝트 (Gradle)
 
 ```bash
 npm install
-npm test          # 계산 단위 테스트 19개 (manseryeok 검증값 대조)
+npm test          # 계산 단위 테스트 28개 (manseryeok 검증값 대조 + v2.0 계산)
 npm run build     # tsc --noEmit && vite build
 node scripts/verify.mjs                                   # 로컬 dist 검증
-BASE_URL=https://nayun-saju.nanada730.workers.dev node scripts/verify.mjs   # 라이브 검증
+node scripts/verify-v2.mjs                                # v2.0 기능 5종 클릭 검증(로컬)
+BASE_URL=https://nayun-saju.nanada730.workers.dev node scripts/verify-v2.mjs   # 라이브 v2.0 검증
 ```
 
 배포(Cloudflare Workers, 워커 이름 `nayun-saju`):

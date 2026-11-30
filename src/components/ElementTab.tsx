@@ -1,8 +1,113 @@
 import type { ChartResult } from '../lib/engine';
 import { elementInsights } from '../lib/engine';
 import { ELEMENT_META, ELEMENTS, type Element } from '../lib/data';
-import { ELEMENT_BALANCE } from '../lib/readings';
+import { ELEMENT_BALANCE, ELEMENT_POETRY } from '../lib/readings';
 import { josa } from '../lib/text';
+
+/** 차트 전용 팔레트 — 금은 아이보리골드로 표시합니다. */
+const CHART_COLORS: Record<Element, string> = {
+  목: '#3F6B4A',
+  화: '#A8443A',
+  토: '#9A7B3F',
+  금: '#B8A46A',
+  수: '#37546B',
+};
+
+const CHART_LABELS: Record<Element, string> = {
+  목: '청록',
+  화: '주홍',
+  토: '황토',
+  금: '아이보리골드',
+  수: '먹청',
+};
+
+function Donut({ chart }: { chart: ChartResult }) {
+  const R = 34;
+  const CIRC = 2 * Math.PI * R;
+  let acc = 0;
+  return (
+    <svg viewBox="0 0 100 100" className="donut" role="img" aria-label="오행 비율 도넛 차트">
+      <circle cx="50" cy="50" r={R} fill="none" stroke="rgba(31,28,24,0.07)" strokeWidth="15" />
+      {ELEMENTS.map((el) => {
+        const frac = chart.totalChars === 0 ? 0 : chart.elementCounts[el] / chart.totalChars;
+        const offset = acc;
+        acc += frac;
+        if (frac === 0) return null;
+        return (
+          <circle
+            key={el}
+            cx="50"
+            cy="50"
+            r={R}
+            fill="none"
+            stroke={CHART_COLORS[el]}
+            strokeWidth="15"
+            strokeDasharray={`${Math.max(frac * CIRC - 1.2, 0)} ${CIRC}`}
+            strokeDashoffset={-offset * CIRC}
+            transform="rotate(-90 50 50)"
+          >
+            <title>{`${el} ${chart.elementCounts[el]}개 (${Math.round(frac * 100)}%)`}</title>
+          </circle>
+        );
+      })}
+      <text x="50" y="47" textAnchor="middle" className="donut-center">{chart.totalChars}</text>
+      <text x="50" y="59" textAnchor="middle" className="donut-sub">글자</text>
+    </svg>
+  );
+}
+
+function Radar({ chart }: { chart: ChartResult }) {
+  const cx = 70;
+  const cy = 66;
+  const R = 42;
+  const max = Math.max(...ELEMENTS.map((e) => chart.elementCounts[e]), 1);
+  const n = ELEMENTS.length;
+  const pt = (i: number, ratio: number) => {
+    const rad = ((-90 + i * (360 / n)) * Math.PI) / 180;
+    return { x: cx + Math.cos(rad) * R * ratio, y: cy + Math.sin(rad) * R * ratio };
+  };
+  const ring = (ratio: number) =>
+    ELEMENTS.map((_, i) => {
+      const p = pt(i, ratio);
+      return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+    }).join(' ');
+  const values = ELEMENTS.map((el, i) => pt(i, chart.elementCounts[el] / max))
+    .map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`)
+    .join(' ');
+  return (
+    <svg viewBox="0 0 140 132" className="radar" role="img" aria-label="오행 오각 레이더 차트">
+      {[0.25, 0.5, 0.75, 1].map((ratio) => (
+        <polygon key={ratio} points={ring(ratio)} fill="none" stroke="rgba(31,28,24,0.12)" strokeWidth="0.8" />
+      ))}
+      {ELEMENTS.map((el, i) => {
+        const p = pt(i, 1);
+        return <line key={el} x1={cx} y1={cy} x2={p.x} y2={p.y} stroke="rgba(31,28,24,0.1)" strokeWidth="0.8" />;
+      })}
+      <polygon points={values} fill="rgba(184,134,11,0.16)" stroke="#B8860B" strokeWidth="1.6" strokeLinejoin="round" />
+      {ELEMENTS.map((el, i) => {
+        const p = pt(i, 1);
+        const lp = pt(i, 1.22);
+        return (
+          <g key={el}>
+            <circle cx={p.x} cy={p.y} r="2.4" fill={CHART_COLORS[el]} />
+            <text
+              x={lp.x}
+              y={lp.y + 2.5}
+              textAnchor="middle"
+              className="radar-label"
+              fill={CHART_COLORS[el]}
+            >
+              {ELEMENT_META[el].hanja}
+            </text>
+            <text x={lp.x} y={lp.y + 10} textAnchor="middle" className="radar-count">
+              {chart.elementCounts[el]}
+            </text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
 
 export function ElementTab({ chart }: { chart: ChartResult }) {
   const insights = elementInsights(chart);
@@ -15,6 +120,36 @@ export function ElementTab({ chart }: { chart: ChartResult }) {
   return (
     <div className="fade-in">
       <div className="section-title" style={{ marginTop: 10 }}>
+        <h2>오행의 모양</h2>
+        <span>{chart.totalChars}글자 기준</span>
+      </div>
+
+      <div className="card el-charts-card">
+        <div className="el-charts">
+          <div className="chart-box">
+            <div className="chart-title">비율 도넛</div>
+            <Donut chart={chart} />
+          </div>
+          <div className="chart-box">
+            <div className="chart-title">오각 레이더</div>
+            <Radar chart={chart} />
+          </div>
+        </div>
+        <div className="chip-row el-legend">
+          {ELEMENTS.map((el) => (
+            <span className="el-legend-item" key={el}>
+              <span className="dot" style={{ background: CHART_COLORS[el] }} />
+              {ELEMENT_META[el].hanja} {el} · {CHART_LABELS[el]}
+            </span>
+          ))}
+        </div>
+        <p className="tiny" style={{ marginTop: 8 }}>
+          도넛은 {chart.totalChars}글자 중 각 오행의 비율, 레이더는 가장 많은 오행을 100으로 두고 비교한 모양입니다.
+          수치에 따라 모양이 달라지며, 좋고 나쁨을 뜻하지 않습니다.
+        </p>
+      </div>
+
+      <div className="section-title">
         <h2>오행 분포</h2>
         <span>{chart.totalChars}글자 기준</span>
       </div>
@@ -63,6 +198,40 @@ export function ElementTab({ chart }: { chart: ChartResult }) {
           ))}
           {insights.every((i) => i.status === '균형') && <span className="chip">다섯 오행 균형</span>}
         </div>
+      </div>
+
+      <div className="section-title">
+        <h2>오행별 한 마디</h2>
+        <span>많음/적음 · 비유 · 보완</span>
+      </div>
+
+      <div className="card">
+        {insights.map((i) => {
+          const meta = ELEMENT_META[i.element];
+          const poetry = ELEMENT_POETRY[i.element];
+          const word = i.status === '과다' ? '많음' : i.status === '부족' ? '적음' : '고름';
+          const balanceLine =
+            i.status === '과다'
+              ? `보완: ${ELEMENT_BALANCE[i.element].tip}처럼 기운을 고르게 순환시키는 활동이 도움이 됩니다.`
+              : i.status === '부족'
+                ? `보완: ${poetry.boost}`
+                : `보완: 지금의 균형을 지키면 됩니다. ${poetry.boost}`;
+          return (
+            <div className="el-poem" key={i.element}>
+              <div className="el-poem-head">
+                <span style={{ color: meta.color, fontFamily: 'var(--serif)', fontSize: 16 }}>{meta.hanja}</span>
+                <b>{i.element}</b>
+                <span className={`status ${i.status}`}>{word}</span>
+                <span className="tiny" style={{ marginLeft: 'auto' }}>{i.count}개 · {Math.round(i.ratio * 100)}%</span>
+              </div>
+              <p className="metaphor">“{poetry.metaphor}”</p>
+              <p className="boost">{balanceLine}</p>
+            </div>
+          );
+        })}
+        <p className="tiny" style={{ marginTop: 10 }}>
+          많고 적음은 {chart.totalChars}글자 중 5분의 1(약 {Math.round(chart.totalChars / 5)}개)을 기준으로 나눕니다.
+        </p>
       </div>
 
       <div className="section-title">

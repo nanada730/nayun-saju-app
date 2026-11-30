@@ -122,6 +122,7 @@ export function ProfileForm({ initial, onSave, onCancel, allowCancel = true }: P
       )}
 
       <form className="card form-card" onSubmit={submit}>
+        <span className="ok-badge">✓ 시각 몰라도 OK — 세 기둥(삼주)으로 봅니다</span>
         <div className="field">
           <label htmlFor="f-name">이름 (표시용)</label>
           <input

@@ -415,6 +415,10 @@ export interface DailyFortune {
   score: number;
   band: { label: string; tone: string };
   headline: string;
+  /** 점수 카드의 한 줄 결론 */
+  conclusion: string;
+  /** 점수 옆 근거 3단 배지: 일진 → 내 일간 → 십성·관계 */
+  basis: [string, string, string];
   themes: string;
   relations: DailyRelation[];
   lucky: { element: Element; color: string; colors: string[]; direction: string; directionDetail: string; reason: string };
@@ -510,9 +514,9 @@ export function computeDailyFortune(chart: ChartResult, date = todayInSeoul()): 
     relations.push({ kind: '신살', label: `오늘 ${today.branch} — 공망`, detail: '오늘의 지지가 내 일주의 공망에 해당합니다. 기대를 비우고 가볍게 움직이는 편이 좋습니다.', weight: -5 });
   }
 
-  // 점수: 기본 50 + 가중치 합, 20~95로 제한
+  // 점수: 기본 50 + 가중치 합, 0~100으로 제한
   const total = relations.reduce((sum, r) => sum + r.weight, 0) + (TEN_GOD_READING[todayTenGod]?.score ?? 0);
-  const score = Math.max(20, Math.min(95, 50 + total));
+  const score = Math.max(0, Math.min(100, 50 + total));
 
   const band = score >= 80 ? { label: '아주 좋은 날', tone: 'good' }
     : score >= 65 ? { label: '좋은 날', tone: 'good' }
@@ -522,6 +526,14 @@ export function computeDailyFortune(chart: ChartResult, date = todayInSeoul()): 
 
   const reading = TEN_GOD_READING[todayTenGod];
   const headline = `${band.label} — ${reading.title}`;
+
+  // 근거 3단: 오늘 일진 → 내 일간 → 십성·생극 관계
+  const flowWord = relations.find((r) => r.kind === '천간' && r.weight !== 0)?.label.split(' — ')[0] ?? '비화';
+  const basis: [string, string, string] = [
+    `일진 ${today.korean}(${today.hanja})`,
+    `내 일간 ${dayMaster}(${dmElement})`,
+    `${todayTenGod} · ${flowWord}`,
+  ];
 
   // 강한 관계 하나 골라 근거 문장 만들기 (가중치 절댓값 최대)
   const strongest = [...relations].filter((r) => r.kind !== '천간' || r.weight !== 0).sort((a, b) => Math.abs(b.weight) - Math.abs(a.weight))[0];
@@ -537,11 +549,19 @@ export function computeDailyFortune(chart: ChartResult, date = todayInSeoul()): 
   if (todaySals.includes('공망') || chart.voidBranches.includes(today.branch)) advice.push('기대를 크게 걸지 말고, 오늘은 정리와 비우기에 집중해 보세요.');
   if (advice.length < 2) advice.push('잘 안 풀리는 일은 오후로 미루면 흐름이 바뀌는 날입니다.');
 
+  const conclusion = strongest
+    ? strongest.weight >= 6
+      ? `${reading.title} — 먼저 다가가면 흐름이 열리는 하루`
+      : strongest.weight <= -4
+        ? `${reading.title} — 서두르지 말고 한 박자 쉬어 가는 하루`
+        : `${reading.title} — 내 페이스대로 정리하기 좋은 하루`
+    : `${reading.title} — 무리 없이 흘려보내기 좋은 하루`;
+
   const evidence: string[] = [
     `오늘 일진: ${date.label} — ${today.korean}(${today.hanja})일`,
     `내 일간: ${dayMaster}(${dmElement}) · 오늘 천간 ${today.stem}(${tElem}) → ${todayTenGod}`,
     strongest ? `가장 크게 작용한 관계: ${strongest.label}` : '특별히 강하게 작용하는 합·충은 없습니다.',
-    `점수 산식: 기본 50 + 관계 가중치 ${total >= 0 ? '+' : ''}${total} → ${score}점 (20~95 범위로 제한)`,
+    `점수 산식: 기본 50 + 관계 가중치 ${total >= 0 ? '+' : ''}${total} → ${score}점 (0~100 범위로 제한)`,
   ];
 
   return {
@@ -552,6 +572,8 @@ export function computeDailyFortune(chart: ChartResult, date = todayInSeoul()): 
     score,
     band,
     headline,
+    conclusion,
+    basis,
     themes: reading.theme,
     relations,
     lucky: {

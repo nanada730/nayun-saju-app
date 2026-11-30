@@ -121,7 +121,9 @@ check('오행 탭 - 해설 근거', (await page.locator('.balance-basis').count(
 
 await page.click('.nav-btn:has-text("오늘")');
 await page.waitForTimeout(400);
-check('오늘 탭 - 점수 링', await page.locator('.score-ring').isVisible());
+check('오늘 탭 - 100점 카드', await page.locator('.big-score').isVisible());
+const todayScore = Number((await page.locator('.big-score b').textContent()) ?? '');
+check('오늘 탭 - 점수 0~100', Number.isFinite(todayScore) && todayScore >= 0 && todayScore <= 100, `score=${todayScore}`);
 const todayText = await page.locator('.app-main').innerText();
 check('오늘 탭 - 일진(무신)', todayText.includes('무신') || todayText.includes('戊申') || /일진/.test(todayText), todayText.slice(0, 120).replace(/\n/g, ' '));
 check('오늘 탭 - 행운 색/방향', todayText.includes('행운의 색') && todayText.includes('행운의 방향'));

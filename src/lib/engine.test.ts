@@ -148,8 +148,10 @@ describe('오늘의 운세', () => {
     const a = computeDailyFortune(chart, date);
     const b = computeDailyFortune(chart, date);
     expect(a).toEqual(b);
-    expect(a.score).toBeGreaterThanOrEqual(20);
-    expect(a.score).toBeLessThanOrEqual(95);
+    expect(a.score).toBeGreaterThanOrEqual(0);
+    expect(a.score).toBeLessThanOrEqual(100);
+    expect(a.basis).toHaveLength(3);
+    expect(a.conclusion.length).toBeGreaterThan(0);
   });
 
   it('오늘 일진은 만세력으로 계산한다 (2026-11-30 = 무신일)', () => {

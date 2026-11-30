@@ -14,16 +14,18 @@ import { ElementTab } from './components/ElementTab';
 import { TodayTab } from './components/TodayTab';
 import { ProfileTab } from './components/ProfileTab';
 import { ReadingTab } from './components/ReadingTab';
+import { CompatibilityTab } from './components/CompatibilityTab';
 import { ProfileForm } from './components/ProfileForm';
-import { MoonMark, IconChart, IconBook, IconElement, IconToday, IconProfile } from './components/Icons';
+import { MoonMark, IconChart, IconBook, IconElement, IconToday, IconProfile, IconHeart } from './components/Icons';
 
-type Tab = 'chart' | 'reading' | 'element' | 'today' | 'profile';
+type Tab = 'chart' | 'reading' | 'element' | 'today' | 'compat' | 'profile';
 
 const TABS: Array<{ key: Tab; label: string; icon: typeof IconChart }> = [
   { key: 'chart', label: '명식', icon: IconChart },
   { key: 'reading', label: '풀이', icon: IconBook },
   { key: 'element', label: '오행', icon: IconElement },
   { key: 'today', label: '오늘', icon: IconToday },
+  { key: 'compat', label: '궁합', icon: IconHeart },
   { key: 'profile', label: '프로필', icon: IconProfile },
 ];
 
@@ -150,6 +152,7 @@ export default function App() {
                 <p className="eyebrow">첫 사주 보기</p>
                 <h1>달빛 아래,<br />내 여덟 글자를<br />펼쳐 볼까요</h1>
                 <p>생년월일과 태어난 시각만 있으면 됩니다. 시각을 몰라도 세 기둥으로 볼 수 있어요.</p>
+                <span className="hero-badge">✓ 시각 몰라도 OK (삼주로 봅니다)</span>
                 <ul className="hero-points">
                   <li><span className="mark">·</span>만세력 4기둥 · 십성 · 지장간 · 12운성 · 신살</li>
                   <li><span className="mark">·</span>오행 분포와 치우침 해설</li>
@@ -202,6 +205,9 @@ export default function App() {
               {chart && chart.ok && tab === 'reading' && <ReadingTab chart={chart.data} />}
               {chart && chart.ok && tab === 'element' && <ElementTab chart={chart.data} />}
               {chart && chart.ok && tab === 'today' && <TodayTab chart={chart.data} />}
+              {chart && chart.ok && tab === 'compat' && (
+                <CompatibilityTab profiles={profiles} activeId={active?.id ?? null} onAdd={() => setEditing({ open: true, profile: null })} />
+              )}
               {tab === 'profile' && (
                 <ProfileTab
                   profiles={profiles}
@@ -217,7 +223,7 @@ export default function App() {
               <footer className="disclaimer">
                 <b>전통 명리학 기반 자기성찰·참고용 서비스</b>이며 의료·재무 등 중요 결정을 단정하지 않습니다.
                 <div className="source-note">
-                  계산 manseryeok 2.0.0 · 절입표 한국천문연구원 기준 · 달빛 한지 톤
+                  계산 manseryeok 2.0.0 · 절입표 한국천문연구원 기준 · 달빛 한지 톤 · v2.0
                 </div>
                 <nav className="legal-links" aria-label="약관 및 정책">
                   <a href="privacy.html">개인정보처리방침</a>
@@ -228,6 +234,12 @@ export default function App() {
             </>
           )}
         </main>
+
+        <div className="trust-bar" aria-label="앱 안심 정보">
+          <span className="trust-chip">✓ 광고 없음</span>
+          <span className="trust-chip">✓ 시각 몰라도 OK</span>
+          <span className="trust-chip">✓ 계산 기준 v2.2</span>
+        </div>
 
         {!hideNav && (
           <nav className="bottom-nav" aria-label="주요 화면">

@@ -111,3 +111,11 @@ export function IconBack(props: SVGProps<SVGSVGElement>) {
     </svg>
   );
 }
+
+export function IconHeart(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
+      <path d="M12 20s-7.2-4.4-7.2-9.4A4.1 4.1 0 0 1 12 7.6a4.1 4.1 0 0 1 7.2 3C19.2 15.6 12 20 12 20Z" />
+    </svg>
+  );
+}

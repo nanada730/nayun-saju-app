@@ -151,7 +151,7 @@ export function ProfileTab({ profiles, activeId, onSwitch, onAdd, onEdit, onDele
       </div>
 
       <p className="tiny" style={{ marginTop: 16, textAlign: 'center' }}>
-        운영: 김나윤 · 달빛 한지 톤 · 버전 1.0.0
+        운영: 김나윤 · 달빛 한지 톤 · 버전 2.0.0
       </p>
     </div>
   );
