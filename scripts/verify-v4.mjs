@@ -191,6 +191,14 @@ try {
   check('오늘의 운세 — 시간대 그래프', (await page.locator('.flow-chart').count()) === 1);
   check('오늘의 운세 — 점수', await has('점'));
   check('오늘의 운세 — 30일 달력', (await page.locator('.cal-cell').count()) >= 28);
+  await page.getByRole('button', { name: '인스타 공유 카드 저장' }).click();
+  await page.waitForSelector('.share-sheet');
+  const dToday = page.waitForEvent('download', { timeout: 12000 }).catch(() => null);
+  await page.getByRole('button', { name: /이미지 저장 · 공유/ }).click();
+  const todayDl = await dToday;
+  check('오늘 카드 PNG 생성', !!todayDl && /^haemuri-today-\d{8}\.png$/.test(todayDl.suggestedFilename()), todayDl ? todayDl.suggestedFilename() : '');
+  await page.locator('.share-sheet .sheet-close').click();
+  await page.waitForSelector('.share-sheet', { state: 'detached' });
 
   /* ---------- 6. 유료 리포트 + 미리보기 + 대기자 신청 ---------- */
   await page.getByRole('button', { name: '홈', exact: true }).click();
@@ -225,6 +233,24 @@ try {
   await page.locator('.premium-sheet .sheet-close').click();
   await page.waitForSelector('.premium-sheet', { state: 'detached' });
 
+  // 나머지 유료 상품 3종도 홈 고민 탭에서 열립니다.
+  const otherProducts = [
+    ['돈·일', '내 재물·직업 딥 리포트', '내 재물·직업 딥 리포트'],
+    ['사랑·연애', '연애·궁합 심화 리포트', '연애·궁합 심화 리포트'],
+    ['인생·미래', '인생 총운 올인원 3종', '인생 총운 올인원 3종'],
+  ];
+  for (const [concernLabel, cardText, sheetTitle] of otherProducts) {
+    await page.getByRole('button', { name: '홈', exact: true }).click();
+    await page.waitForSelector('.home');
+    await page.locator('.concern-tab', { hasText: concernLabel }).click();
+    await page.waitForTimeout(200);
+    await page.locator('.concern-card', { hasText: cardText }).first().click();
+    await page.waitForSelector('.premium-sheet');
+    check(`유료 상품 — ${sheetTitle}`, await has(sheetTitle));
+    await page.locator('.premium-sheet .sheet-close').click();
+    await page.waitForSelector('.premium-sheet', { state: 'detached' });
+  }
+
   /* ---------- 7. 사주 하위 탭 ---------- */
   await page.getByRole('button', { name: '사주', exact: true }).click();
   await page.waitForSelector('.saju-subnav');
@@ -233,6 +259,8 @@ try {
   check('풀이 4블록', (await page.locator('.q-card').count()) >= 4);
   check('풀이 — 근거 접기', await has('왜? (명리 근거 보기)'));
   check('풀이 — 대운 타임라인', (await page.locator('#luck-timeline').count()) === 1);
+  const blur = await page.locator('.pg-blur').first().evaluate((el) => getComputedStyle(el).filter);
+  check('잠금 티저 6.5px 블러', blur.includes('blur(6.5px)'), blur);
   await page.getByRole('button', { name: '인스타 공유 카드 저장' }).click();
   await page.waitForSelector('.share-sheet');
   check('공유 카드 시트 — 새 푸터', await has('해무리 · @haemuri.saju · 같은 사주엔 같은 답'));
@@ -264,6 +292,14 @@ try {
   check('궁합 점수', /\d{2}/.test(await page.locator('.compat-score b').innerText()));
   check('궁합 3구간 유지', await has('잘 맞춰 가는 편') && await has('노력이 필요한 편') && await has('결이 다른 편'));
   check('서운해지는 포인트 카드', await has('서운해지는 포인트'));
+  await page.getByRole('button', { name: '인스타 공유 카드 저장' }).click();
+  await page.waitForSelector('.share-sheet');
+  const dCompat = page.waitForEvent('download', { timeout: 12000 }).catch(() => null);
+  await page.getByRole('button', { name: /이미지 저장 · 공유/ }).click();
+  const compatDl = await dCompat;
+  check('궁합 카드 PNG 생성', !!compatDl && /^haemuri-compat-\d{8}\.png$/.test(compatDl.suggestedFilename()), compatDl ? compatDl.suggestedFilename() : '');
+  await page.locator('.share-sheet .sheet-close').click();
+  await page.waitForSelector('.share-sheet', { state: 'detached' });
 
   /* ---------- 9. 내 정보 · 법적 문서 ---------- */
   await page.getByRole('button', { name: '내 정보' }).click();

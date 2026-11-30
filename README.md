@@ -30,7 +30,7 @@
 
 **검증**
 - `npm test` **117개** 통과 (신규 `v4.test.ts` 10개: 브랜드·공유 푸터·P1 2건·스토어프론트 데이터·검색·프로필 시드 없음)
-- `node scripts/verify-v4.mjs` **57항목** 통과 — 로컬 dist와 라이브, 모바일 390×844, 콘솔·페이지 오류 0건
+- `node scripts/verify-v4.mjs` **63항목** 통과 — 로컬 dist와 라이브, 모바일 390×844, 콘솔·페이지 오류 0건
 - 대표 스크린샷: `downloads/haemuri-v4-home.png` · `-tabs.png` · `-report.png`
 
 ## v3.1.2 (build 7) — 재검수 P0 2건 + P1 2건 (궁합 정합 · 같은 일간 분기 · 조사)
