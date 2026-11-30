@@ -336,6 +336,21 @@ export function getYearPillar(year: number): YearPillar {
   };
 }
 
+/**
+ * 세운(年)의 테마 — 일운 문구('…의 날')를 연간에 그대로 쓰면 연도 문장이 어색해집니다.
+ * 연간 문장은 '…의 해'로만 만듭니다. (v3.1.1)
+ */
+export function yearTheme(tenGod: string): string {
+  const title = TEN_GOD_READING[tenGod]?.title ?? '새로운 흐름';
+  const base = title.replace(/의 날$/, '').replace(/날$/, '').trim();
+  return `${base}의 해`;
+}
+
+/** 세운 근거 문장의 '올해'를 그 해로 바꿉니다 — 리포트는 화면의 올해와 다른 해를 다룹니다. */
+export function yearPoints(yf: YearFortune, todayYear = todayInSeoul().year): string[] {
+  return yf.year === todayYear ? yf.points : yf.points.map((p) => p.replace(/올해/g, `${yf.year}년`));
+}
+
 export interface YearFortune {
   year: number;
   pillar: YearPillar;
@@ -398,7 +413,7 @@ export function yearFortune(chart: ChartResult, year = todayInSeoul().year): Yea
     tenGod,
     score,
     headline: `${year}년은 ${TEN_GOD_READING[tenGod]?.label ?? '새로운 흐름'}의 해예요`,
-    theme: TEN_GOD_READING[tenGod]?.title ?? '새로운 흐름의 해',
+    theme: yearTheme(tenGod),
     points,
     evidence: [
       `세운: ${year}년 ${pillar.korean}(${pillar.hanja}) — 7월 1일 정오 기준 연주`,
@@ -413,7 +428,15 @@ export function yearFortune(chart: ChartResult, year = todayInSeoul().year): Yea
 /* 4. 궁합 점수                                                        */
 /* ------------------------------------------------------------------ */
 
-export type CompatTier = '추천' | '보류' | '비추천';
+/**
+ * 궁합 구간 이름 (v3.1.1) — 판정이 아니라 안내가 되도록 관계 언어로 씁니다.
+ * '추천/보류/비추천'은 공유 카드에 실려 나가면 관계를 단정하는 말이 됩니다.
+ */
+export type CompatTier = '잘 맞춰 가는 편' | '노력이 필요한 편' | '결이 다른 편';
+
+/** 구간 경계 — 실측 분포(중앙값 68점)에서 중앙값이 '잘 맞춰 가는 편'에 오도록 잡았습니다. */
+export const COMPAT_TIER_WELL = 66;
+export const COMPAT_TIER_MID = 52;
 
 export interface CompatPoint {
   label: string;
@@ -430,14 +453,14 @@ export interface CompatibilityResult {
 }
 
 export const COMPAT_TIER_GUIDE: Record<CompatTier, string> = {
-  추천: '오행과 지지가 서로를 도와서, 편하게 맞춰 갈 수 있는 조합이에요.',
-  보류: '좋은 점과 부딪히는 점이 같이 있어요. 대화로 속도를 맞춰 가면 좋아요.',
-  비추천: '부딪히는 자리가 있어서, 서로의 속도를 존중하는 시간이 필요해요. 관계의 시작이나 지속을 단정하지 않아요.',
+  '잘 맞춰 가는 편': '오행과 지지가 서로를 도와서, 편하게 맞춰 갈 수 있는 조합이에요.',
+  '노력이 필요한 편': '속도와 표현 방식이 달라서, 맞춰 가는 연습이 필요한 조합이에요.',
+  '결이 다른 편': '오행의 결이 달라 서로 설명이 필요한 조합이에요. 관계의 시작이나 지속을 단정하지 않아요.',
 };
 
-/** 점수 → 구간. 화면의 판정 배지와 점수가 언제나 같은 규칙을 쓰도록 한 곳에 둡니다. */
+/** 점수 → 구간. 화면의 구간 배지와 점수가 언제나 같은 규칙을 쓰도록 한 곳에 둡니다. */
 export function compatTierOf(score: number): CompatTier {
-  return score >= 78 ? '추천' : score >= 58 ? '보류' : '비추천';
+  return score >= COMPAT_TIER_WELL ? '잘 맞춰 가는 편' : score >= COMPAT_TIER_MID ? '노력이 필요한 편' : '결이 다른 편';
 }
 
 /** 두 명식의 궁합 — 오행 보완·천간합·지지 합충·삼합을 점수로 모읍니다. */
@@ -606,15 +629,22 @@ export function compatibility(
   const score = clamp(55 + total, 5, 99);
   const tier: CompatTier = compatTierOf(score);
 
-  const strongest = chemistry[0]?.label ?? null;
+  const hasTension = tension.length > 0;
   const pairName = `${nameA}${josa(nameA, '과/와')} ${nameB}${josa(nameB, '은/는')}`;
-  const summary =
-    tier === '추천'
-      ? `${pairName} ${score}점 — 서로의 빈자리를 채워 주는 조합이에요. 같이 있을 때 편안한 쪽이에요.`
-      : tier === '보류'
-        ? `${pairName} ${score}점 — 좋은 점과 부딪히는 점이 같이 있어요. 대화로 속도를 맞춰 가면 좋아요.`
-        : `${pairName} ${score}점 — 부딪히는 자리가 있어요. 서로의 속도를 존중하는 시간이 필요해요.`;
-  void strongest;
+  // 요약은 '부딪히는 지점' 목록과 같은 사실에서 만듭니다 — 한 화면이 서로 다른 말을 하지 않게.
+  const body =
+    tier === '잘 맞춰 가는 편'
+      ? hasTension
+        ? '좋은 자리가 많은 편이에요. 아래에 적은 한두 자리만 미리 알면 훨씬 편해져요.'
+        : '서로의 빈자리를 채워 주는 쪽이라, 부딪히는 자리가 거의 없어요.'
+      : tier === '노력이 필요한 편'
+        ? hasTension
+          ? '좋은 점과 부딪히는 점이 함께 있어요. 대화로 속도를 맞춰 가면 좋아요.'
+          : '크게 부딪히는 자리는 적어요. 편안함에 기대지 말고 고마움을 말로 표현해 보세요.'
+        : hasTension
+          ? '부딪히는 자리가 여럿 있어요. 서로의 속도를 존중하는 시간이 필요해요.'
+          : '오행의 결이 달라 설명이 필요한 사이예요. 다름을 규칙으로 풀면 오래 갈 수 있어요.';
+  const summary = `${pairName} ${score}점 — ${body}`;
 
   return {
     score,

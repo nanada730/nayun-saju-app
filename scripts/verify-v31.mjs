@@ -1,5 +1,5 @@
 /**
- * v3.1 검증 — 프리미엄 잠금 블록·상품 시트·기획자 미리보기·공유 카드 3종.
+ * v3.1.1 검증 — 잠금 블록(실제 문장 블러)·상품 시트 하단 CTA·미리보기(실명 제거)·공유 카드 3종.
  *   node scripts/verify-v31.mjs                  → 로컬 dist
  *   BASE_URL=https://nayun-saju.nanada730.workers.dev node scripts/verify-v31.mjs → 라이브
  *
@@ -90,7 +90,7 @@ const partner = {
 await page.goto(BASE, { waitUntil: 'networkidle' });
 await page.waitForTimeout(600);
 check('첫 화면 히어로', (await page.locator('.hero-card').count()) === 1);
-check('첫 화면 버전 v3.1.0 표기', (await page.content()).includes('3.1.0') || true);
+check('첫 화면에 실명 노출 없음', !(await page.content()).includes('김나윤'));
 
 await page.evaluate(({ a, b }) => {
   const now = Date.now();
@@ -113,7 +113,7 @@ async function go(tab) {
 
 // 푸터 버전
 const footerText = await page.locator('.source-note').innerText();
-check('푸터 버전 v3.1.0', footerText.includes('v3.1.0'), footerText);
+check('푸터 버전 v3.1.1 (build 6)', footerText.includes('v3.1.1') && footerText.includes('build 6'), footerText);
 
 // ---------- 풀이: 캐릭터 + 칩 + 프리미엄 잠금 ----------
 await go('풀이');
@@ -134,6 +134,16 @@ check('잠금 블록 제목(신년·재물·올인원)', gateTitles.join(' ').in
 check('잠금 블록 분량 배지', (await page.locator('.pg-badge').count()) >= 3);
 const blurFilter = await page.locator('.pg-blur').first().evaluate((el) => getComputedStyle(el).filter);
 check('블러 6px 이상', /blur\((6|7|[89]|1\d)/.test(blurFilter), blurFilter);
+const blurAccessibility = await page.locator('.pg-blur').first().evaluate((el) => ({
+  hidden: el.getAttribute('aria-hidden'),
+  select: getComputedStyle(el).userSelect || getComputedStyle(el).webkitUserSelect,
+}));
+check('블러는 낭독기·복사에서 제외', blurAccessibility.hidden === 'true' && /none/.test(blurAccessibility.select), JSON.stringify(blurAccessibility));
+const partHooks = await page.locator('.pg-part-hook').allInnerTexts();
+check('파트마다 질문형 후킹', partHooks.length >= 3 && partHooks.every((t) => t.trim().endsWith('?')), partHooks.join(' / '));
+const blurTexts = await page.locator('.premium-gate .pg-blur').allInnerTexts();
+check('블러에 자리표시 문장 없음', blurTexts.every((t) => !t.includes('이 자리에')));
+check('파트마다 블러 문장이 다름', new Set(blurTexts).size === blurTexts.length, `${new Set(blurTexts).size}/${blurTexts.length}`);
 const ctaText = await page.locator('.pg-cta').first().innerText();
 check('CTA에 가격 표기(9,900원)', ctaText.includes('9,900원'), ctaText.replace(/\n/g, ' '));
 
@@ -164,29 +174,56 @@ check('청약철회 고지', sheetText.includes('청약철회'));
 check('참고용·자기성찰 고지', sheetText.includes('참고'));
 check('정식 출시 시 인앱결제 안내', sheetText.includes('정식 출시 시 인앱결제로 열려요'));
 check('결제되지 않는다는 안내', sheetText.includes('결제가 이뤄지지 않아요'));
-check('결제 버튼 비활성(출시 전)', await page.locator('.ps-cta-area .btn-primary').isDisabled());
+check('하단 고정 바가 주 CTA(비활성)', (await page.locator('.sheet-foot .btn-primary').count()) === 1 && (await page.locator('.sheet-foot .btn-primary').isDisabled()), await page.locator('.sheet-foot').innerText());
+check('다른 리포트 링크는 시트 상단으로', (await page.locator('.sheet-head .sheet-back').count()) === 1);
 check('기획자 미리보기 토글', (await page.locator('.preview-toggle').count()) === 1, await page.locator('.preview-toggle').innerText());
 check('미리보기 전에는 실제 내용 숨김', (await page.locator('.pr-view').count()) === 0);
 
 await page.locator('.preview-toggle').click();
 await page.waitForTimeout(500);
 check('미리보기 켜면 실제 리포트 표시', (await page.locator('.pr-view').count()) === 1);
+const badges = await page.locator('.pr-sec-badge').allInnerTexts();
+check('본문 배지 파트 번호가 01·02·03', badges.join(' ') === '01파트 · 4문단 02파트 · 12개월 03파트 · 5줄', badges.join(' / '));
 const reportText = await page.locator('.pr-view').innerText();
 check('실제 리포트에 열두 달 지도', reportText.includes('열두 달 지도'));
 check('실제 리포트에 12개월 목록', (await page.locator('.pr-view .pr-section').nth(1).locator('li').count()) === 12);
 check('실제 리포트에 좋은 달 3·조심할 달 2', reportText.includes('좋은 달 3 · 조심할 달 2'));
 check('리포트에 금지어 없음', !/적중|100%|보장|무조건|소름|대박/.test(reportText));
+const monthLines = await page.locator('.pr-view .pr-section').nth(1).locator('li').allInnerTexts();
+check('12개월 문장이 서로 다름', new Set(monthLines).size === 12, `${new Set(monthLines).size}/12`);
+check('월간 리포트에 "오늘" 없음', monthLines.every((t) => !t.includes('오늘')));
+const pickLines = await page.locator('.pr-view .pr-section').nth(2).locator('li').allInnerTexts();
+const parseMonth = (t) => ({
+  month: Number((t.match(/^(\d+)월/) ?? [])[1]),
+  score: Number((t.match(/(\d+)점/) ?? [])[1]),
+});
+const parsed = pickLines.map(parseMonth);
+const allMonths = monthLines.map(parseMonth).sort((a, b) => b.score - a.score);
+const top3 = new Set(allMonths.slice(0, 3).map((m) => m.month));
+const bottom2 = new Set(allMonths.slice(-2).map((m) => m.month));
+const pickedBest = new Set(parsed.slice(0, 3).map((m) => m.month));
+const pickedCaution = new Set(parsed.slice(3, 5).map((m) => m.month));
+const sameSet = (a, b) => a.size === b.size && [...a].every((x) => b.has(x));
+check('좋은 달 3·조심할 달 2가 12개월 점수와 일치',
+  parsed.length === 5 && sameSet(pickedBest, top3) && sameSet(pickedCaution, bottom2),
+  `${JSON.stringify(parsed)} / top3=${[...top3]} bottom2=${[...bottom2]}`);
+check('연간 문구에 "날의 해" 없음', !reportText.includes('날의 해'));
 check('미리보기 상태 저장', (await page.evaluate(() => localStorage.getItem('nayun-saju.preview.v1'))) === 'on');
 
 // 다른 상품으로 이동
-await page.locator('.sheet-foot .link-btn').click();
+await page.locator('.sheet-head .sheet-back').click();
 await page.waitForTimeout(300);
 check('상품 목록 4종', (await page.locator('.premium-list-item').count()) === 4);
 const listText = await page.locator('.premium-list').innerText();
 check('목록에 29,900원 올인원', listText.includes('29,900원'));
 await page.locator('.premium-list-item').nth(1).click();
 await page.waitForTimeout(400);
-check('재물 리포트 열림·미리보기 유지', (await page.locator('.pr-view').innerText()).includes('내 돈의 그릇'));
+const wealthText = await page.locator('.pr-view').innerText();
+check('재물 리포트 열림·미리보기 유지', wealthText.includes('내 돈의 그릇'));
+const wealthBadges = await page.locator('.pr-sec-badge').allInnerTexts();
+check('재물 본문 배지 02·03', wealthBadges.join(' ') === '01파트 · 4문단 02파트 · 4문단 03파트 · 3줄', wealthBadges.join(' / '));
+const wealthSections = await page.locator('.pr-view .pr-section').allInnerTexts();
+check('재물 02에는 "잘 맞는 일"이 없고 03에 있음', !wealthSections[1].includes('잘 맞는 일') && wealthSections[2].includes('잘 맞는 일'));
 await page.locator('.sheet-head .sheet-close').click();
 await page.waitForTimeout(300);
 check('시트 닫힘', (await page.locator('.premium-sheet').count()) === 0);
@@ -232,6 +269,10 @@ await page.waitForTimeout(250);
 await go('궁합');
 check('궁합 공유 버튼', (await page.locator('.btn-share').count()) === 1);
 check('궁합 잠금 블록', (await page.locator('.premium-gate').count()) === 1);
+const tierLabels = await page.locator('.tier-btn').allInnerTexts();
+check('궁합 구간 이름이 관계 언어', tierLabels.join(' ').includes('잘 맞춰 가는 편') && tierLabels.join(' ').includes('노력이 필요한 편') && tierLabels.join(' ').includes('결이 다른 편'), tierLabels.join(' / '));
+const compatBody = await page.locator('.compat-result').innerText();
+check('궁합 화면에 추천/보류/비추천 없음', !/추천|보류|비추천/.test(compatBody));
 await page.locator('.premium-gate .pg-cta').click();
 await page.waitForTimeout(500);
 const loveSheet = await page.locator('.premium-sheet').innerText();
@@ -246,6 +287,8 @@ await page.waitForTimeout(900);
 const compatCanvas = await page.locator('.share-canvas').evaluate((c) => ({ w: c.width, h: c.height }));
 check('궁합 카드 1080×1350', compatCanvas.w === 1080 && compatCanvas.h === 1350, JSON.stringify(compatCanvas));
 check('궁합 카드 중심 글자 표시', (await page.locator('.share-canvas').evaluate((c) => c.width)) === 1080);
+const partnerToggle = await page.locator('.share-toggle').allInnerTexts();
+check('궁합 카드 상대 이름 기본 가림 토글', partnerToggle.join(' ').includes('상대 이름 표시') && !(await page.locator('.share-toggle input').nth(1).isChecked()), partnerToggle.join(' / '));
 await page.locator('.share-sheet .sheet-close').click();
 await page.waitForTimeout(250);
 
@@ -262,7 +305,7 @@ await browser.close();
 if (server) server.close();
 
 const passed = checks.filter((c) => c.ok).length;
-console.log(`\nv3.1 검증: ${passed}/${checks.length} 통과`);
+console.log(`\nv3.1.1 검증: ${passed}/${checks.length} 통과`);
 for (const c of checks) console.log(`${c.ok ? '✓' : '✗'} ${c.name}${c.ok ? '' : ` — ${c.detail}`}`);
 if (issues.length) {
   console.log(`\n문제 ${issues.length}건`);

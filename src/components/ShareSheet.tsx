@@ -6,8 +6,10 @@ import type { ShareCardModel } from '../lib/shareCard';
 interface Props {
   /** 생년월일 마스킹 · 이름 숨김 (기본) */
   masked: ShareCardModel;
-  /** 이름 표시를 켠 카드 */
+  /** 내 이름 표시를 켠 카드 */
   named: ShareCardModel;
+  /** 궁합 카드 — 두 사람 이름을 모두 켠 카드 */
+  partnerNamed?: ShareCardModel;
   onClose: () => void;
 }
 
@@ -22,12 +24,13 @@ const MESSAGE: Record<ShareResult, string> = {
  * 공유 카드 미리보기 — 저장/공유.
  * 카드에는 생년월일시가 남지 않고, 이름은 사용자가 켤 때만 들어갑니다.
  */
-export function ShareSheet({ masked, named, onClose }: Props) {
+export function ShareSheet({ masked, named, partnerNamed, onClose }: Props) {
   const [showName, setShowName] = useState(false);
+  const [showPartner, setShowPartner] = useState(false);
   const [result, setResult] = useState<ShareResult | null>(null);
   const [busy, setBusy] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const model = showName ? named : masked;
+  const model = showName ? (showPartner && partnerNamed ? partnerNamed : named) : masked;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -102,8 +105,15 @@ export function ShareSheet({ masked, named, onClose }: Props) {
             <input type="checkbox" checked={showName} onChange={(e) => setShowName(e.target.checked)} />
             <span>내 이름 표시</span>
           </label>
+          {partnerNamed && (
+            <label className="share-toggle">
+              <input type="checkbox" checked={showPartner} onChange={(e) => setShowPartner(e.target.checked)} />
+              <span>상대 이름 표시</span>
+            </label>
+          )}
           <p className="tiny share-note">
             생년월일과 태어난 시각은 카드에 넣지 않아요 ({model.meta}). 계산은 기기 안에서만 했어요.
+            {partnerNamed && !showPartner ? ' 상대 이름은 기본으로 가려 두었어요.' : ''}
           </p>
 
           <button className="btn btn-primary btn-block" onClick={handleSave} disabled={busy}>
@@ -111,7 +121,7 @@ export function ShareSheet({ masked, named, onClose }: Props) {
           </button>
           {result && <p className={`share-result${result === 'manual' ? ' warn' : ''}`}>{MESSAGE[result]}</p>}
           <p className="tiny share-note">
-            카드 하단에는 늘 ‘달빛사주 · 같은 사주엔 같은 답 · 광고 없음’이 들어가요.
+            카드 하단에는 늘 ‘달빛사주 · 같은 사주엔 같은 답 · 광고 없음’과 인스타 핸들이 들어가요.
           </p>
         </div>
       </div>

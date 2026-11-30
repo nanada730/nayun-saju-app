@@ -165,9 +165,9 @@ describe('P1-2·P1-3 30일 캘린더', () => {
   });
 });
 
-describe('P0-1 궁합 판정은 점수와 한 곳에서만 정한다', () => {
+describe('P0-1 궁합 구간은 점수와 한 곳에서만 정한다', () => {
   it('result.tier는 점수 구간과 항상 같다', () => {
-    for (const score of [5, 20, 57, 58, 62, 77, 78, 90, 99]) {
+    for (const score of [5, 20, 51, 52, 62, 65, 66, 77, 90, 99]) {
       const tier = compatTierOf(score);
       const r = compatibility(
         { ...qaProfile, dayMasterElement: qaProfile.dayMasterElement },
@@ -175,22 +175,23 @@ describe('P0-1 궁합 판정은 점수와 한 곳에서만 정한다', () => {
         '가',
         '나',
       );
-      expect(['추천', '보류', '비추천']).toContain(tier);
+      expect(['잘 맞춰 가는 편', '노력이 필요한 편', '결이 다른 편']).toContain(tier);
       expect(r.tier).toBe(compatTierOf(r.score));
     }
   });
 
-  it('62점대 조합은 보류로 고정된다', () => {
-    expect(compatTierOf(62)).toBe('보류');
-    expect(compatTierOf(58)).toBe('보류');
-    expect(compatTierOf(57)).toBe('비추천');
-    expect(compatTierOf(78)).toBe('추천');
+  it('실측 분포의 중앙값(68점)이 "잘 맞춰 가는 편"에 온다', () => {
+    expect(compatTierOf(68)).toBe('잘 맞춰 가는 편');
+    expect(compatTierOf(66)).toBe('잘 맞춰 가는 편');
+    expect(compatTierOf(62)).toBe('노력이 필요한 편');
+    expect(compatTierOf(52)).toBe('노력이 필요한 편');
+    expect(compatTierOf(51)).toBe('결이 다른 편');
   });
 });
 
 describe('P1-7·P1-8 버전 표기와 내부 식별자', () => {
-  it('앱 버전은 한 곳(version.ts)에서 3.1.0으로 관리된다', () => {
-    expect(APP_VERSION).toBe('3.1.0');
+  it('앱 버전은 한 곳(version.ts)에서 3.1.1로 관리된다', () => {
+    expect(APP_VERSION).toBe('3.1.1');
     expect(RULESET_VERSION).toBe('2.2');
   });
 

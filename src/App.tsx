@@ -291,7 +291,7 @@ export default function App() {
         <div className="trust-bar" aria-label="앱 안심 정보">
           <span className="trust-chip">✓ 광고 없음</span>
           <span className="trust-chip">✓ 시각 몰라도 OK</span>
-          <span className="trust-chip">✓ 계산 기준 v{RULESET_VERSION}</span>
+          <span className="trust-chip">✓ 계산 규칙표 v{RULESET_VERSION}</span>
         </div>
 
         {legal && <LegalSheet kind={legal} onClose={() => setLegal(null)} />}

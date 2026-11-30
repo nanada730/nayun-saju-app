@@ -4,6 +4,7 @@ import {
   PREMIUM_NOTICE,
   PREMIUM_PRODUCTS,
   PREVIEW_LABEL,
+  PREVIEW_NOTE,
   PREVIEW_ON_LABEL,
   premiumById,
   premiumReport,
@@ -97,6 +98,11 @@ export function PremiumSheet({ input, initialId = null, preview, onPreviewChange
       >
         <div className="sheet-head">
           <div>
+            {product && (
+              <button type="button" className="link-btn sheet-back" onClick={() => setId(null)}>
+                ← 리포트 4종
+              </button>
+            )}
             <span className="eyebrow">{product ? '프리미엄 리포트' : '프리미엄 리포트 4종'}</span>
             <h2>{product ? product.title : '더 깊이 볼 수 있는 리포트'}</h2>
           </div>
@@ -109,7 +115,7 @@ export function PremiumSheet({ input, initialId = null, preview, onPreviewChange
           {!product && (
             <>
               <p className="body-text">
-                무료로 보는 풀이는 <b>완결된 3문장</b>이에요. 아래 리포트는 그 뒤에 이어지는 <b>심화 내용</b>만 담았어요.
+                무료 풀이는 <b>4블록 전체</b>를 이미 보여 드렸어요. 아래 리포트는 그 뒤에 이어지는 <b>심화 내용</b>만 담았어요.
                 목차와 분량은 결제 전에 모두 보여 드려요.
               </p>
               <div className="premium-list">
@@ -164,7 +170,10 @@ export function PremiumSheet({ input, initialId = null, preview, onPreviewChange
                       <b>{part.title}</b>
                       <p>{part.hook}</p>
                     </div>
-                    <span className="ps-part-lines">{part.lines}줄</span>
+                    <span className="ps-part-lines">
+                      {part.lines}
+                      {part.unit}
+                    </span>
                   </li>
                 ))}
               </ol>
@@ -179,11 +188,8 @@ export function PremiumSheet({ input, initialId = null, preview, onPreviewChange
               </div>
 
               <div className="ps-cta-area">
-                <button className="btn btn-primary btn-block" disabled aria-disabled="true">
-                  정식 출시 시 인앱결제로 열려요 · {product.priceLabel}
-                </button>
                 <p className="tiny" style={{ marginTop: 8 }}>
-                  지금은 스토어 출시 전이라 결제가 이뤄지지 않아요. 결제 버튼을 눌러도 청구되지 않아요.
+                  지금은 스토어 출시 전이라 결제가 이뤄지지 않아요. 아래 버튼을 눌러도 청구되지 않아요.
                 </p>
                 <button
                   type="button"
@@ -193,9 +199,7 @@ export function PremiumSheet({ input, initialId = null, preview, onPreviewChange
                 >
                   {preview ? PREVIEW_ON_LABEL : PREVIEW_LABEL}
                 </button>
-                <p className="tiny preview-note">
-                  기획자(김나윤 님) 검수용이에요. 실제 결제 없이 심화 내용 전체를 확인할 수 있어요. 이 토글은 이 기기에만 저장돼요.
-                </p>
+                <p className="tiny preview-note">{PREVIEW_NOTE}</p>
               </div>
 
               {preview && report && (
@@ -209,10 +213,11 @@ export function PremiumSheet({ input, initialId = null, preview, onPreviewChange
         </div>
 
         {product && (
-          <div className="sheet-foot">
-            <button type="button" className="link-btn" onClick={() => setId(null)}>
-              ← 다른 리포트 보기
+          <div className="sheet-foot sheet-foot-cta">
+            <button className="btn btn-primary btn-block" disabled aria-disabled="true">
+              정식 출시 시 인앱결제로 열려요 · {product.priceLabel}
             </button>
+            <p className="tiny">지금은 출시 전이라 결제가 이뤄지지 않아요. 눌러도 청구되지 않아요.</p>
           </div>
         )}
       </div>

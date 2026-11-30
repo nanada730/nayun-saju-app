@@ -242,7 +242,7 @@ export function TodayTab({ chart }: { chart: ChartResult }) {
           <span className="chip warn">힘 빼기 · {flow.worst.label} {flow.worst.range}</span>
         </div>
         <p className="tiny" style={{ marginTop: 8 }}>
-          근거: {dayName} 첫 글자 지지 {shownFortune.dayPillar.branch}{josa(shownFortune.dayPillar.branch, '과/와')}
+          근거: {dayName} 첫 글자 지지 {shownFortune.dayPillar.branch}{josa(shownFortune.dayPillar.branch, '과/와')}{' '}
           각 시간대 지지의 합·충, 내 중심 글자 {chart.dayMaster}({chart.dayMasterElement}){josa(chart.dayMasterElement, '과/와')}의 관계를 더해 계산했어요.
           03시부터 다음 날 03시까지 두 시간씩 여섯 구간으로 나눴어요.
         </p>
@@ -256,13 +256,12 @@ export function TodayTab({ chart }: { chart: ChartResult }) {
       <div className="card">
         <ul className="rel-list">
           {shownFortune.relations.filter((r) => r.kind !== '천간' || r.weight !== 0).map((r) => (
-            <li key={r.label + r.detail.slice(0, 10)}>
+            <li className="rel-item" key={r.label + r.detail.slice(0, 10)}>
               <span className={`rel-kind${r.weight > 0 ? ' up' : r.weight < 0 ? ' down' : ''}`}>{KIND_LABEL[r.kind] ?? r.kind}</span>
-              <span>
-                <b style={{ color: 'var(--ink)', fontWeight: 600 }}>{r.label}</b>
-                <br />
-                {r.detail}
-              </span>
+              <div className="rel-body">
+                <b>{r.label}</b>
+                <p>{r.detail}</p>
+              </div>
             </li>
           ))}
         </ul>

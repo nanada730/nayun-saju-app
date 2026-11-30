@@ -367,8 +367,13 @@ export function ReadingTab({ chart }: { chart: ChartResult }) {
         위의 풀이는 여기서 끝까지 다 보여 드렸어요. 아래 리포트는 그 뒤에 이어지는 <b>심화 내용</b>만 담았어요.
         잠긴 부분은 제목과 분량만 먼저 보여 드려요.
       </p>
+      {previewUnlocked && (
+        <p className="preview-banner" role="status">
+          미리보기가 켜져 있어요 — 리포트를 열면 실제 내용을 볼 수 있어요. 모든 사용자에게 같은 조건으로 열려 있는 검수용 화면이에요.
+        </p>
+      )}
       {PREMIUM_PRODUCTS.filter((p) => p.id !== 'love').map((p) => (
-        <PremiumGate key={p.id} product={p} onOpen={openPremium} previewUnlocked={previewUnlocked} />
+        <PremiumGate key={p.id} product={p} input={{ chart }} onOpen={openPremium} />
       ))}
       <button className="btn btn-block" style={{ marginTop: 4 }} onClick={() => openPremium(null)}>
         프리미엄 리포트 4종 전체 보기

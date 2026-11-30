@@ -117,12 +117,17 @@ function drawFooter(ctx: CanvasRenderingContext2D, model: ShareCardModel) {
   ctx.textAlign = 'center';
   ctx.font = `600 30px ${SANS}`;
   ctx.fillStyle = GOLD_DEEP;
-  ctx.fillText(model.footer, width / 2, height - 96);
+  ctx.fillText(model.footer, width / 2, height - 120);
+
+  // 도착지 — 카드만 보고 앱을 찾아올 수 있도록 핸들을 박습니다.
+  ctx.font = `700 28px ${SANS}`;
+  ctx.fillStyle = GOLD_DEEP;
+  ctx.fillText(model.handle, width / 2, height - 80);
 
   ctx.font = `400 24px ${SANS}`;
   ctx.fillStyle = INK_SOFT;
   const meta = model.name ? `${model.name}님 · ${model.meta}` : model.meta;
-  ctx.fillText(meta, width / 2, height - 52);
+  ctx.fillText(meta, width / 2, height - 40);
 
   // 하단 얇은 금선
   const g = ctx.createLinearGradient(140, 0, width - 140, 0);
@@ -130,7 +135,7 @@ function drawFooter(ctx: CanvasRenderingContext2D, model: ShareCardModel) {
   g.addColorStop(0.5, 'rgba(201,162,77,0.7)');
   g.addColorStop(1, 'rgba(201,162,77,0)');
   ctx.fillStyle = g;
-  ctx.fillRect(140, height - 136, width - 280, 2);
+  ctx.fillRect(140, height - 156, width - 280, 2);
   ctx.restore();
 }
 

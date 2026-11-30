@@ -45,6 +45,15 @@ const PLAIN_RELATION: Record<string, string> = {
   해: '오해가 생겨요',
 };
 
+/** 관계 한 줄 설명 — 제목과 설명을 같은 구조로 보여 줍니다. */
+const PLAIN_RELATION_NOTE: Record<string, string> = {
+  육합: '두 자리가 서로를 도와요. 사람과 일이 부드럽게 이어지는 구조예요.',
+  충: '두 자리가 정면으로 부딪혀요. 계획이 바뀌기 쉬우니 여유를 두세요.',
+  형: '두 자리가 예민하게 엮여요. 말이 세지지 않게 한 박자 쉬어 가세요.',
+  파: '두 자리가 살짝 어긋나요. 약속은 한 번 더 확인하는 게 좋아요.',
+  해: '두 자리가 미묘하게 어긋나요. 오해는 그때그때 풀어 두세요.',
+};
+
 interface Props {
   chart: ChartResult;
   profiles: Profile[];
@@ -86,9 +95,9 @@ export function ChartTab({ chart, profiles, activeId, onSwitch, onAdd, onEdit }:
       <Hero
         image="/illustrations/reading.webp"
         alt="명식을 펼쳐 든 달빛 토끼 도사"
-        bubble="이게 네 여덟 글자야"
+        bubble={isSamju ? '세 기둥(여섯 글자)으로 봤어요' : '이게 네 여덟 글자야'}
         eyebrow={`${chart.input.name || '나'}의 사주 명식`}
-        title={<>{dm.title}의 결을<br />가진 사람이에요</>}
+        title={<>{dm.title}의 결을{' '}<br />가진 사람이에요</>}
         sub={`${formatBirth(chart.input)} · 만 ${age}세${isSamju ? ' · 시각을 몰라 세 기둥으로 봤어요' : ''}`}
       >
         <div className="hero-chips">
@@ -162,7 +171,7 @@ export function ChartTab({ chart, profiles, activeId, onSwitch, onAdd, onEdit }:
 
       <div className="card badge-card" style={{ marginTop: 12 }}>
         <div className="badge-head">
-          <h3>적용된 계산 기준</h3>
+          <h3>적용된 계산 규칙표</h3>
           <button className="badge-toggle" onClick={() => setShowRules((v) => !v)}>
             {showRules ? '접기' : '자세히'}
           </button>
@@ -237,30 +246,33 @@ export function ChartTab({ chart, profiles, activeId, onSwitch, onAdd, onEdit }:
             <span>서로 어떻게 얽혀 있는지</span>
           </div>
           <div className="card">
-            {relations.length > 0 ? (
-              <div className="chip-row">
+            {relations.length > 0 || sals.length > 0 ? (
+              <ul className="rel-list">
                 {relations.map((r) => (
-                  <span className={`chip${r.type === '충' || r.type === '형' ? ' warn' : ' gold'}`} key={r.label}>
-                    {r.a}·{r.b} — {PLAIN_RELATION[r.type] ?? r.type}
-                  </span>
+                  <li className="rel-item" key={r.label}>
+                    <span className={`rel-kind${r.type === '충' || r.type === '형' ? ' down' : ' up'}`}>
+                      {PLAIN_RELATION[r.type] ?? r.type}
+                    </span>
+                    <div className="rel-body">
+                      <b>{r.a} · {r.b}</b>
+                      <p>{PLAIN_RELATION_NOTE[r.type] ?? '두 자리가 서로 영향을 줘요.'}</p>
+                    </div>
+                  </li>
                 ))}
-              </div>
+                {sals.map((s) => (
+                  <li className="rel-item" key={`sal-${s}`}>
+                    <span className="rel-kind">{plainSal(s)}</span>
+                    <div className="rel-body">
+                      <b>{s}</b>
+                      <p>{SAL_READING[s] ?? ''}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
             ) : (
               <p className="body-text">기둥끼리 크게 부딪히는 자리가 없어요. 편안한 구조예요.</p>
             )}
-            {sals.length > 0 && (
-              <>
-                <div className="hairline" />
-                <div className="sal-list">
-                  {sals.map((s) => (
-                    <p key={s}>
-                      <b>{plainSal(s)}</b> — {SAL_READING[s] ?? ''}
-                    </p>
-                  ))}
-                </div>
-              </>
-            )}
-            {relations.length > 0 && (
+            {(relations.length > 0 || sals.length > 0) && (
               <details className="evidence">
                 <summary>왜? (명리 근거 보기)</summary>
                 <ul>

@@ -21,6 +21,10 @@ import { characterHeadline } from './character';
 export type ShareCardKind = 'today' | 'person' | 'compat';
 
 export const SHARE_FOOTER = '달빛사주 · 같은 사주엔 같은 답 · 광고 없음';
+/** 카드에 박는 인스타 핸들 — 한 곳에서만 바꿉니다(가칭). */
+export const SHARE_HANDLE = '@dalbit.saju';
+/** 궁합 카드에서 상대 이름을 가릴 때 쓰는 표기 */
+export const PARTNER_MASK = 'OO';
 export const SHARE_SIZE: Record<ShareCardKind, { width: number; height: number }> = {
   today: { width: 1080, height: 1920 },
   person: { width: 1080, height: 1350 },
@@ -50,12 +54,16 @@ export interface ShareCardModel {
   badges?: [string, string];
   /** 카드 가운데 여백을 채우는 한 줄 정보 (오늘: 행운의 색·방향) */
   extra?: { label: string; value: string } | null;
+  /** 카드에 박는 인스타 핸들 */
+  handle: string;
   footer: string;
 }
 
 export interface ShareCardOptions {
-  /** 이름 표시 — 기본 꺼짐 */
+  /** 내 이름 표시 — 기본 꺼짐 */
   showName?: boolean;
+  /** 궁합 카드에서 상대 이름 표시 — 기본 꺼짐(가림) */
+  showPartnerName?: boolean;
 }
 
 /** '1990.05.15' + 시각 → '19••.••.•• · 시각 비공개' — 카드에 날짜가 새지 않게 */
@@ -89,6 +97,7 @@ export function todayCardModel(
     extra: { label: '오늘의 행운', value: `${fortune.lucky.color} · ${fortune.lucky.direction}` },
     meta: maskBirth(chart.input),
     name: nameOf(chart.input, opts),
+    handle: SHARE_HANDLE,
     footer: SHARE_FOOTER,
   };
 }
@@ -109,6 +118,7 @@ export function personCardModel(chart: ChartResult, opts: ShareCardOptions = {})
     chips: dm.keywords,
     meta: maskBirth(chart.input),
     name: nameOf(chart.input, opts),
+    handle: SHARE_HANDLE,
     footer: SHARE_FOOTER,
   };
 }
@@ -121,22 +131,24 @@ export function compatCardModel(
   opts: ShareCardOptions = {},
 ): ShareCardModel {
   const size = SHARE_SIZE.compat;
+  const partner = opts.showPartnerName ? b.name : PARTNER_MASK;
+  // 상대 이름을 가릴 때는 제목뿐 아니라 본문 문장에 들어간 이름도 가립니다.
+  const maskPartner = (text: string) =>
+    opts.showPartnerName || !b.name.trim() ? text : text.split(b.name.trim()).join(PARTNER_MASK);
   return {
     kind: 'compat',
     ...size,
     eyebrow: '두 사람의 궁합 · 참고 지수',
-    title: `${a.name} × ${b.name}`,
+    title: maskPartner(`${a.name} × ${partner}`),
     subtitle: `${DAY_MASTER[a.chart.dayMaster].title} × ${DAY_MASTER[b.chart.dayMaster].title}`,
     score: result.score,
     scoreSuffix: '/100',
-    lines: [result.summary, hints.tempo],
-    chips: [
-      result.tier,
-      `${a.chart.dayMaster}(${a.chart.dayMasterElement}) × ${b.chart.dayMaster}(${b.chart.dayMasterElement})`,
-    ],
+    lines: [maskPartner(result.summary), maskPartner(hints.tempo)],
+    chips: [`${a.chart.dayMaster}(${a.chart.dayMasterElement}) × ${b.chart.dayMaster}(${b.chart.dayMasterElement})`],
     badges: [a.chart.dayMaster, b.chart.dayMaster],
     meta: '두 사람 생년월일시 비공개',
     name: nameOf(a.chart.input, opts),
+    handle: SHARE_HANDLE,
     footer: SHARE_FOOTER,
   };
 }

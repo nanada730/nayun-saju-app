@@ -112,7 +112,7 @@ export function ProfileTab({ profiles, activeId, onSwitch, onAdd, onEdit, onDele
       </div>
       <div className="card">
         <SettingRow label="앱 버전" value={appVersionLabel} />
-        <SettingRow label="계산 기준" value={`v${RULESET_VERSION} (규칙표)`} />
+        <SettingRow label="계산 규칙표" value={`v${RULESET_VERSION} (규칙표)`} />
         <SettingRow label="계산 엔진" value={`manseryeok ${ENGINE_VERSION}`} />
         <SettingRow label="절입표" value="한국천문연구원 기준 (1800~2300)" />
         <SettingRow label="저장 위치" value="이 브라우저 localStorage" />
@@ -156,7 +156,7 @@ export function ProfileTab({ profiles, activeId, onSwitch, onAdd, onEdit, onDele
       </div>
 
       <p className="tiny" style={{ marginTop: 16, textAlign: 'center' }}>
-        만든 사람: 김나윤 · 달빛 토끼 도사 · 버전 {APP_VERSION}
+        만든 사람: 달빛사주 · 달빛 토끼 도사 · 버전 {APP_VERSION}
       </p>
     </div>
   );

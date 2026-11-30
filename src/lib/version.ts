@@ -4,10 +4,10 @@
  * - RULESET_VERSION: 사주 계산 규칙표 버전 (엔진·규칙을 바꿨을 때만 올립니다)
  * - ENGINE_VERSION: 4기둥 계산에 쓰는 manseryeok 버전
  */
-export const APP_VERSION = '3.1.0';
-export const APP_BUILD = 5;
+export const APP_VERSION = '3.1.1';
+export const APP_BUILD = 6;
 export const RULESET_VERSION = '2.2';
 export const ENGINE_VERSION = '2.0.0';
 
-/** 'v3.1.0 (build 5)' */
+/** 'v3.1.1 (build 6)' */
 export const appVersionLabel = `v${APP_VERSION} (build ${APP_BUILD})`;

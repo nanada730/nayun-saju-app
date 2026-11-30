@@ -1,25 +1,39 @@
 /**
  * v3.1 회귀 테스트 — 수익화 상품 구조·잠금 티저 규칙·심화 리포트 정확도·공유 카드 마스킹.
+ * v3.1.1 검수 P0(실명 제거·유료 본문 고유화·문구/로직) 회귀를 함께 고정합니다.
  */
 import { describe, expect, it } from 'vitest';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { computeChart, computeDailyFortune, type BirthInput } from './engine';
-import { compatibility } from './forecast';
+import { compatibility, yearFortune } from './forecast';
 import { compatHints } from './voice';
+import {
+  DAY_MASTER,
+  GROUP_READING,
+  LOVE_READING,
+  TEN_GOD_READING,
+} from './readings';
 import {
   BANNED_COPY,
   PREMIUM_NOTICE,
   PREMIUM_PRODUCTS,
-  blurPreviewLines,
+  PREVIEW_LABEL,
+  PREVIEW_NOTE,
   bestMonths,
   cautionMonths,
+  gateBlurLines,
   monthlyOutlook,
   premiumById,
   premiumReport,
   wealthVessel,
+  type PremiumId,
 } from './premium';
 import { DAY_CHARACTER, characterChips, characterHeadline } from './character';
 import {
+  PARTNER_MASK,
   SHARE_FOOTER,
+  SHARE_HANDLE,
   SHARE_SIZE,
   cardLeaksBirth,
   compatCardModel,
@@ -28,6 +42,7 @@ import {
   shareFileName,
   todayCardModel,
 } from './shareCard';
+import { moneyCard, personCard, loveCard } from './voice';
 
 const base: BirthInput = {
   name: '테스트',
@@ -70,6 +85,9 @@ describe('v3.1 — 유료 상품 4종의 가격·구조', () => {
       for (const part of p.parts) {
         expect(part.title.length).toBeGreaterThan(1);
         expect(part.lines).toBeGreaterThan(0);
+        expect(['문단', '줄', '개월']).toContain(part.unit);
+        // 잠금 카드의 후킹은 질문형이어야 합니다.
+        expect(part.hook.trim().endsWith('?')).toBe(true);
       }
     }
   });
@@ -80,26 +98,34 @@ describe('v3.1 — 유료 상품 4종의 가격·구조', () => {
     expect(all).toContain('참고');
     expect(all).toContain('인앱결제');
     expect(all).toContain('결제가 이뤄지지 않아요');
+    expect(all).toContain('4블록');
   });
 
-  it('블러 미리보기는 실제 리포트 문장이 아니라 장식용 자리표시자다', () => {
-    const report = premiumReport({ chart: ME }, 'wealth');
-    const real = report.sections.flatMap((s) => s.paragraphs).join(' ');
-    for (const p of PREMIUM_PRODUCTS) {
-      for (const part of p.parts) {
-        const lines = blurPreviewLines(part);
+  it('잠금 블록의 블러는 실제 리포트 첫 두 줄이다 (자리표시 문장 없음)', () => {
+    for (const id of ['newyear', 'wealth', 'love', 'allinone'] as PremiumId[]) {
+      const input = { chart: ME, partner: { name: '지인', chart: YOU } };
+      const report = premiumReport(input, id);
+      const blur = gateBlurLines(input, id);
+      for (const section of report.sections) {
+        const lines = blur[section.no];
         expect(lines.length).toBeGreaterThanOrEqual(2);
+        const real = [...section.paragraphs, ...section.bullets].join(' ');
         for (const line of lines) {
-          expect(real.includes(line)).toBe(false);
+          // 블러 한 줄은 실제 본문에서 그대로 가져온 문장이어야 합니다.
+          expect(real.includes(line.trim())).toBe(true);
+          expect(line).not.toContain('이 자리에');
         }
       }
+      // 파트마다 블러 모양이 달라야 합니다(같은 문단 반복 금지).
+      expect(new Set(Object.values(blur).map((l) => l.join(' '))).size).toBe(report.sections.length);
     }
   });
 
   it('카피에 금지어(적중·100%·보장 등)가 없다', () => {
     const texts = [
-      ...PREMIUM_PRODUCTS.flatMap((p) => [p.title, p.hook, p.partLabel, ...p.includes, ...p.parts.map((x) => x.hook)]),
+      ...PREMIUM_PRODUCTS.flatMap((p) => [p.title, p.hook, p.partLabel, ...p.includes, ...p.parts.flatMap((x) => [x.hook, x.title])]),
       ...PREMIUM_NOTICE,
+      ...PREVIEW_NOTE.split(' '),
       ...(['newyear', 'wealth', 'love', 'allinone'] as const).flatMap((id) => {
         const r = premiumReport({ chart: ME, partner: { name: '지인', chart: YOU } }, id);
         return [
@@ -113,6 +139,45 @@ describe('v3.1 — 유료 상품 4종의 가격·구조', () => {
     for (const banned of BANNED_COPY) {
       expect(texts).not.toContain(banned);
     }
+  });
+});
+
+describe('v3.1.1 — 실명·자리표시·문구 오류 제거', () => {
+  const ROOT = process.cwd();
+  function walk(dir: string, out: string[] = []): string[] {
+    for (const name of readdirSync(dir)) {
+      const p = join(dir, name);
+      if (statSync(p).isDirectory()) walk(p, out);
+      else if (/\.(ts|tsx)$/.test(name) && !name.endsWith('.test.ts')) out.push(p);
+    }
+    return out;
+  }
+  const sources = walk(join(ROOT, 'src')).map((p) => ({ p, text: readFileSync(p, 'utf8') }));
+
+  it('앱 UI 소스에 운영자 실명이 남아 있지 않다 (법적 고지는 public/*.html에서만)', () => {
+    const names = ['김' + '나윤'];
+    for (const { p, text } of sources) {
+      for (const n of names) expect(`${p}:${text.includes(n)}`).toBe(`${p}:false`);
+    }
+    expect(PREVIEW_LABEL).not.toMatch(/김|나윤/);
+    expect(PREVIEW_NOTE).not.toMatch(/김|나윤/);
+  });
+
+  it('금지 문구(자리표시·날의 해·결을가진·1파트)가 소스에 없다', () => {
+    const forbidden = ['이 자리에', '날의 해', '결을' + '가진', '1파트'];
+    for (const { p, text } of sources) {
+      for (const f of forbidden) expect(`${p}:${text.includes(f)}`).toBe(`${p}:false`);
+    }
+  });
+
+  it('연간 테마는 언제나 "…의 해"로 만든다', () => {
+    for (const y of [2026, 2027, 2028]) {
+      const yf = yearFortune(ME, y);
+      expect(yf.theme.endsWith('의 해')).toBe(true);
+      expect(yf.theme).not.toContain('날');
+    }
+    const r = premiumReport({ chart: ME }, 'wealth');
+    expect(r.sections.flatMap((s) => s.paragraphs).join(' ')).not.toContain('날의 해');
   });
 });
 
@@ -137,7 +202,19 @@ describe('v3.1 — 2027 신년 리포트', () => {
     expect(new Set(a.map((m) => m.score)).size).toBeGreaterThan(3);
   });
 
-  it('리포트에 12개월 목록·좋은 달 3·조심할 달 2가 들어 있다', () => {
+  it('12개월 문장이 서로 다르고 "오늘"이 남아 있지 않다', () => {
+    const months = monthlyOutlook(ME, 2027);
+    expect(months.some((m) => /오늘/.test(m.advice + m.plan))).toBe(false);
+    // 같은 마무리 문장이 3회를 넘지 않아야 합니다.
+    const tails = months.map((m) => m.advice.split('. ').slice(-1)[0]);
+    const counts = new Map<string, number>();
+    for (const t of tails) counts.set(t, (counts.get(t) ?? 0) + 1);
+    for (const [, n] of counts) expect(n).toBeLessThanOrEqual(3);
+    const advice = months.map((m) => m.advice);
+    expect(new Set(advice).size).toBeGreaterThanOrEqual(10);
+  });
+
+  it('리포트에 12개월 목록·좋은 달 3·조심할 달 2가 들어 있고 목록이 계산과 같다', () => {
     const r = premiumReport({ chart: ME }, 'newyear');
     const map = r.sections.find((s) => s.heading === '열두 달 지도')!;
     expect(map.bullets).toHaveLength(12);
@@ -145,10 +222,14 @@ describe('v3.1 — 2027 신년 리포트', () => {
     expect(map.bullets[11]).toMatch(/^12월/);
     const pick = r.sections.find((s) => s.heading.startsWith('좋은 달'))!;
     expect(pick.bullets).toHaveLength(5);
-    const best = bestMonths(monthlyOutlook(ME, 2027), 3);
-    const worst = cautionMonths(monthlyOutlook(ME, 2027), 2);
-    expect(best[0].score).toBeGreaterThanOrEqual(best[2].score);
-    expect(worst[0].score).toBeLessThanOrEqual(worst[1].score);
+
+    // 화면 문장의 기준(상위 3·하위 2)과 목록이 같은 함수에서 나온다.
+    const best = bestMonths(monthlyOutlook(ME, 2027), 3).sort((a, b) => a.month - b.month);
+    const caution = cautionMonths(monthlyOutlook(ME, 2027), 2).sort((a, b) => a.month - b.month);
+    for (const m of best) expect(pick.bullets.some((b) => b.startsWith(`${m.label} (`))).toBe(true);
+    for (const m of caution) expect(pick.bullets.some((b) => b.startsWith(`${m.label} (`))).toBe(true);
+    expect(pick.paragraphs[0]).toContain(best.map((m) => m.label).join(' · '));
+    expect(pick.paragraphs[1]).toContain(caution.map((m) => m.label).join(' · '));
     expect(r.closing).toContain('2027');
   });
 
@@ -169,12 +250,30 @@ describe('v3.1 — 재물·직업 딥 리포트', () => {
     expect(['모으는 그릇', '만들어 버는 그릇', '나눠 쓰는 그릇', '쌓아 올리는 그릇']).toContain(v.name);
   });
 
-  it('3파트에 그릇·새는 구멍·3년 로드맵이 있다', () => {
+  it('3파트 목차와 본문이 일치한다 (02 새는 구멍 · 03 일과 3년 로드맵)', () => {
     const r = premiumReport({ chart: ME }, 'wealth');
     expect(r.sections).toHaveLength(3);
     expect(r.sections.map((s) => s.heading)).toEqual(['내 돈의 그릇', '새는 구멍', '일과 3년 로드맵']);
-    expect(r.sections[2].bullets).toHaveLength(3);
-    expect(r.sections[2].bullets[0]).toContain(`${new Date().getFullYear()}년`);
+
+    const leak = r.sections[1];
+    expect(leak.badge).toBe('02파트 · 4문단');
+    expect(leak.paragraphs).toHaveLength(4);
+    // '잘 맞는 일'은 02가 아니라 03에 있어야 합니다.
+    expect(leak.paragraphs.join(' ')).not.toContain('잘 맞는 일');
+    const plan = r.sections[2];
+    expect(plan.badge).toBe('03파트 · 3줄');
+    expect(plan.bullets).toHaveLength(3);
+    expect(plan.bullets[0]).toContain('잘 맞는 일');
+    expect(plan.bullets[1]).toContain('3년 시기');
+    expect(plan.bullets[2]).toContain('지금 할 일');
+    expect(plan.bullets[1]).toContain(`${new Date().getFullYear()}년`);
+  });
+
+  it('재물 03 첫 문단이 같은 말을 두 번 하지 않는다', () => {
+    const r = premiumReport({ chart: ME }, 'wealth');
+    const intro = r.sections[2].paragraphs[0];
+    expect(intro.endsWith('.')).toBe(true);
+    expect(intro).not.toMatch(/올해\(.*\)는.*년은/);
   });
 });
 
@@ -196,6 +295,16 @@ describe('v3.1 — 연애·궁합 심화 리포트', () => {
     expect(r.subtitle).toContain(String(result.score));
     expect(r.sections[2].bullets).toHaveLength(3);
   });
+
+  it('궁합 01은 무료 요약 문장을 그대로 쓰지 않는다', () => {
+    const result = compatibility(ME, YOU, '테스트', '지인');
+    const r = premiumReport({ chart: ME, partner: { name: '지인', chart: YOU } }, 'love');
+    const text = r.sections[0].paragraphs.join(' ');
+    expect(text).not.toContain(result.summary);
+    for (const c of result.chemistry) expect(text).not.toContain(c.detail);
+    // 02도 01의 문장을 다시 쓰지 않는다.
+    expect(r.sections[1].paragraphs.join(' ')).not.toContain(r.sections[0].paragraphs[0]);
+  });
 });
 
 describe('v3.1 — 인생 총운 올인원', () => {
@@ -205,10 +314,68 @@ describe('v3.1 — 인생 총운 올인원', () => {
     expect(r.sections.map((s) => s.no)).toEqual(['01', '02', '03', '04', '05']);
     expect(r.sections[4].bullets).toHaveLength(12);
     expect(r.sections[4].bullets[0]).toContain('2027');
+    expect(r.sections.map((s) => s.badge)).toEqual([
+      '01파트 · 5문단',
+      '02파트 · 5문단',
+      '03파트 · 4문단',
+      '04파트 · 3줄',
+      '05파트 · 12개월',
+    ]);
   });
 
   it('같은 명식이면 언제나 같은 리포트가 나온다', () => {
     expect(premiumReport({ chart: ME }, 'allinone')).toEqual(premiumReport({ chart: ME }, 'allinone'));
+  });
+});
+
+describe('v3.1.1 — 유료 본문은 무료 풀이 문장을 다시 쓰지 않는다', () => {
+  const countOf = (s: string) => s.split(/\s+/).map((w) => w.replace(/[.,!?’'"()]/g, '')).filter(Boolean);
+  const grams = (words: string[], n = 8) => {
+    const out = new Set<string>();
+    for (let i = 0; i + n <= words.length; i += 1) out.add(words.slice(i, i + n).join(' '));
+    return out;
+  };
+
+  const freeTexts: string[] = [
+    ...Object.values(DAY_MASTER).flatMap((d) => [d.summary, d.strength, d.shadow, d.relation, d.outside, d.inside, d.note]),
+    ...Object.values(GROUP_READING).flatMap((g) => [g.title, g.body, g.money, g.leak, g.work]),
+    ...Object.values(LOVE_READING).flatMap((l) => [l.attract, l.pattern, l.care]),
+    ...Object.values(TEN_GOD_READING).flatMap((t) => [t.theme, t.advice, t.title]),
+    personCard(ME).outside,
+    personCard(ME).inside,
+    personCard(ME).strength,
+    personCard(ME).weakSpot,
+    personCard(ME).note,
+    moneyCard(ME).style,
+    moneyCard(ME).leak,
+    moneyCard(ME).work,
+    loveCard(ME).attract,
+    loveCard(ME).pattern,
+    loveCard(ME).care,
+    loveCard(ME).rhythm,
+    ...yearFortune(ME, 2026).points,
+  ];
+
+  const freeGrams = new Set<string>();
+  for (const t of freeTexts) for (const g of grams(countOf(t))) freeGrams.add(g);
+
+  it('8어절 이상 겹치는 문장이 없다 (4종 전체 · 궁합/연애 단독 포함)', () => {
+    const inputs = [
+      { chart: ME },
+      { chart: ME, partner: { name: '지인', chart: YOU } },
+    ];
+    const hits: string[] = [];
+    for (const input of inputs) {
+      for (const id of ['newyear', 'wealth', 'love', 'allinone'] as PremiumId[]) {
+        const r = premiumReport(input, id);
+        for (const s of r.sections) {
+          for (const p of [...s.paragraphs, ...s.bullets]) {
+            for (const g of grams(countOf(p))) if (freeGrams.has(g)) hits.push(`${id}/${s.no}: ${g}`);
+          }
+        }
+      }
+    }
+    expect(hits).toEqual([]);
   });
 });
 
@@ -249,10 +416,7 @@ describe('v3.1 — 공유 카드 3종', () => {
 
   it('생년월일시는 카드에 남지 않는다 (마스킹)', () => {
     expect(maskBirth(base)).toBe('19••.••.•• · 시각 비공개');
-    const models = [
-      todayCardModel(ME, FORTUNE),
-      personCardModel(ME),
-    ];
+    const models = [todayCardModel(ME, FORTUNE), personCardModel(ME)];
     for (const m of models) {
       expect(cardLeaksBirth(m, base)).toBe(false);
       expect(m.meta).toContain('••');
@@ -268,19 +432,44 @@ describe('v3.1 — 공유 카드 3종', () => {
     expect(compat.badges).toEqual([ME.dayMaster, YOU.dayMaster]);
   });
 
-  it('이름은 켤 때만 들어간다', () => {
+  it('이름은 켤 때만 들어가고, 궁합 카드의 상대 이름은 기본으로 가린다', () => {
     expect(personCardModel(ME).name).toBeNull();
     expect(personCardModel(ME, { showName: true }).name).toBe('테스트');
+
+    const result = compatibility(ME, YOU, '테스트', '지인');
+    const masked = compatCardModel({ name: '테스트', chart: ME }, { name: '지인', chart: YOU }, result, compatHints(ME, YOU));
+    expect(masked.title).toBe(`테스트 × ${PARTNER_MASK}`);
+    const maskedAll = [masked.title, masked.subtitle, ...masked.lines, ...masked.chips].join(' ');
+    expect(maskedAll).not.toContain('지인');
+    const both = compatCardModel(
+      { name: '테스트', chart: ME },
+      { name: '지인', chart: YOU },
+      result,
+      compatHints(ME, YOU),
+      { showName: true, showPartnerName: true },
+    );
+    expect(both.title).toBe('테스트 × 지인');
   });
 
-  it('하단 문구는 세 카드 모두 같다', () => {
+  it('카드 하단 문구와 인스타 핸들이 세 카드 모두 같다', () => {
     const result = compatibility(ME, YOU, '테스트', '지인');
     const models = [
       todayCardModel(ME, FORTUNE),
       personCardModel(ME),
       compatCardModel({ name: '테스트', chart: ME }, { name: '지인', chart: YOU }, result, compatHints(ME, YOU)),
     ];
-    for (const m of models) expect(m.footer).toBe('달빛사주 · 같은 사주엔 같은 답 · 광고 없음');
+    for (const m of models) {
+      expect(m.footer).toBe('달빛사주 · 같은 사주엔 같은 답 · 광고 없음');
+      expect(m.handle).toBe(SHARE_HANDLE);
+    }
+    expect(SHARE_HANDLE.startsWith('@')).toBe(true);
+  });
+
+  it('궁합 카드에는 판정 단어를 넣지 않는다', () => {
+    const result = compatibility(ME, YOU, '테스트', '지인');
+    const model = compatCardModel({ name: '테스트', chart: ME }, { name: '지인', chart: YOU }, result, compatHints(ME, YOU));
+    const all = [model.title, model.subtitle, ...model.lines, ...model.chips].join(' ');
+    for (const tier of ['잘 맞춰 가는 편', '노력이 필요한 편', '결이 다른 편']) expect(all).not.toContain(tier);
   });
 
   it('파일 이름은 카드 종류와 날짜로 만든다', () => {

@@ -34,13 +34,13 @@ interface DirectPerson {
 }
 
 const YEARS = Array.from({ length: 111 }, (_, i) => 2030 - i);
-const TIERS: CompatTier[] = ['추천', '보류', '비추천'];
+const TIERS: CompatTier[] = ['잘 맞춰 가는 편', '노력이 필요한 편', '결이 다른 편'];
 
-/** 판정을 말풍선 한 마디로 */
+/** 구간을 말풍선 한 마디로 — 판정이 아니라 안내 */
 const TIER_BUBBLE: Record<CompatTier, string> = {
-  추천: '잘 맞는 사이예요!',
-  보류: '맞춰 가면 좋아요',
-  비추천: '천천히 알아가요',
+  '잘 맞춰 가는 편': '잘 맞춰 가는 사이예요',
+  '노력이 필요한 편': '맞춰 가면 좋아져요',
+  '결이 다른 편': '천천히 알아가요',
 };
 
 function directInput(person: DirectPerson) {
@@ -250,8 +250,8 @@ export function CompatibilityTab({ profiles, activeId, onAdd }: Props) {
             </div>
 
             {/* 판정은 읽기 전용 배지 하나로만 보여 줍니다. 점수·구간·요약이 서로 다른 말을 하던 문제를 없앴습니다. */}
-            <div className={`compat-verdict-badge ${result.tier === '추천' ? 'tier-good' : result.tier === '비추천' ? 'tier-care' : 'tier-calm'}`}>
-              <span className="label">이 궁합의 참고 지수</span>
+            <div className={`compat-verdict-badge ${result.tier === '잘 맞춰 가는 편' ? 'tier-good' : result.tier === '결이 다른 편' ? 'tier-care' : 'tier-calm'}`}>
+              <span className="label">두 사람의 결</span>
               <b>{result.tier}</b>
               <span className="tiny">{result.score}점 · 0~100 참고 지수</span>
             </div>
@@ -372,7 +372,12 @@ export function CompatibilityTab({ profiles, activeId, onAdd }: Props) {
             <h2>프리미엄 리포트</h2>
             <span>목차·분량 먼저 공개</span>
           </div>
-          <PremiumGate product={premiumById('love')} onOpen={openPremium} previewUnlocked={previewUnlocked} />
+          {previewUnlocked && (
+            <p className="preview-banner" role="status">
+              미리보기가 켜져 있어요 — 리포트를 열면 실제 내용을 볼 수 있어요. 모든 사용자에게 같은 조건으로 열려 있는 검수용 화면이에요.
+            </p>
+          )}
+          <PremiumGate product={premiumById('love')} input={{ chart: a.chart, partner: { name: b.name, chart: b.chart } }} onOpen={openPremium} />
           <button className="btn btn-block" style={{ marginTop: 4 }} onClick={() => openPremium(null)}>
             프리미엄 리포트 4종 전체 보기
           </button>
@@ -381,6 +386,7 @@ export function CompatibilityTab({ profiles, activeId, onAdd }: Props) {
             <ShareSheet
               masked={compatCardModel(a, b, result, hints)}
               named={compatCardModel(a, b, result, hints, { showName: true })}
+              partnerNamed={compatCardModel(a, b, result, hints, { showName: true, showPartnerName: true })}
               onClose={() => setShareOpen(false)}
             />
           )}

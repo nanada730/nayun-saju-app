@@ -126,7 +126,7 @@ describe('v2.0 — 궁합', () => {
     const r = compatibility(chart, chart2, '나', '엄마');
     expect(r.score).toBeGreaterThanOrEqual(5);
     expect(r.score).toBeLessThanOrEqual(99);
-    expect(['추천', '보류', '비추천']).toContain(r.tier);
+    expect(['잘 맞춰 가는 편', '노력이 필요한 편', '결이 다른 편']).toContain(r.tier);
     expect(r.summary).toContain('나');
     expect(r.summary).toContain('엄마');
     expect(r.evidence.length).toBeGreaterThanOrEqual(3);
@@ -138,7 +138,7 @@ describe('v2.0 — 궁합', () => {
     const r = compatibility(chart, chart, '나', '나');
     expect(r.score).toBeGreaterThanOrEqual(5);
     expect(r.score).toBeLessThanOrEqual(99);
-    expect(['추천', '보류', '비추천']).toContain(r.tier);
+    expect(['잘 맞춰 가는 편', '노력이 필요한 편', '결이 다른 편']).toContain(r.tier);
     expect(r.summary).not.toMatch(/반드시|결혼 날짜/);
   });
 });
