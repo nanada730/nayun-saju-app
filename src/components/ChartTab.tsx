@@ -97,7 +97,7 @@ export function ChartTab({ chart, profiles, activeId, onSwitch, onAdd, onEdit }:
         alt="명식을 펼쳐 든 달빛 토끼 도사"
         bubble={isSamju ? '세 기둥(여섯 글자)으로 봤어요' : '이게 네 여덟 글자야'}
         eyebrow={`${chart.input.name || '나'}의 사주 명식`}
-        title={<>{dm.title}의 결을{' '}<br />가진 사람이에요</>}
+        title={<>{dm.title}의 결을 가진 사람이에요</>}
         sub={`${formatBirth(chart.input)} · 만 ${age}세${isSamju ? ' · 시각을 몰라 세 기둥으로 봤어요' : ''}`}
       >
         <div className="hero-chips">
