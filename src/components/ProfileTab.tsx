@@ -2,6 +2,8 @@ import { useState } from 'react';
 import type { BirthInput } from '../lib/engine';
 import { DAY_BOUNDARY_LABEL, PLACES, formatBirth } from '../lib/engine';
 import type { Profile } from '../lib/profiles';
+import { APP_VERSION, ENGINE_VERSION, RULESET_VERSION } from '../lib/version';
+import type { LegalKind } from './LegalSheet';
 import { IconCheck, IconEdit, IconPlus, IconTrash } from './Icons';
 
 interface Props {
@@ -12,9 +14,10 @@ interface Props {
   onEdit: (p: Profile) => void;
   onDelete: (id: string) => void;
   onClearAll: () => void;
+  onOpenLegal?: (kind: LegalKind) => void;
 }
 
-export function ProfileTab({ profiles, activeId, onSwitch, onAdd, onEdit, onDelete, onClearAll }: Props) {
+export function ProfileTab({ profiles, activeId, onSwitch, onAdd, onEdit, onDelete, onClearAll, onOpenLegal }: Props) {
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
   const active = profiles.find((p) => p.id === activeId) ?? profiles[0];
@@ -108,7 +111,9 @@ export function ProfileTab({ profiles, activeId, onSwitch, onAdd, onEdit, onDele
         <h2>앱 정보</h2>
       </div>
       <div className="card">
-        <SettingRow label="계산 엔진" value="manseryeok 2.0.0" />
+        <SettingRow label="앱 버전" value={APP_VERSION} />
+        <SettingRow label="계산 기준" value={`v${RULESET_VERSION} (규칙표)`} />
+        <SettingRow label="계산 엔진" value={`manseryeok ${ENGINE_VERSION}`} />
         <SettingRow label="절입표" value="한국천문연구원 기준 (1800~2300)" />
         <SettingRow label="저장 위치" value="이 브라우저 localStorage" />
         <SettingRow label="서버 전송" value="없음" />
@@ -117,9 +122,9 @@ export function ProfileTab({ profiles, activeId, onSwitch, onAdd, onEdit, onDele
           브라우저 데이터를 지우면 저장한 프로필도 함께 사라집니다.
         </p>
         <nav className="legal-links" aria-label="약관 및 정책" style={{ marginTop: 14, justifyContent: 'flex-start' }}>
-          <a href="privacy.html">개인정보처리방침</a>
+          <button type="button" className="link-btn" onClick={() => onOpenLegal?.('privacy')}>개인정보처리방침</button>
           <span aria-hidden="true">·</span>
-          <a href="terms.html">이용약관</a>
+          <button type="button" className="link-btn" onClick={() => onOpenLegal?.('terms')}>이용약관</button>
         </nav>
       </div>
 
@@ -151,7 +156,7 @@ export function ProfileTab({ profiles, activeId, onSwitch, onAdd, onEdit, onDele
       </div>
 
       <p className="tiny" style={{ marginTop: 16, textAlign: 'center' }}>
-        운영: 김나윤 · 달빛 한지 톤 · 버전 2.0.0
+        운영: 김나윤 · 달빛 한지 톤 · 버전 {APP_VERSION}
       </p>
     </div>
   );

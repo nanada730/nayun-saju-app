@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import type { ChartResult } from '../lib/engine';
 import { computeDailyFortune } from '../lib/engine';
-import { dailyForecast, hourlyFlow, scoreDelta } from '../lib/forecast';
+import { dailyForecast, groupByMonth, hourlyFlow, scoreDelta } from '../lib/forecast';
 import { ELEMENT_META } from '../lib/data';
 import { TEN_GOD_READING } from '../lib/readings';
+import { josa } from '../lib/text';
 
 function smoothPath(points: Array<{ x: number; y: number }>) {
   if (points.length === 0) return '';
@@ -19,15 +20,31 @@ function smoothPath(points: Array<{ x: number; y: number }>) {
 
 const WEEK_HEAD = ['일', '월', '화', '수', '목', '금', '토'];
 
+/** '2026년 11월 30일 월요일' → ['2026년 11월 30일', '월요일'] */
+function splitDateLabel(label: string): [string, string] {
+  const at = label.lastIndexOf(' ');
+  if (at < 0) return [label, ''];
+  return [label.slice(0, at), label.slice(at + 1)];
+}
+
 export function TodayTab({ chart }: { chart: ChartResult }) {
   const fortune = useMemo(() => computeDailyFortune(chart), [chart]);
-  const flow = useMemo(() => hourlyFlow(chart, fortune), [chart, fortune]);
   const delta = useMemo(() => scoreDelta(chart), [chart]);
   const forecast = useMemo(() => dailyForecast(chart, 30), [chart]);
   const [selected, setSelected] = useState(0);
-  const reading = TEN_GOD_READING[fortune.todayTenGod];
-  const meta = ELEMENT_META[fortune.lucky.element];
   const selectedDay = forecast[selected] ?? forecast[0];
+
+  // 캘린더에서 고른 날이 있으면 아래 흐름·행운·조언을 그날 기준으로 다시 계산합니다.
+  const shownFortune = useMemo(
+    () => (selected === 0 ? fortune : computeDailyFortune(chart, selectedDay)),
+    [chart, fortune, selected, selectedDay],
+  );
+  const flow = useMemo(() => hourlyFlow(chart, shownFortune), [chart, shownFortune]);
+  const reading = TEN_GOD_READING[shownFortune.todayTenGod];
+  const meta = ELEMENT_META[shownFortune.lucky.element];
+  const [todayDate, todayWeekday] = splitDateLabel(fortune.dateLabel);
+  const dayName = selected === 0 ? '오늘' : `${selectedDay.month}월 ${selectedDay.day}일`;
+  const months = useMemo(() => groupByMonth(forecast), [forecast]);
 
   const n = flow.slots.length;
   const W = 320;
@@ -47,18 +64,14 @@ export function TodayTab({ chart }: { chart: ChartResult }) {
   const area = `${line} L ${pts[pts.length - 1].x.toFixed(1)} ${BOTTOM} L ${pts[0].x.toFixed(1)} ${BOTTOM} Z`;
   const baseY = BOTTOM - ((50 - lo) / span) * (BOTTOM - TOP);
 
-  const firstDow = new Date(Date.UTC(forecast[0].year, forecast[0].month - 1, forecast[0].day, 3)).getUTCDay();
-  const cells: Array<(typeof forecast)[number] | null> = [
-    ...Array.from({ length: firstDow }, () => null),
-    ...forecast,
-  ];
-
   return (
     <div className="fade-in">
       <div className="card score-hero" style={{ marginTop: 10 }}>
         <div className="today-head">
           <div>
-            <div className="today-date">{fortune.dateLabel}</div>
+            <div className="eyebrow">오늘</div>
+            <div className="today-date" style={{ marginTop: 2 }}>{todayDate}</div>
+            <div className="today-weekday">{todayWeekday}</div>
             <div className="today-iljin" style={{ marginTop: 4 }}>
               {fortune.dayPillar.korean}{' '}
               <span style={{ color: 'var(--ink-faint)', fontSize: 13 }}>{fortune.dayPillar.hanja}</span>
@@ -74,7 +87,7 @@ export function TodayTab({ chart }: { chart: ChartResult }) {
               <small>/100</small>
             </div>
             <div className={`score-delta${delta > 0 ? ' up' : delta < 0 ? ' down' : ''}`}>
-              {delta > 0 ? `▲ +${delta}` : delta < 0 ? `▼ ${delta}` : '– 0'}
+              {delta > 0 ? `▲ +${delta}` : delta < 0 ? `▼ ${delta}` : '변화 없음'}
               <span>어제보다</span>
             </div>
           </div>
@@ -92,11 +105,74 @@ export function TodayTab({ chart }: { chart: ChartResult }) {
       </div>
 
       <div className="section-title">
-        <h2>시간대별 흐름</h2>
+        <h2>30일 운세 캘린더</h2>
+        <span>날짜를 누르면 그날 운세</span>
+      </div>
+      <div className="card">
+        {months.map((m) => {
+          const firstDow = new Date(Date.UTC(m.days[0].year, m.days[0].month - 1, m.days[0].day, 3)).getUTCDay();
+          return (
+            <div className="cal-month" key={`${m.year}-${m.month}`}>
+              <div className="cal-month-head">
+                <b>{m.year}년 {m.month}월</b>
+              </div>
+              <div className="cal-weekhead" aria-hidden="true">
+                {WEEK_HEAD.map((w) => (
+                  <span key={w}>{w}</span>
+                ))}
+              </div>
+              <div className="cal-grid">
+                {Array.from({ length: firstDow }, (_, i) => (
+                  <span className="cal-blank" key={`b-${m.year}-${m.month}-${i}`} />
+                ))}
+                {m.days.map((day, j) => {
+                  const index = m.startIndex + j;
+                  return (
+                    <button
+                      key={`${day.year}-${day.month}-${day.day}`}
+                      className={`cal-cell ${day.score >= 65 ? 'good' : day.score >= 50 ? 'calm' : 'care'}${
+                        index === selected ? ' selected' : ''
+                      }${index === 0 ? ' today' : ''}`}
+                      onClick={() => setSelected(index)}
+                      aria-label={`${day.label} ${day.score}점 ${day.band.label}`}
+                      aria-pressed={index === selected}
+                    >
+                      <b>{day.day}</b>
+                      <span>{day.score}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+        {selectedDay && (
+          <div className="cal-detail">
+            <div className="cal-detail-head">
+              <b>{selectedDay.label}</b>
+              <span className="chip gold">{selectedDay.score}점 · {selectedDay.band.label}</span>
+            </div>
+            <p className="cal-detail-iljin">
+              일진 {selectedDay.dayPillar.korean} ({selectedDay.dayPillar.hanja})
+            </p>
+            <p className="cal-detail-title">{selectedDay.headline}</p>
+            <p className="tiny">가장 큰 관계 · {selectedDay.topRelation}</p>
+          </div>
+        )}
+        {selected !== 0 && (
+          <div className="selection-note">
+            <span>아래 시간대 흐름·행운·조언은 <b>{selectedDay.month}월 {selectedDay.day}일</b> 기준입니다.</span>
+            <button type="button" className="link-btn" onClick={() => setSelected(0)}>오늘로 돌아가기</button>
+          </div>
+        )}
+      </div>
+
+      <div className="section-title">
+        <h2>{dayName}의 시간대별 흐름</h2>
         <span>6구간 · {flow.best.label} 최고</span>
       </div>
       <div className="card">
-        <svg className="flow-chart" viewBox="0 0 320 128" role="img" aria-label="시간대별 운세 흐름 그래프">
+        <svg className="flow-chart" viewBox="0 0 320 128" role="img" aria-label={`${dayName} 시간대별 운세 흐름 그래프`}>
           <defs>
             <linearGradient id="flowGrad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#C9A24D" stopOpacity="0.34" />
@@ -122,67 +198,26 @@ export function TodayTab({ chart }: { chart: ChartResult }) {
         </svg>
         <p className="flow-summary">{flow.summary}</p>
         <div className="chip-row" style={{ marginTop: 8 }}>
-          <span className="chip gold">가장 좋은 때 · {flow.best.label} {flow.best.range}시</span>
-          <span className="chip">힘 빼기 · {flow.worst.label} {flow.worst.range}시</span>
+          <span className="chip gold">가장 좋은 때 · {flow.best.label}({flow.best.zhi}) {flow.best.range}</span>
+          <span className="chip">힘 빼기 · {flow.worst.label}({flow.worst.zhi}) {flow.worst.range}</span>
         </div>
         <p className="tiny" style={{ marginTop: 8 }}>
-          근거: 오늘 일진 지지 {fortune.dayPillar.branch}와 각 시간대 지지의 합·충, 내 일간 {chart.dayMaster}({chart.dayMasterElement})과의 생극을 더해 계산했습니다.
+          근거: {dayName} 일진 지지 {shownFortune.dayPillar.branch}{josa(shownFortune.dayPillar.branch, '과/와')} 각 시간대 지지의 합·충,
+          내 일간 {chart.dayMaster}({chart.dayMasterElement}){josa(chart.dayMasterElement, '과/와')}의 생극을 더해 계산했습니다.
+        </p>
+        <p className="tiny" style={{ marginTop: 4 }}>
+          하루를 03시부터 다음 날 03시까지 두 시진씩 여섯 구간으로 나눴습니다. 구간 이름 옆의 지지와 시간 범위가 서로 맞습니다.
         </p>
       </div>
 
       <div className="section-title">
-        <h2>30일 운세 캘린더</h2>
-        <span>날짜를 누르면 그날 운세</span>
-      </div>
-      <div className="card">
-        <div className="cal-weekhead" aria-hidden="true">
-          {WEEK_HEAD.map((w) => (
-            <span key={w}>{w}</span>
-          ))}
-        </div>
-        <div className="cal-grid">
-          {cells.map((day, i) =>
-            day === null ? (
-              <span className="cal-blank" key={`b-${i}`} />
-            ) : (
-              <button
-                key={`${day.year}-${day.month}-${day.day}`}
-                className={`cal-cell ${day.score >= 65 ? 'good' : day.score >= 50 ? 'calm' : 'care'}${
-                  i - firstDow === selected ? ' selected' : ''
-                }${i - firstDow === 0 ? ' today' : ''}`}
-                onClick={() => setSelected(i - firstDow)}
-                aria-label={`${day.label} ${day.score}점 ${day.band.label}`}
-                aria-pressed={i - firstDow === selected}
-              >
-                <b>{day.day}</b>
-                <span>{day.score}</span>
-              </button>
-            ),
-          )}
-        </div>
-        {selectedDay && (
-          <div className="cal-detail">
-            <div className="cal-detail-head">
-              <b>{selectedDay.label}</b>
-              <span className="chip gold">{selectedDay.score}점 · {selectedDay.band.label}</span>
-            </div>
-            <p className="cal-detail-iljin">
-              일진 {selectedDay.dayPillar.korean} ({selectedDay.dayPillar.hanja})
-            </p>
-            <p className="cal-detail-title">{selectedDay.headline}</p>
-            <p className="tiny">가장 큰 관계 · {selectedDay.topRelation}</p>
-          </div>
-        )}
-      </div>
-
-      <div className="section-title">
-        <h2>오늘의 흐름</h2>
-        <span>근거 {fortune.relations.filter((r) => r.kind !== '천간' || r.weight !== 0).length}가지</span>
+        <h2>{dayName}의 흐름</h2>
+        <span>근거 {shownFortune.relations.filter((r) => r.kind !== '천간' || r.weight !== 0).length}가지</span>
       </div>
 
       <div className="card">
         <ul className="rel-list">
-          {fortune.relations.filter((r) => r.kind !== '천간' || r.weight !== 0).map((r) => (
+          {shownFortune.relations.filter((r) => r.kind !== '천간' || r.weight !== 0).map((r) => (
             <li key={r.label + r.detail.slice(0, 10)}>
               <span className={`rel-kind${r.weight > 0 ? ' up' : r.weight < 0 ? ' down' : ''}`}>{r.kind}</span>
               <span>
@@ -196,7 +231,7 @@ export function TodayTab({ chart }: { chart: ChartResult }) {
         <details className="evidence">
           <summary>계산 근거 펼쳐 보기</summary>
           <ul>
-            {fortune.evidence.map((e) => (
+            {shownFortune.evidence.map((e) => (
               <li key={e}>{e}</li>
             ))}
             <li>같은 생년월일시와 같은 날짜에는 언제나 같은 결과가 나옵니다(난수 없음).</li>
@@ -205,16 +240,16 @@ export function TodayTab({ chart }: { chart: ChartResult }) {
       </div>
 
       <div className="section-title">
-        <h2>오늘의 행운</h2>
-        <span>{fortune.lucky.element} 기운 보완</span>
+        <h2>행운의 색과 방향</h2>
+        <span>내 사주 보완 · 날짜무관</span>
       </div>
 
       <div className="lucky-grid">
         <div className="lucky-box">
           <div className="label">행운의 색</div>
-          <div className="value">{fortune.lucky.color}</div>
+          <div className="value">{shownFortune.lucky.color}</div>
           <div className="color-dots">
-            {fortune.lucky.colors.map((c, i) => (
+            {shownFortune.lucky.colors.map((c, i) => (
               <span
                 key={c}
                 title={c}
@@ -231,18 +266,22 @@ export function TodayTab({ chart }: { chart: ChartResult }) {
         </div>
         <div className="lucky-box">
           <div className="label">행운의 방향</div>
-          <div className="value">{fortune.lucky.direction}</div>
-          <p className="tiny" style={{ marginTop: 5 }}>{fortune.lucky.directionDetail}</p>
+          <div className="value">{shownFortune.lucky.direction}</div>
+          <p className="tiny" style={{ marginTop: 5 }}>{shownFortune.lucky.directionDetail}</p>
         </div>
       </div>
-      <p className="tiny" style={{ marginTop: 8 }}>근거: {fortune.lucky.reason}</p>
+      <p className="tiny" style={{ marginTop: 8 }}>
+        근거: {shownFortune.lucky.reason} 행운의 색과 방향은 내 사주에서 부족한 기운을 보완하는 값이라,
+        날짜를 바꿔도 같습니다.
+      </p>
 
       <div className="section-title">
-        <h2>오늘의 조언</h2>
+        <h2>{dayName}의 조언</h2>
+        <span>최대 2개 · 서로 어긋나지 않게</span>
       </div>
       <div className="card">
         <ul className="advice-list">
-          {fortune.advice.map((a, i) => (
+          {shownFortune.advice.map((a, i) => (
             <li key={a}>
               <span className="n">{i + 1}</span>
               <span>{a}</span>
@@ -252,8 +291,8 @@ export function TodayTab({ chart }: { chart: ChartResult }) {
       </div>
 
       <p className="tiny" style={{ marginTop: 14 }}>
-        오늘의 운세는 오늘 날짜의 일진(천간·지지)과 내 사주의 관계를 규칙표로 대조한 참고 자료입니다.
-        내일이 되면 일진이 바뀌므로 결과도 달라집니다. {reading.title}의 결을 참고하되, 중요한 결정은 스스로 판단하세요.
+        {dayName}의 운세는 그날 일진(천간·지지)과 내 사주의 관계를 규칙표로 대조한 참고 자료입니다.
+        날짜가 바뀌면 일진이 바뀌므로 결과도 달라집니다. {reading.title}의 결을 참고하되, 중요한 결정은 스스로 판단하세요.
       </p>
     </div>
   );

@@ -298,7 +298,8 @@ export function computeChart(input: BirthInput): ChartResult {
   badges.push(input.calendar === 'lunar' ? `음력${input.isLeapMonth ? ' 윤달' : ''}` : '양력');
   badges.push(input.unknownTime ? '삼주 모드 (시주 없음)' : `시주 포함 ${pad(input.hour)}:${pad(input.minute)}`);
   badges.push(input.trueSolarTime ? `진태양시 ON · ${place.name} ${place.lon.toFixed(3)}°` : '진태양시 OFF (표준시 그대로)');
-  badges.push(input.unknownTime ? '일 경계: 미적용' : DAY_BOUNDARY_LABEL[input.dayBoundary]);
+  // 삼주 모드에서는 시주가 없어 일 경계(야자시) 관법이 쓰이지 않으므로 배지를 띄우지 않습니다.
+  if (!input.unknownTime) badges.push(DAY_BOUNDARY_LABEL[input.dayBoundary]);
   if (input.trueSolarTime) badges.push('서머타임 자동 반영');
 
   // 경계 경고: ±3분 재계산으로 기둥이 바뀌는지 확인
@@ -422,8 +423,142 @@ export interface DailyFortune {
   themes: string;
   relations: DailyRelation[];
   lucky: { element: Element; color: string; colors: string[]; direction: string; directionDetail: string; reason: string };
+  /** 화면에 보이는 조언 문장 (최대 2개) */
   advice: string[];
+  /** 조언의 태그 — 서로 상충하는 태그가 한 화면에 나오지 않도록 합니다. */
+  adviceItems: AdviceItem[];
   evidence: string[];
+}
+
+export type AdviceTag =
+  | 'people-up'
+  | 'people-down'
+  | 'out'
+  | 'rest'
+  | 'focus'
+  | 'care'
+  | 'money'
+  | 'expression';
+
+export interface AdviceItem {
+  text: string;
+  tags: AdviceTag[];
+}
+
+/** 같은 화면에 함께 나오면 말이 엇갈리는 태그 쌍 */
+export const ADVICE_CONFLICTS: Array<[AdviceTag, AdviceTag]> = [
+  ['people-up', 'people-down'],
+  ['out', 'rest'],
+];
+
+export function adviceConflicts(a: AdviceTag[], b: AdviceTag[]): boolean {
+  return ADVICE_CONFLICTS.some(
+    ([x, y]) => (a.includes(x) && b.includes(y)) || (a.includes(y) && b.includes(x)),
+  );
+}
+
+/** 십성별 오늘의 기본 조언에 붙는 태그 */
+const ADVICE_TAG_OF_TEN_GOD: Record<string, AdviceTag[]> = {
+  비견: ['focus'],
+  겁재: ['money'],
+  식신: ['rest'],
+  상관: ['expression'],
+  편재: ['money', 'care'],
+  정재: ['focus'],
+  편관: ['care'],
+  정관: ['focus'],
+  편인: ['people-down', 'rest'],
+  정인: ['people-up'],
+};
+
+const ADVICE_LIMIT = 2;
+
+interface AdviceCandidate extends AdviceItem {
+  priority: number;
+  source: string;
+}
+
+/**
+ * 오늘의 조언 — 규칙별 문장을 그대로 이어 붙이던 곳을 대체합니다.
+ * 우선순위(가장 강한 관계 → 신살 → 십성)대로 고르고, 상충 태그가 겹치면 뒤 문장을 버리며, 최대 2개만 남깁니다.
+ */
+export function buildAdvice(input: {
+  tenGodAdvice: string;
+  tenGod: string;
+  strongest: { weight: number } | null;
+  sals: string[];
+  isVoid: boolean;
+  /** '오늘'이 아닌 날짜를 골랐을 때는 그 날짜로 바꿔 씁니다 */
+  dayWord?: string;
+}): AdviceItem[] {
+  const candidates: AdviceCandidate[] = [
+    {
+      source: '십성',
+      priority: 50,
+      text: input.tenGodAdvice,
+      tags: ADVICE_TAG_OF_TEN_GOD[input.tenGod] ?? [],
+    },
+  ];
+
+  if (input.strongest && input.strongest.weight >= 6) {
+    candidates.push({
+      source: '강한 관계',
+      priority: 100 + input.strongest.weight,
+      text: '오늘은 미뤄 둔 연락이나 부탁을 꺼내기 좋습니다. 먼저 다가가 보세요.',
+      tags: ['people-up', 'out'],
+    });
+  }
+  if (input.strongest && input.strongest.weight <= -4) {
+    candidates.push({
+      source: '강한 관계',
+      priority: 100 + Math.abs(input.strongest.weight),
+      text: '중요한 약속은 시간을 여유 있게 잡고, 감정이 올라오면 하루 뒤에 답해도 늦지 않습니다.',
+      tags: ['care', 'people-down'],
+    });
+  }
+  if (input.sals.includes('역마')) {
+    candidates.push({
+      source: '신살',
+      priority: 70,
+      text: '가까운 곳이라도 나가 보세요. 움직이는 자리에 기회가 붙습니다.',
+      tags: ['out'],
+    });
+  }
+  if (input.sals.includes('도화')) {
+    candidates.push({
+      source: '신살',
+      priority: 66,
+      text: '사람을 만나는 자리에서 인상이 좋습니다. 표정과 말투를 조금만 신경 써 보세요.',
+      tags: ['people-up'],
+    });
+  }
+  if (input.isVoid) {
+    candidates.push({
+      source: '신살',
+      priority: 64,
+      text: '기대를 크게 걸지 말고, 오늘은 정리와 비우기에 집중해 보세요.',
+      tags: ['rest', 'focus'],
+    });
+  }
+
+  // 우선순위가 같으면 먼저 만든 후보가 앞에 오도록 안정 정렬합니다.
+  const sorted = candidates
+    .map((c, i) => ({ c, i }))
+    .sort((a, b) => b.c.priority - a.c.priority || a.i - b.i)
+    .map(({ c }) => c);
+
+  const picked: AdviceItem[] = [];
+  for (const c of sorted) {
+    if (picked.length >= ADVICE_LIMIT) break;
+    if (picked.some((p) => p.text === c.text)) continue;
+    if (picked.some((p) => adviceConflicts(p.tags, c.tags))) continue;
+    picked.push({ text: c.text, tags: c.tags });
+  }
+  if (picked.length === 0) {
+    picked.push({ text: '서두르기보다 평소 페이스대로 움직이면 흐름이 이어집니다.', tags: [] });
+  }
+  const dayWord = input.dayWord && input.dayWord !== '오늘' ? input.dayWord : null;
+  return dayWord ? picked.map((p) => ({ ...p, text: p.text.replace(/오늘/g, dayWord) })) : picked;
 }
 
 const ELEMENT_GENERATES_LOCAL: Record<Element, Element> = { 목: '화', 화: '토', 토: '금', 금: '수', 수: '목' };
@@ -434,29 +569,33 @@ export function computeDailyFortune(chart: ChartResult, date = todayInSeoul()): 
   const dayMaster = chart.dayMaster;
   const dmElement = chart.dayMasterElement;
   const todayTenGod = getTenGod(dayMaster, today.stem);
+  const nowInSeoul = todayInSeoul();
+  const isToday = nowInSeoul.year === date.year && nowInSeoul.month === date.month && nowInSeoul.day === date.day;
+  /** 다른 날짜를 골랐을 때 '오늘'로 잘못 읽히지 않도록 쓰는 말 */
+  const dayWord = isToday ? '오늘' : `${date.month}월 ${date.day}일`;
 
   const relations: DailyRelation[] = [];
 
   // 천간: 오늘 천간이 내게 어떤 십성인가
   relations.push({
     kind: '천간',
-    label: `오늘 천간 ${today.stem}(${STEM_ELEMENT[today.stem]}) · 나에게 '${todayTenGod}'`,
-    detail: `일간 ${dayMaster}(${dmElement}) 기준으로 오늘의 천간 ${today.stem}${josa(today.stem, '은/는')} ${todayTenGod}에 해당합니다.`,
+    label: `${dayWord} 천간 ${today.stem}(${STEM_ELEMENT[today.stem]}) · 나에게 '${todayTenGod}'`,
+    detail: `일간 ${dayMaster}(${dmElement}) 기준으로 ${dayWord}의 천간 ${today.stem}${josa(today.stem, '은/는')} ${todayTenGod}에 해당합니다.`,
     weight: 0,
   });
 
   // 천간 오행 생극 관계
   const tElem = STEM_ELEMENT[today.stem];
   if (tElem === dmElement) {
-    relations.push({ kind: '천간', label: '같은 오행 — 비화(比和)', detail: `오늘의 ${tElem} 기운이 내 일간의 ${dmElement}과 같은 결이라, 내 페이스가 그대로 이어집니다.`, weight: 2 });
+    relations.push({ kind: '천간', label: '같은 오행 — 비화(比和)', detail: `${dayWord}의 ${tElem} 기운이 내 일간의 ${dmElement}${josa(dmElement, '과/와')} 같은 결이라, 내 페이스가 그대로 이어집니다.`, weight: 2 });
   } else if (ELEMENT_GENERATES_LOCAL[tElem] === dmElement) {
-    relations.push({ kind: '천간', label: '상생 — 오늘이 나를 생함', detail: `오늘의 ${tElem} 기운이 내 ${dmElement}${josa(dmElement, '을/를')} 생해 줍니다. 도움과 여유가 따르는 흐름입니다.`, weight: 5 });
+    relations.push({ kind: '천간', label: '상생 — 일진이 나를 생함', detail: `${dayWord}의 ${tElem} 기운이 내 ${dmElement}${josa(dmElement, '을/를')} 생해 줍니다. 도움과 여유가 따르는 흐름입니다.`, weight: 5 });
   } else if (ELEMENT_GENERATES_LOCAL[dmElement] === tElem) {
-    relations.push({ kind: '천간', label: '상생 — 내가 오늘을 생함', detail: `내 ${dmElement} 기운이 오늘의 ${tElem}${josa(tElem, '을/를')} 생합니다. 에너지가 밖으로 나가는 날이라, 쓰는 만큼 피로가 올 수 있습니다.`, weight: 1 });
+    relations.push({ kind: '천간', label: '상생 — 내가 일진을 생함', detail: `내 ${dmElement} 기운이 ${dayWord}의 ${tElem}${josa(tElem, '을/를')} 생합니다. 에너지가 밖으로 나가는 날이라, 쓰는 만큼 피로가 올 수 있습니다.`, weight: 1 });
   } else if (todayTenGod === '편재' || todayTenGod === '정재') {
-    relations.push({ kind: '천간', label: '상극 — 내가 오늘을 극함', detail: `내 ${dmElement} 기운이 오늘의 ${tElem}${josa(tElem, '을/를')} 극합니다. 재성으로 이어져 성과를 챙기기 좋지만, 힘이 듭니다.`, weight: 3 });
+    relations.push({ kind: '천간', label: '상극 — 내가 일진을 극함', detail: `내 ${dmElement} 기운이 ${dayWord}의 ${tElem}${josa(tElem, '을/를')} 극합니다. 재성으로 이어져 성과를 챙기기 좋지만, 힘이 듭니다.`, weight: 3 });
   } else {
-    relations.push({ kind: '천간', label: '상극 — 오늘이 나를 극함', detail: `오늘의 ${tElem} 기운이 내 ${dmElement}${josa(dmElement, '을/를')} 극합니다. 압박과 긴장이 생기기 쉬운 흐름입니다.`, weight: -5 });
+    relations.push({ kind: '천간', label: '상극 — 일진이 나를 극함', detail: `${dayWord}의 ${tElem} 기운이 내 ${dmElement}${josa(dmElement, '을/를')} 극합니다. 압박과 긴장이 생기기 쉬운 흐름입니다.`, weight: -5 });
   }
 
   // 지지: 오늘 지지 vs 명식의 지지들
@@ -466,17 +605,17 @@ export function computeDailyFortune(chart: ChartResult, date = todayInSeoul()): 
     const weightMap: Record<string, number> = { 육합: 6, 충: -8, 형: -4, 파: -3, 해: -2 };
     relations.push({
       kind: '지지',
-      label: `오늘 ${today.branch} · ${p.label} ${p.branch} ${rel.type}`,
+      label: `${dayWord} ${today.branch} · ${p.label} ${p.branch} ${rel.type}`,
       detail:
         rel.type === '충'
-          ? `오늘의 지지 ${today.branch}${josa(today.branch, '이/가')} ${p.label}의 ${p.branch}와 충합니다. 갑작스러운 일정 변경이나 말다툼이 생기기 쉬운 자리입니다.`
+          ? `${dayWord}의 지지 ${today.branch}${josa(today.branch, '이/가')} ${p.label}의 ${p.branch}${josa(p.branch, '과/와')} 충합니다. 갑작스러운 일정 변경이나 말다툼이 생기기 쉬운 자리입니다.`
           : rel.type === '육합'
-            ? `오늘의 지지 ${today.branch}${josa(today.branch, '이/가')} ${p.label}의 ${p.branch}와 합합니다. 사람과 일이 부드럽게 이어지는 자리입니다.`
+            ? `${dayWord}의 지지 ${today.branch}${josa(today.branch, '이/가')} ${p.label}의 ${p.branch}${josa(p.branch, '과/와')} 합합니다. 사람과 일이 부드럽게 이어지는 자리입니다.`
             : rel.type === '형'
-              ? `오늘의 지지 ${today.branch}${josa(today.branch, '이/가')} ${p.label}의 ${p.branch}와 형을 이룹니다. 예민해지거나 일이 꼬일 수 있으니 서두르지 마세요.`
+              ? `${dayWord}의 지지 ${today.branch}${josa(today.branch, '이/가')} ${p.label}의 ${p.branch}${josa(p.branch, '과/와')} 형을 이룹니다. 예민해지거나 일이 꼬일 수 있으니 서두르지 마세요.`
               : rel.type === '파'
-                ? `오늘의 지지 ${today.branch}${josa(today.branch, '이/가')} ${p.label}의 ${p.branch}와 파를 이룹니다. 작은 약속이 어긋나기 쉬운 자리입니다.`
-                : `오늘의 지지 ${today.branch}${josa(today.branch, '이/가')} ${p.label}의 ${p.branch}와 해를 이룹니다. 오해가 생기면 바로 풀어야 하는 자리입니다.`,
+                ? `${dayWord}의 지지 ${today.branch}${josa(today.branch, '이/가')} ${p.label}의 ${p.branch}${josa(p.branch, '과/와')} 파를 이룹니다. 작은 약속이 어긋나기 쉬운 자리입니다.`
+                : `${dayWord}의 지지 ${today.branch}${josa(today.branch, '이/가')} ${p.label}의 ${p.branch}${josa(p.branch, '과/와')} 해를 이룹니다. 오해가 생기면 바로 풀어야 하는 자리입니다.`,
       weight: weightMap[rel.type] ?? 0,
     });
   }
@@ -490,28 +629,28 @@ export function computeDailyFortune(chart: ChartResult, date = todayInSeoul()): 
     if (have.length === 2 && g.branches.every((b) => b === today.branch || chartBranches.includes(b))) {
       relations.push({
         kind: '삼합',
-        label: `오늘 ${today.branch} + 명식 ${have.join('·')} → ${g.name}`,
-        detail: `오늘의 지지가 명식의 ${have.join('·')}와 만나 ${g.name}을 이룹니다. ${g.to} 기운이 크게 살아나는 날입니다.`,
+        label: `${dayWord} ${today.branch} + 명식 ${have.join('·')} → ${g.name}`,
+        detail: `${dayWord}의 지지가 명식의 ${have.join('·')}${josa(have[have.length - 1], '과/와')} 만나 ${g.name}${josa(g.name, '을/를')} 이룹니다. ${g.to} 기운이 크게 살아나는 날입니다.`,
         weight: 8,
       });
     } else if (have.length === 1) {
       relations.push({
         kind: '삼합',
-        label: `오늘 ${today.branch} + 명식 ${have[0]} → ${g.name} 반합`,
-        detail: `오늘의 지지가 명식의 ${have[0]}와 반합을 이룹니다. ${g.to} 기운이 살짝 도와줍니다.`,
+        label: `${dayWord} ${today.branch} + 명식 ${have[0]} → ${g.name} 반합`,
+        detail: `${dayWord}의 지지가 명식의 ${have[0]}${josa(have[0], '과/와')} 반합을 이룹니다. ${g.to} 기운이 살짝 도와줍니다.`,
         weight: 3,
       });
     }
   }
 
   // 신살: 오늘 지지가 내 명식 기준 어떤 신살 자리인가
+  const salWeightMap: Record<string, number> = { 천을귀인: 8, 문창귀인: 3, 도화: 3, 역마: 2, 화개: 1, 양인: -2, 홍염: 1 };
   const todaySals = salOfBranch(today.branch, [chart.pillars[0].branch, chart.pillars[chart.pillars.length > 2 ? 2 : 0].branch], dayMaster);
-  const salWeight: Record<string, number> = { 천을귀인: 8, 문창귀인: 3, 도화: 3, 역마: 2, 화개: 1, 양인: -2, 홍염: 1 };
   for (const s of todaySals) {
-    relations.push({ kind: '신살', label: `오늘 ${today.branch} — ${s}`, detail: `오늘의 지지가 명식 기준 ${s} 자리에 듭니다.`, weight: salWeight[s] ?? 0 });
+    relations.push({ kind: '신살', label: `${dayWord} ${today.branch} — ${s}`, detail: `${dayWord}의 지지가 명식 기준 ${s} 자리에 듭니다.`, weight: salWeightMap[s] ?? 0 });
   }
   if (chart.voidBranches.includes(today.branch)) {
-    relations.push({ kind: '신살', label: `오늘 ${today.branch} — 공망`, detail: '오늘의 지지가 내 일주의 공망에 해당합니다. 기대를 비우고 가볍게 움직이는 편이 좋습니다.', weight: -5 });
+    relations.push({ kind: '신살', label: `${dayWord} ${today.branch} — 공망`, detail: `${dayWord}의 지지가 내 일주의 공망에 해당합니다. 기대를 비우고 가볍게 움직이는 편이 좋습니다.`, weight: -5 });
   }
 
   // 점수: 기본 50 + 가중치 합, 0~100으로 제한
@@ -541,13 +680,16 @@ export function computeDailyFortune(chart: ChartResult, date = todayInSeoul()): 
   const luckyElementValue = (Object.keys(ELEMENT_GENERATES_LOCAL) as Element[]).find((e) => ELEMENT_GENERATES_LOCAL[e] === dmElement) as Element;
   const meta = ELEMENT_META[luckyElementValue];
 
-  const advice: string[] = [reading.advice];
-  if (strongest && strongest.weight <= -4) advice.push('중요한 약속은 시간을 여유 있게 잡고, 감정이 올라오면 하루 뒤에 답해도 늦지 않습니다.');
-  if (strongest && strongest.weight >= 6) advice.push('오늘은 미뤄 둔 연락이나 부탁을 꺼내기 좋습니다. 먼저 다가가 보세요.');
-  if (todaySals.includes('역마')) advice.push('가까운 곳이라도 나가 보세요. 움직이는 자리에 기회가 붙습니다.');
-  if (todaySals.includes('도화')) advice.push('사람을 만나는 자리에서 인상이 좋습니다. 표정과 말투를 조금만 신경 써 보세요.');
-  if (todaySals.includes('공망') || chart.voidBranches.includes(today.branch)) advice.push('기대를 크게 걸지 말고, 오늘은 정리와 비우기에 집중해 보세요.');
-  if (advice.length < 2) advice.push('잘 안 풀리는 일은 오후로 미루면 흐름이 바뀌는 날입니다.');
+  const isVoid = todaySals.includes('공망') || chart.voidBranches.includes(today.branch);
+  const adviceItems = buildAdvice({
+    tenGodAdvice: reading.advice,
+    tenGod: todayTenGod,
+    strongest: strongest ? { weight: strongest.weight } : null,
+    sals: todaySals,
+    isVoid,
+    dayWord,
+  });
+  const advice = adviceItems.map((a) => a.text);
 
   const conclusion = strongest
     ? strongest.weight >= 6
@@ -558,8 +700,8 @@ export function computeDailyFortune(chart: ChartResult, date = todayInSeoul()): 
     : `${reading.title} — 무리 없이 흘려보내기 좋은 하루`;
 
   const evidence: string[] = [
-    `오늘 일진: ${date.label} — ${today.korean}(${today.hanja})일`,
-    `내 일간: ${dayMaster}(${dmElement}) · 오늘 천간 ${today.stem}(${tElem}) → ${todayTenGod}`,
+    `${dayWord} 일진: ${date.label} — ${today.korean}(${today.hanja})일`,
+    `내 일간: ${dayMaster}(${dmElement}) · ${dayWord} 천간 ${today.stem}(${tElem}) → ${todayTenGod}`,
     strongest ? `가장 크게 작용한 관계: ${strongest.label}` : '특별히 강하게 작용하는 합·충은 없습니다.',
     `점수 산식: 기본 50 + 관계 가중치 ${total >= 0 ? '+' : ''}${total} → ${score}점 (0~100 범위로 제한)`,
   ];
@@ -585,6 +727,7 @@ export function computeDailyFortune(chart: ChartResult, date = todayInSeoul()): 
       reason: `내 일간 ${dayMaster}(${dmElement})${josa(dmElement, '을/를')} 생하는 ${luckyElementValue} 기운을 보완하는 쪽입니다.`,
     },
     advice,
+    adviceItems,
     evidence,
   };
 }

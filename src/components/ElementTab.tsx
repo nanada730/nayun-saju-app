@@ -209,7 +209,7 @@ export function ElementTab({ chart }: { chart: ChartResult }) {
         {insights.map((i) => {
           const meta = ELEMENT_META[i.element];
           const poetry = ELEMENT_POETRY[i.element];
-          const word = i.status === '과다' ? '많음' : i.status === '부족' ? '적음' : '고름';
+          const word = i.status === '과다' ? '많음' : i.status === '부족' ? '적음' : '균형';
           const balanceLine =
             i.status === '과다'
               ? `보완: ${ELEMENT_BALANCE[i.element].tip}처럼 기운을 고르게 순환시키는 활동이 도움이 됩니다.`

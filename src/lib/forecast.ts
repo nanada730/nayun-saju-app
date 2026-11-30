@@ -65,8 +65,11 @@ export function describeDate(base: { year: number; month: number; day: number })
 export interface HourSlot {
   key: string;
   label: string;
+  /** 이 구간에 들어가는 두 시진 (예: 인·묘) */
+  zhi: string;
+  /** 시진 두 개를 합친 시간 범위 (24시간 표기) */
   range: string;
-  branch: Branch;
+  branches: [Branch, Branch];
   score: number;
   note: string;
   tone: 'up' | 'down' | 'calm';
@@ -79,29 +82,41 @@ export interface HourlyFlow {
   summary: string;
 }
 
-const HOUR_SLOTS: Array<{ key: string; label: string; range: string; branch: Branch; base: number }> = [
-  { key: 'dawn', label: '새벽', range: '00–06', branch: '축', base: -3 },
-  { key: 'morning', label: '아침', range: '06–10', branch: '묘', base: 3 },
-  { key: 'forenoon', label: '오전', range: '10–12', branch: '사', base: 5 },
-  { key: 'afternoon', label: '오후', range: '12–17', branch: '미', base: 2 },
-  { key: 'evening', label: '저녁', range: '17–21', branch: '유', base: 0 },
-  { key: 'night', label: '밤', range: '21–24', branch: '해', base: -4 },
+/** 시진별 시간 범위 — 라벨과 지지가 어긋나지 않도록 이 표만 참조합니다. */
+export const SIJIN_HOURS: Record<Branch, string> = {
+  자: '23–01', 축: '01–03', 인: '03–05', 묘: '05–07', 진: '07–09', 사: '09–11',
+  오: '11–13', 미: '13–15', 신: '15–17', 유: '17–19', 술: '19–21', 해: '21–23',
+};
+
+/** 하루를 시진 두 개씩 묶어 6구간으로 나눕니다 (03시에 시작해 다음 날 03시까지). */
+const HOUR_SLOTS: Array<{ key: string; label: string; branches: [Branch, Branch]; base: number }> = [
+  { key: 'morning', label: '아침', branches: ['인', '묘'], base: 3 },
+  { key: 'forenoon', label: '오전', branches: ['진', '사'], base: 5 },
+  { key: 'afternoon', label: '오후', branches: ['오', '미'], base: 2 },
+  { key: 'evening', label: '저녁', branches: ['신', '유'], base: 0 },
+  { key: 'night', label: '밤', branches: ['술', '해'], base: -4 },
+  { key: 'dawn', label: '새벽', branches: ['자', '축'], base: -3 },
 ];
 
 const HOUR_REL_WEIGHT: Record<string, number> = { 육합: 7, 충: -9, 형: -5, 파: -4, 해: -3 };
+
+/** 두 지지를 묶은 구간 라벨 (03–07) */
+export function slotRange([a, b]: [Branch, Branch]): string {
+  return `${SIJIN_HOURS[a].split('–')[0]}–${SIJIN_HOURS[b].split('–')[1]}`;
+}
 
 /** 오늘 하루를 6구간으로 나눠 각 시간대 점수를 만든다 (일진 지지와의 합·충 + 내 일간과의 생극). */
 export function hourlyFlow(chart: ChartResult, fortune: DailyFortune): HourlyFlow {
   const dmElement = chart.dayMasterElement;
   const dayBranch = chart.pillars.find((p) => p.key === 'day')?.branch ?? chart.pillars[2].branch;
 
-  const slots: HourSlot[] = HOUR_SLOTS.map((slot) => {
-    let adj = slot.base;
-    const relToday = branchRelation(slot.branch, fortune.dayPillar.branch);
-    const relSelf = branchRelation(slot.branch, dayBranch);
+  function adjust(branch: Branch) {
+    let adj = 0;
+    const relToday = branchRelation(branch, fortune.dayPillar.branch);
+    const relSelf = branchRelation(branch, dayBranch);
     if (relToday) adj += HOUR_REL_WEIGHT[relToday.type] ?? 0;
 
-    const el = BRANCH_ELEMENT[slot.branch];
+    const el = BRANCH_ELEMENT[branch];
     if (ELEMENT_GENERATES[el] === dmElement) adj += 3;
     else if (el === dmElement) adj += 2;
     else if (ELEMENT_GENERATES[dmElement] === el) adj -= 1;
@@ -109,20 +124,34 @@ export function hourlyFlow(chart: ChartResult, fortune: DailyFortune): HourlyFlo
 
     if (relSelf?.type === '육합') adj += 2;
     if (relSelf?.type === '충') adj -= 2;
+    return { adj, relToday, el };
+  }
 
-    const tone: HourSlot['tone'] = adj >= 5 ? 'up' : adj <= -5 ? 'down' : 'calm';
+  const slots: HourSlot[] = HOUR_SLOTS.map((slot) => {
+    const parts = slot.branches.map((b) => ({ branch: b, ...adjust(b) }));
+    const adj = Math.round(parts.reduce((sum, p) => sum + p.adj, 0) / parts.length);
+
+    // 구간 안에서 일진과 가장 세게 얽힌 시진의 관계로 한 줄 설명을 만듭니다.
+    const lead = [...parts].sort((a, b) => Math.abs(b.relToday ? HOUR_REL_WEIGHT[b.relToday.type] ?? 0 : 0) - Math.abs(a.relToday ? HOUR_REL_WEIGHT[a.relToday.type] ?? 0 : 0))[0];
+    const rel = lead.relToday;
+    const el = lead.el;
     let note: string;
-    if (relToday?.type === '육합') note = '일진과 합 — 사람과 일이 부드럽게 이어지는 시간';
-    else if (relToday?.type === '충') note = '일진과 충 — 일정 변경과 말다툼을 조심할 시간';
-    else if (relToday?.type === '형') note = '일진과 형 — 예민해지기 쉬우니 서두르지 마세요';
-    else if (relToday?.type === '파' || relToday?.type === '해') note = '일진과 어긋나는 자리 — 약속을 한 번 더 확인하세요';
+    if (rel?.type === '육합') note = '일진과 합 — 사람과 일이 부드럽게 이어지는 시간';
+    else if (rel?.type === '충') note = '일진과 충 — 일정 변경과 말다툼을 조심할 시간';
+    else if (rel?.type === '형') note = '일진과 형 — 예민해지기 쉬우니 서두르지 마세요';
+    else if (rel?.type === '파' || rel?.type === '해') note = '일진과 어긋나는 자리 — 약속을 한 번 더 확인하세요';
     else if (ELEMENT_GENERATES[el] === dmElement) note = `내 ${dmElement} 기운을 채워 주는 시간`;
     else if (ELEMENT_GENERATES[dmElement] === el) note = '에너지가 밖으로 나가는 시간 — 무리하지 마세요';
     else note = '내 페이스로 정리하기 좋은 시간';
 
+    const tone: HourSlot['tone'] = adj >= 5 ? 'up' : adj <= -5 ? 'down' : 'calm';
     return {
-      ...slot,
-      score: clamp(fortune.score + adj),
+      key: slot.key,
+      label: slot.label,
+      zhi: slot.branches.join('·'),
+      range: slotRange(slot.branches),
+      branches: slot.branches,
+      score: clamp(fortune.score + slot.base + adj),
       note,
       tone,
     };
@@ -131,9 +160,11 @@ export function hourlyFlow(chart: ChartResult, fortune: DailyFortune): HourlyFlo
   const sorted = [...slots].sort((a, b) => b.score - a.score);
   const best = sorted[0];
   const worst = sorted[sorted.length - 1];
+  const bestName = `${best.label}(${best.zhi} ${best.range})${josa(best.label, '이/가')}`;
+  const worstName = `${worst.label}(${worst.zhi} ${worst.range})${josa(worst.label, '은/는')}`;
   const summary =
     best.score - worst.score >= 12
-      ? `${best.label}(${best.range}시)이 가장 좋고, ${worst.label}(${worst.range}시)은 힘을 빼는 편이 좋습니다.`
+      ? `${bestName} 가장 좋고, ${worstName} 힘을 빼는 편이 좋습니다.`
       : '시간대에 따른 기복이 크지 않습니다. 하루 리듬을 고르게 가져가세요.';
 
   return { slots, best, worst, summary };
@@ -184,6 +215,28 @@ export function scoreDelta(chart: ChartResult, today = todayInSeoul()): number {
   const y = computeDailyFortune(chart, describeDate(addDays(today, -1)));
   const t = computeDailyFortune(chart, describeDate(today));
   return t.score - y.score;
+}
+
+export interface ForecastMonth {
+  year: number;
+  month: number;
+  /** 이 달의 첫 날이 forecast 배열에서 차지하는 위치 */
+  startIndex: number;
+  days: ForecastDay[];
+}
+
+/** 30일 캘린더를 달 단위로 나눕니다 — 11월에서 12월로 넘어가는 지점을 화면에 표시하기 위해서입니다. */
+export function groupByMonth(days: ForecastDay[]): ForecastMonth[] {
+  const out: ForecastMonth[] = [];
+  days.forEach((d, i) => {
+    const last = out[out.length - 1];
+    if (!last || last.year !== d.year || last.month !== d.month) {
+      out.push({ year: d.year, month: d.month, startIndex: i, days: [d] });
+    } else {
+      last.days.push(d);
+    }
+  });
+  return out;
 }
 
 /* ------------------------------------------------------------------ */
@@ -325,9 +378,9 @@ export function yearFortune(chart: ChartResult, year = todayInSeoul().year): Yea
   if (rel) {
     const w = rel.type === '육합' ? 6 : rel.type === '충' ? -7 : rel.type === '형' ? -4 : -2;
     weight += w;
-    points.push(`세운 지지 ${pillar.branch}${josa(pillar.branch, '은/는')} 내 일지 ${dayBranch}와 ${rel.type}을 이룹니다.`);
+    points.push(`세운 지지 ${pillar.branch}${josa(pillar.branch, '은/는')} 내 일지 ${dayBranch}${josa(dayBranch, '과/와')} ${rel.type}을 이룹니다.`);
   } else {
-    points.push(`세운 지지 ${pillar.branch}${josa(pillar.branch, '은/는')} 내 일지 ${dayBranch}와 두드러진 합·충이 없습니다.`);
+    points.push(`세운 지지 ${pillar.branch}${josa(pillar.branch, '은/는')} 내 일지 ${dayBranch}${josa(dayBranch, '과/와')} 두드러진 합·충이 없습니다.`);
   }
 
   const score = clamp(50 + weight);
@@ -373,6 +426,11 @@ export const COMPAT_TIER_GUIDE: Record<CompatTier, string> = {
   보류: '좋은 점과 부딪히는 점이 함께 있어, 대화로 속도를 맞춰 가는 과정이 필요합니다.',
   비추천: '기운이 부딪히는 자리가 있어, 서로의 속도를 존중하는 시간이 필요합니다. 관계의 시작이나 지속을 단정하지 않습니다.',
 };
+
+/** 점수 → 구간. 화면의 판정 배지와 점수가 언제나 같은 규칙을 쓰도록 한 곳에 둡니다. */
+export function compatTierOf(score: number): CompatTier {
+  return score >= 78 ? '추천' : score >= 58 ? '보류' : '비추천';
+}
 
 /** 두 명식의 궁합 — 오행 보완·천간합·지지 합충·삼합을 점수로 모읍니다. */
 export function compatibility(
@@ -435,8 +493,8 @@ export function compatibility(
   const godAB = getTenGod(a.dayMaster, b.dayMaster);
   const godBA = getTenGod(b.dayMaster, a.dayMaster);
   for (const [god, who] of [
-    [godAB, `${nameB}는 ${nameA}에게`],
-    [godBA, `${nameA}는 ${nameB}에게`],
+    [godAB, `${nameB}${josa(nameB, '은/는')} ${nameA}에게`],
+    [godBA, `${nameA}${josa(nameA, '은/는')} ${nameB}에게`],
   ] as Array<[string, string]>) {
     if (god === '정재' || god === '정관' || god === '정인') {
       total += 3;
@@ -520,7 +578,7 @@ export function compatibility(
     for (const el of filled) {
       total += 4;
       chemistry.push({
-        label: `${fromName}의 빈 ${el}를 ${toName}가 채움`,
+        label: `${fromName}의 빈 ${el}${josa(el, '을/를')} ${toName}${josa(toName, '이/가')} 채움`,
         detail: `${toName}에게 ${el}${josa(el, '이/가')} ${to.elementCounts[el]}개 있어, ${fromName}의 부족한 기운을 채워 줍니다.`,
       });
     }
@@ -538,15 +596,16 @@ export function compatibility(
   }
 
   const score = clamp(55 + total, 5, 99);
-  const tier: CompatTier = score >= 78 ? '추천' : score >= 58 ? '보류' : '비추천';
+  const tier: CompatTier = compatTierOf(score);
 
   const strongest = chemistry[0]?.label ?? null;
+  const pairName = `${nameA}${josa(nameA, '과/와')} ${nameB}${josa(nameB, '은/는')}`;
   const summary =
     tier === '추천'
-      ? `${nameA}와 ${nameB}는 ${score}점 — ${strongest ? `‘${strongest}’이 있어` : ''} 서로의 빈자리를 채워 주는 조합입니다.`
+      ? `${pairName} ${score}점 — ${strongest ? `‘${strongest}’ 같은 좋은 이어짐이 있고,` : ''} 서로의 빈자리를 채워 주는 조합입니다.`
       : tier === '보류'
-        ? `${nameA}와 ${nameB}는 ${score}점 — 좋은 점과 부딪히는 점이 함께 있어, 대화로 속도를 맞춰 가면 좋습니다.`
-        : `${nameA}와 ${nameB}는 ${score}점 — 기운이 부딪히는 자리가 있어, 서로의 속도를 존중하는 시간이 필요합니다.`;
+        ? `${pairName} ${score}점 — 좋은 점과 부딪히는 점이 함께 있어, 대화로 속도를 맞춰 가면 좋습니다.`
+        : `${pairName} ${score}점 — 기운이 부딪히는 자리가 있어, 서로의 속도를 존중하는 시간이 필요합니다.`;
 
   return {
     score,
@@ -557,7 +616,7 @@ export function compatibility(
     evidence: [
       `일간 ${a.dayMaster}(${aEl}) × ${b.dayMaster}(${bEl}) — ${combine ? `천간합 → ${combine.to}` : '합 없음'}`,
       `일지 ${aDay.branch} × ${bDay.branch} — ${branchRel ? branchRel.label : '합·충 없음'}`,
-      `십성: ${nameB}는 ${nameA}에게 ${godAB}, ${nameA}는 ${nameB}에게 ${godBA}`,
+      `십성: ${nameB}${josa(nameB, '은/는')} ${nameA}에게 ${godAB}, ${nameA}${josa(nameA, '은/는')} ${nameB}에게 ${godBA}`,
       `점수 산식: 기본 55 + 가중치 합 ${total >= 0 ? '+' : ''}${total} → ${score}점 (5~99)`,
     ],
   };

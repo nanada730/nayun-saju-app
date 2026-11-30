@@ -90,8 +90,6 @@ export function CompatibilityTab({ profiles, activeId, onAdd }: Props) {
     setTierFocus(null);
   }, [result?.score, result?.tier]);
 
-  const shownTier = tierFocus ?? result?.tier ?? '보류';
-
   function slotSelect(
     slot: Slot,
     setSlot: (s: Slot) => void,
@@ -177,7 +175,7 @@ export function CompatibilityTab({ profiles, activeId, onAdd }: Props) {
             {slotSelect(slotA, setSlotA, '궁합 첫 번째 사람')}
             {slotA.kind === 'direct' && directForm(directA, setDirectA, 'ca')}
           </div>
-          <div className="compat-heart" aria-hidden="true">✕</div>
+          <div className="compat-divider" aria-hidden="true"><span /></div>
           <div className="person-slot">
             <span className="field-label">두 번째 사람</span>
             {slotSelect(slotB, setSlotB, '궁합 두 번째 사람')}
@@ -218,26 +216,38 @@ export function CompatibilityTab({ profiles, activeId, onAdd }: Props) {
               </div>
             </div>
 
-            <div className="tier-buttons" role="group" aria-label="궁합 판정">
-              {TIERS.map((tier) => (
-                <button
-                  key={tier}
-                  className={`tier-btn${shownTier === tier ? ' active' : ''}${result.tier === tier ? ' computed' : ''}`}
-                  aria-pressed={shownTier === tier}
-                  onClick={() => setTierFocus(tier)}
-                >
-                  {tier}
-                  {result.tier === tier && <span className="tier-mark">이번 궁합</span>}
-                </button>
-              ))}
+            {/* 판정은 읽기 전용 배지 하나로만 보여 줍니다. 점수·구간·요약이 서로 다른 말을 하던 문제를 없앴습니다. */}
+            <div className={`compat-verdict-badge ${result.tier === '추천' ? 'tier-good' : result.tier === '비추천' ? 'tier-care' : 'tier-calm'}`}>
+              <span className="label">이 궁합의 참고 지수</span>
+              <b>{result.tier}</b>
+              <span className="tiny">{result.score}점 · 0~100 참고 지수</span>
             </div>
-            <p className="tier-guide">{COMPAT_TIER_GUIDE[shownTier]}</p>
-            {shownTier !== result.tier && (
-              <p className="tiny" style={{ marginTop: 4 }}>
-                이번 궁합은 {result.score}점 · ‘{result.tier}’ 구간입니다.
-              </p>
+            <p className="tier-guide">{COMPAT_TIER_GUIDE[result.tier]}</p>
+
+            <div className="tier-switch">
+              <span className="tier-switch-label">다른 구간 설명 보기</span>
+              <div className="tier-buttons" role="group" aria-label="다른 구간 설명 보기">
+                {TIERS.map((tier) => (
+                  <button
+                    key={tier}
+                    className={`tier-btn${tierFocus === tier ? ' active' : ''}${result.tier === tier ? ' computed' : ''}`}
+                    aria-pressed={tierFocus === tier}
+                    onClick={() => setTierFocus(tierFocus === tier ? null : tier)}
+                  >
+                    {tier}
+                    {result.tier === tier && <span className="tier-mark">이번 궁합</span>}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {tierFocus && tierFocus !== result.tier && (
+              <div className="tier-alt">
+                <p className="tier-alt-head">
+                  ‘{tierFocus}’ 구간은 이렇게 읽습니다 — 이 궁합의 참고 지수는 {result.tier} {result.score}점입니다.
+                </p>
+                <p className="tier-guide" style={{ marginTop: 4 }}>{COMPAT_TIER_GUIDE[tierFocus]}</p>
+              </div>
             )}
-            <p className="compat-summary">{result.summary}</p>
           </div>
 
           <div className="section-title">

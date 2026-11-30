@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { isValidSolarDate, lunarToSolar, solarToLunar } from 'manseryeok';
 import {
   DAY_BOUNDARY_LABEL,
@@ -41,6 +41,12 @@ export function ProfileForm({ initial, onSave, onCancel, allowCancel = true }: P
   const [dayBoundary, setDayBoundary] = useState<BirthInput['dayBoundary']>(base?.dayBoundary ?? 'midnight');
   const [error, setError] = useState<string | null>(null);
 
+  // 날짜·달력·시각을 고치면 이전 오류 문구는 바로 지웁니다.
+  // (음력 오류를 고친 뒤에도 "변환할 수 없는 날짜"가 남아 있던 문제)
+  useEffect(() => {
+    setError(null);
+  }, [name, gender, calendar, leap, year, month, day, unknownTime, hour, minute, placeId, trueSolarTime, dayBoundary]);
+
   const preview = useMemo(() => {
     const y = Number(year);
     const m = Number(month);
@@ -49,7 +55,7 @@ export function ProfileForm({ initial, onSave, onCancel, allowCancel = true }: P
     try {
       if (calendar === 'lunar') {
         const s = lunarToSolar(y, m, d, leap);
-        return `양력 ${s.year}.${pad(s.month)}.${pad(s.day)}로 바뀌어 계산됩니다`;
+        return `양력 ${s.year}.${pad(s.month)}.${pad(s.day)} 기준으로 계산됩니다`;
       }
       if (!isValidSolarDate(y, m, d)) return '없는 날짜입니다';
       const l = solarToLunar(y, m, d);

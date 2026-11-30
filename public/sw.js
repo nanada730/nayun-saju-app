@@ -1,6 +1,10 @@
 /* 달빛사주 — 오프라인에서도 열리도록 정적 자산을 캐시합니다. */
-const CACHE = 'dalbit-saju-v2';
-const CORE = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg', '/privacy.html', '/terms.html'];
+const CACHE = 'dalbit-saju-v3';
+const CORE = [
+  '/', '/index.html', '/manifest.webmanifest', '/icon.svg', '/privacy.html', '/terms.html',
+  '/fonts/PretendardVariable.woff2', '/fonts/NanumMyeongjo-Regular.woff2',
+  '/fonts/NanumMyeongjo-Bold.woff2', '/fonts/DalbitHanja-Serif.woff2',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

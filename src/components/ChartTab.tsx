@@ -160,7 +160,7 @@ export function ChartTab({ chart, profiles, activeId, onSwitch, onAdd, onEdit }:
           <div className="dm-body">
             <h3 className="dm-title">
               {chart.dayMaster}{chart.dayMasterElement} · {dm.title}
-              <small>{dm.symbol.split(' · ')[1]}</small>
+              <small>· {dm.symbol.split(' · ')[1]}</small>
             </h3>
             <div className="dm-keywords">
               {dm.keywords.map((k) => (
@@ -229,7 +229,7 @@ export function ChartTab({ chart, profiles, activeId, onSwitch, onAdd, onEdit }:
           <div className="card">
             <div className="today-block" style={{ paddingTop: 0 }}>
               <p className="tiny" style={{ margin: 0 }}>
-                출생 후 {chart.luck.forward ? '다음' : '이전'} 절까지 {chart.luck.startYears}년 {chart.luck.startMonths}개월 {chart.luck.startDays}일 →
+                {chart.luck.forward ? '출생 후 다음' : '출생 전 이전'} 절까지 {chart.luck.startYears}년 {chart.luck.startMonths}개월 {chart.luck.startDays}일 →
                 대운수 <b style={{ color: 'var(--ink-soft)' }}>{chart.luck.startAge}</b>. 지금 만 {age}세 기준 현재 대운을 금색으로 표시했습니다.
               </p>
             </div>

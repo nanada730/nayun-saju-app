@@ -48,7 +48,7 @@ export function ReadingTab({ chart }: { chart: ChartResult }) {
               {work.evidence.map((e) => <li key={e}>{e}</li>)}
             </ul>
             <p className="tiny">
-              일간의 결(DAY_MASTER)과 십성 분포(GROUP_READING)를 규칙표로 대조해 한 문장으로 묶었습니다.
+              일간의 성향과 십성 분포를 규칙표로 대조해 한 문장으로 묶었습니다.
               같은 명식이면 언제나 같은 문장이 나옵니다.
             </p>
           </div>
@@ -78,7 +78,7 @@ export function ReadingTab({ chart }: { chart: ChartResult }) {
           </div>
           <p className="tiny" style={{ marginTop: 8 }}>
             {dday.current
-              ? `현재 ${dday.current.age}–${dday.current.age + 10}세 ${dday.current.korean} 대운 · ${Math.round(dday.progress * 100)}% 지남`
+              ? `현재 ${dday.current.age}–${dday.current.age + 10}세 ${dday.current.korean} 대운 · ${Math.round(dday.progress * 100)}% 지났습니다.`
               : '첫 대운이 시작되기 전입니다.'}
             {' '}대운은 만 나이 기준 10년 단위이며, 시작일은 생일을 기준으로 어림한 날짜입니다.
           </p>

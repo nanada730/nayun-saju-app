@@ -43,10 +43,10 @@ const chart2 = computeChart(other);
 const today = { year: 2026, month: 11, day: 30, label: '2026년 11월 30일 월요일' };
 
 describe('v2.0 — 시간대 흐름', () => {
-  it('6구간(새벽·아침·오전·오후·저녁·밤)을 0~100점으로 돌려준다', () => {
+  it('6구간(아침·오전·오후·저녁·밤·새벽)을 0~100점으로 돌려준다', () => {
     const f = computeDailyFortune(chart, today);
     const flow = hourlyFlow(chart, f);
-    expect(flow.slots.map((s) => s.label)).toEqual(['새벽', '아침', '오전', '오후', '저녁', '밤']);
+    expect(flow.slots.map((s) => s.label)).toEqual(['아침', '오전', '오후', '저녁', '밤', '새벽']);
     for (const s of flow.slots) {
       expect(s.score).toBeGreaterThanOrEqual(0);
       expect(s.score).toBeLessThanOrEqual(100);

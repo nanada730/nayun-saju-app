@@ -9,6 +9,7 @@ import {
   saveProfiles,
   type Profile,
 } from './lib/profiles';
+import { APP_VERSION, RULESET_VERSION } from './lib/version';
 import { ChartTab } from './components/ChartTab';
 import { ElementTab } from './components/ElementTab';
 import { TodayTab } from './components/TodayTab';
@@ -16,9 +17,29 @@ import { ProfileTab } from './components/ProfileTab';
 import { ReadingTab } from './components/ReadingTab';
 import { CompatibilityTab } from './components/CompatibilityTab';
 import { ProfileForm } from './components/ProfileForm';
+import { LegalSheet, type LegalKind } from './components/LegalSheet';
 import { MoonMark, IconChart, IconBook, IconElement, IconToday, IconProfile, IconHeart } from './components/Icons';
 
 type Tab = 'chart' | 'reading' | 'element' | 'today' | 'compat' | 'profile';
+
+/**
+ * 이 창의 프로필과 localStorage에 있는 프로필을 합칩니다.
+ * 탭(문서)을 두 개 열어 두어도 한쪽 저장이 다른 쪽 프로필을 지우지 않도록,
+ * 같은 id는 더 최근 updatedAt을 남기고 모르는 id는 그대로 살립니다.
+ */
+function mergeProfiles(current: Profile[]): Profile[] {
+  const stored = loadProfiles();
+  const out = stored.slice();
+  for (const p of current) {
+    const i = out.findIndex((x) => x.id === p.id);
+    if (i >= 0) {
+      if ((p.updatedAt ?? 0) >= (out[i].updatedAt ?? 0)) out[i] = p;
+    } else {
+      out.push(p);
+    }
+  }
+  return out;
+}
 
 const TABS: Array<{ key: Tab; label: string; icon: typeof IconChart }> = [
   { key: 'chart', label: '명식', icon: IconChart },
@@ -39,12 +60,30 @@ export default function App() {
   });
   const [tab, setTab] = useState<Tab>('chart');
   const [editing, setEditing] = useState<{ open: boolean; profile: Profile | null }>({ open: false, profile: null });
+  const [legal, setLegal] = useState<LegalKind | null>(null);
 
   const active = profiles.find((p) => p.id === activeId) ?? profiles[0] ?? null;
 
   useEffect(() => {
     if (active && active.id !== activeId) setActiveId(active.id);
   }, [active, activeId]);
+
+  // 같은 앱을 다른 탭·창에서 열어 저장해도 이 창이 바로 따라갑니다.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== null && e.key !== 'nayun-saju.profiles.v1' && e.key !== 'nayun-saju.active.v1') return;
+      const list = loadProfiles();
+      setProfiles(list);
+      const stored = loadActiveId();
+      setActiveId((cur) => {
+        if (stored && list.some((p) => p.id === stored)) return stored;
+        if (cur && list.some((p) => p.id === cur)) return cur;
+        return list[0]?.id ?? null;
+      });
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
 
   const chart = useMemo(() => {
     if (!active) return null;
@@ -62,8 +101,9 @@ export default function App() {
 
   function handleSave(input: BirthInput, existingId: string | null) {
     const now = Date.now();
+    const base = mergeProfiles(profiles);
     if (existingId) {
-      const next = profiles.map((p) =>
+      const next = base.map((p) =>
         p.id === existingId ? { ...p, name: input.name, input, updatedAt: now } : p,
       );
       persist(next);
@@ -71,7 +111,7 @@ export default function App() {
       saveActiveId(existingId);
     } else {
       const profile: Profile = { id: newId(), name: input.name, input, createdAt: now, updatedAt: now };
-      persist([...profiles, profile]);
+      persist([...base, profile]);
       setActiveId(profile.id);
       saveActiveId(profile.id);
     }
@@ -86,7 +126,7 @@ export default function App() {
   }
 
   function handleDelete(id: string) {
-    const next = profiles.filter((p) => p.id !== id);
+    const next = mergeProfiles(profiles).filter((p) => p.id !== id);
     persist(next);
     if (activeId === id) {
       const fallback = next[0]?.id ?? null;
@@ -217,18 +257,19 @@ export default function App() {
                   onEdit={(p) => setEditing({ open: true, profile: p })}
                   onDelete={handleDelete}
                   onClearAll={handleClearAll}
+                  onOpenLegal={setLegal}
                 />
               )}
 
               <footer className="disclaimer">
                 <b>전통 명리학 기반 자기성찰·참고용 서비스</b>이며 의료·재무 등 중요 결정을 단정하지 않습니다.
                 <div className="source-note">
-                  계산 manseryeok 2.0.0 · 절입표 한국천문연구원 기준 · 달빛 한지 톤 · v2.0
+                  계산 manseryeok 2.0.0 · 절입표 한국천문연구원 기준 · 달빛 한지 톤 · v{APP_VERSION}
                 </div>
                 <nav className="legal-links" aria-label="약관 및 정책">
-                  <a href="privacy.html">개인정보처리방침</a>
+                  <button type="button" className="link-btn" onClick={() => setLegal('privacy')}>개인정보처리방침</button>
                   <span aria-hidden="true">·</span>
-                  <a href="terms.html">이용약관</a>
+                  <button type="button" className="link-btn" onClick={() => setLegal('terms')}>이용약관</button>
                 </nav>
               </footer>
             </>
@@ -238,8 +279,10 @@ export default function App() {
         <div className="trust-bar" aria-label="앱 안심 정보">
           <span className="trust-chip">✓ 광고 없음</span>
           <span className="trust-chip">✓ 시각 몰라도 OK</span>
-          <span className="trust-chip">✓ 계산 기준 v2.2</span>
+          <span className="trust-chip">✓ 계산 기준 v{RULESET_VERSION}</span>
         </div>
+
+        {legal && <LegalSheet kind={legal} onClose={() => setLegal(null)} />}
 
         {!hideNav && (
           <nav className="bottom-nav" aria-label="주요 화면">

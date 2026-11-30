@@ -1,3 +1,40 @@
+/* ---------- 앱에 함께 넣은 글꼴 (public/fonts, SIL OFL) ----------
+   기기에 나눔명조·Pretendard가 없어도 같은 모양으로 보이게 합니다.
+   font-display: swap 이라 글꼴이 늦게 와도 글자는 먼저 보입니다. */
+@font-face {
+  font-family: "Pretendard Variable";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: local("Pretendard Variable"), url("/fonts/PretendardVariable.woff2") format("woff2-variations");
+}
+
+@font-face {
+  font-family: "Nanum Myeongjo";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local("NanumMyeongjo"), local("Nanum Myeongjo"), url("/fonts/NanumMyeongjo-Regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Nanum Myeongjo";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local("NanumMyeongjo Bold"), local("NanumMyeongjoBold"), url("/fonts/NanumMyeongjo-Bold.woff2") format("woff2");
+}
+
+/* 한자 전용 보조 글꼴 — 앱에 쓰인 65자만 담아 22KB입니다. */
+@font-face {
+  font-family: "Dalbit Hanja Serif";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/DalbitHanja-Serif.woff2") format("woff2");
+  unicode-range: U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF;
+}
+
 :root {
   --hanji: #fbf8f1;
   --hanji-deep: #f3ede0;
@@ -9,8 +46,8 @@
   --gold-light: #c9a24d;
   --gold-wash: rgba(184, 134, 11, 0.09);
   --card: #fffdf8;
-  --serif: "Nanum Myeongjo", "Noto Serif KR", "AppleMyungjo", "Apple SD Gothic Neo", serif;
-  --sans: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, -apple-system, sans-serif;
+  --serif: "Nanum Myeongjo", "Dalbit Hanja Serif", "Noto Serif KR", "AppleMyungjo", "Batang", "NanumMyeongjo", serif;
+  --sans: "Pretendard Variable", "Pretendard", "Dalbit Hanja Serif", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, -apple-system, sans-serif;
   --radius: 18px;
   color-scheme: light;
 }
@@ -553,6 +590,7 @@ input:focus, select:focus {
 /* ---------- 오늘 ---------- */
 .today-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .today-date { font-size: 12px; color: var(--ink-soft); }
+.today-weekday { font-size: 11px; color: var(--ink-faint); margin-top: 1px; letter-spacing: 0.02em; }
 .today-iljin { font-family: var(--serif); font-size: 20px; letter-spacing: 0.08em; }
 
 .score-wrap { display: flex; align-items: center; gap: 18px; }
@@ -676,6 +714,38 @@ details.evidence li { font-size: 10.5px; line-height: 1.6; color: var(--ink-fain
 .legal-links { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; font-size: 10.5px; color: rgba(140, 133, 123, 0.9); }
 .legal-links a { color: var(--ink-soft); text-decoration: underline; text-underline-offset: 2px; }
 .legal-links a:active { color: var(--gold); }
+.legal-links .link-btn { font-size: 10.5px; color: var(--ink-soft); text-decoration: underline; text-underline-offset: 2px; }
+
+/* 글자만 있는 버튼 (약관 링크·돌아가기) */
+.link-btn {
+  appearance: none; border: 0; background: none; padding: 0;
+  font-family: inherit; font-size: 11px; color: var(--gold);
+  text-decoration: underline; text-underline-offset: 2px; cursor: pointer; white-space: nowrap;
+}
+.link-btn:active { color: var(--ink); }
+
+/* 방침·약관 모달 — 네이티브 WebView에서 앱 화면이 약관으로 바뀌지 않게 합니다. */
+.legal-overlay {
+  position: fixed; inset: 0; z-index: 60;
+  background: rgba(24, 21, 18, 0.42);
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px; padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+}
+.legal-sheet {
+  width: min(720px, 100%); height: min(86vh, 900px);
+  background: var(--card); border-radius: 16px; overflow: hidden;
+  display: flex; flex-direction: column;
+  box-shadow: 0 24px 60px -24px rgba(31, 28, 24, 0.55);
+}
+.legal-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 12px 14px; border-bottom: 1px solid var(--hanji-line); flex: none;
+}
+.legal-head h2 { font-family: var(--serif); font-size: 15px; margin: 0; }
+.legal-actions { display: flex; align-items: center; gap: 10px; }
+.legal-actions a { font-size: 11px; color: var(--ink-soft); text-decoration: underline; text-underline-offset: 2px; }
+.legal-actions .btn { padding: 6px 12px; font-size: 11.5px; }
+.legal-frame { flex: 1; width: 100%; border: 0; background: #fff; }
 
 
 .empty-state { text-align: center; padding: 40px 10px; }
@@ -795,6 +865,17 @@ details.evidence li { font-size: 10.5px; line-height: 1.6; color: var(--ink-fain
 .flow-summary { margin: 8px 0 0; font-size: 12px; line-height: 1.7; color: var(--ink-soft); }
 
 /* ---------- 30일 캘린더 ---------- */
+.cal-month + .cal-month { margin-top: 14px; padding-top: 12px; border-top: 1px dashed rgba(31, 28, 24, 0.12); }
+.cal-month-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.cal-month-head b { font-family: var(--serif); font-size: 12.5px; color: var(--ink); letter-spacing: 0.02em; }
+.cal-month-head::after { content: ""; flex: 1; height: 1px; background: rgba(31, 28, 24, 0.08); }
+.selection-note {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-top: 12px; padding: 9px 11px; border-radius: 11px;
+  background: var(--gold-wash); font-size: 11px; color: var(--ink-soft); line-height: 1.5;
+}
+.selection-note b { color: var(--ink); }
+
 .cal-weekhead { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 5px; }
 .cal-weekhead span { text-align: center; font-size: 9.5px; color: var(--ink-faint); }
 .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
@@ -914,7 +995,11 @@ details.evidence li { font-size: 10.5px; line-height: 1.6; color: var(--ink-fain
 .compat-pickers { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: start; }
 .person-slot { display: grid; gap: 6px; min-width: 0; }
 .person-slot select { font-size: 12.5px; padding: 9px 28px 9px 10px; }
-.compat-heart { align-self: center; padding-top: 18px; font-size: 11px; color: var(--gold); }
+.compat-divider { align-self: stretch; display: flex; align-items: center; justify-content: center; padding-top: 18px; }
+.compat-divider span {
+  display: block; width: 1px; height: 26px;
+  background: linear-gradient(to bottom, transparent, rgba(184, 134, 11, 0.55), transparent);
+}
 .direct-form { display: grid; gap: 6px; }
 .direct-form input { font-size: 12.5px; padding: 8px 10px; }
 .direct-date { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 4px; }
@@ -929,7 +1014,21 @@ details.evidence li { font-size: 10.5px; line-height: 1.6; color: var(--ink-fain
 .compat-score b { font-family: var(--serif); font-size: 44px; line-height: 1; font-weight: 600; }
 .compat-score span { font-size: 11px; color: var(--ink-faint); }
 
-.tier-buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 14px; }
+.compat-verdict-badge {
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px;
+  margin-top: 14px; padding: 10px 12px;
+  border: 1px solid rgba(184, 134, 11, 0.28); border-radius: 12px;
+  background: var(--gold-wash);
+}
+.compat-verdict-badge .label { font-size: 10.5px; color: var(--ink-faint); letter-spacing: 0.02em; }
+.compat-verdict-badge b { font-family: var(--serif); font-size: 17px; color: var(--ink); }
+.compat-verdict-badge.tier-good b { color: #2c4b33; }
+.compat-verdict-badge.tier-care b { color: #7e2f28; }
+.compat-verdict-badge .tiny { color: var(--ink-soft); }
+
+.tier-switch { margin-top: 14px; }
+.tier-switch-label { display: block; font-size: 10.5px; color: var(--ink-faint); margin-bottom: 6px; }
+.tier-buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .tier-btn {
   appearance: none;
   position: relative;
@@ -947,6 +1046,9 @@ details.evidence li { font-size: 10.5px; line-height: 1.6; color: var(--ink-fain
 .tier-btn.computed.active { background: var(--gold-wash); }
 .tier-mark { display: block; font-size: 8px; font-weight: 500; color: var(--gold); margin-top: 2px; letter-spacing: 0.04em; }
 .tier-guide { margin: 9px 0 0; font-size: 11.5px; line-height: 1.65; color: var(--ink-soft); }
+.tier-alt { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #fffefb; border: 1px dashed rgba(31, 28, 24, 0.16); }
+.tier-alt-head { margin: 0; font-size: 11px; line-height: 1.65; color: var(--ink-soft); }
+.compat-pair span { color: var(--ink-faint); }
 .compat-summary { margin: 10px 0 0; font-size: 13px; line-height: 1.75; color: var(--ink); }
 
 .compat-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 11px; }
@@ -959,7 +1061,8 @@ details.evidence li { font-size: 10.5px; line-height: 1.6; color: var(--ink-fain
 
 @media (max-width: 360px) {
   .compat-pickers { grid-template-columns: 1fr; }
-  .compat-heart { padding: 0; text-align: center; }
+  .compat-divider { padding: 0; }
+  .compat-divider span { width: 56px; height: 1px; background: linear-gradient(to right, transparent, rgba(184, 134, 11, 0.5), transparent); }
   .big-score b { font-size: 40px; }
   .tl-item { width: 100px; }
 }

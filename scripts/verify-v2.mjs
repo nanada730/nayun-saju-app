@@ -150,7 +150,7 @@ check('2) 오각 레이더 차트', (await page.locator('.radar polygon').count(
 check('2) 레이더 5축 라벨', (await page.locator('.radar-label').count()) === 5);
 check('2) 오행별 많음/적음 + 비유', (await page.locator('.el-poem').count()) === 5 && (await page.locator('.el-poem .metaphor').count()) === 5);
 const poemText = await page.locator('.el-poem').first().innerText();
-check('2) 오행 한 마디·보완 문장', /많음|적음|고름/.test(poemText) && poemText.includes('보완:'), poemText.replace(/\n/g, ' | ').slice(0, 120));
+check('2) 오행 한 마디·보완 문장', /많음|적음|균형/.test(poemText) && poemText.includes('보완:'), poemText.replace(/\n/g, ' | ').slice(0, 120));
 await shot('nayun-saju-v2-elements.png');
 
 // ---------- 3. 대운 D-day + 타임라인 + 올해 세운 ----------
