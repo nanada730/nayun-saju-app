@@ -237,11 +237,15 @@ export function compatHints(a: ChartResult, b: ChartResult, tension: CompatPoint
     tempo = '서로 다른 결이라 대화의 온도를 맞추는 데 조금 시간이 걸려요.';
   }
 
+  // `서운해지는 포인트`는 같은 화면의 `부딪히는 지점` 목록(tension → care)과 어긋나지 않아야 합니다.
+  // 일지 관계가 없어도 천간 상극·오행 과다로 목록이 채워질 수 있으므로, 목록이 있을 때는 범위를 밝혀 씁니다. (v4.0)
+  const hasCare = tension.length > 0;
   let hurt: string;
   if (rel?.type === '충') hurt = '약속 시간이나 계획이 갑자기 바뀔 때 서운해져요. "왜 말 안 했어"가 제일 자주 나오는 말이에요.';
   else if (rel?.type === '형') hurt = '한쪽이 농담으로 던진 말을 다른 쪽이 오래 기억해요. 말투가 서운함의 씨앗이 돼요.';
   else if (rel?.type === '파') hurt = '작은 약속이 자꾸 어긋나면 "나는 우선순위가 아닌가" 하는 마음이 생겨요.';
   else if (rel?.type === '해') hurt = '연락이 뜸해질 때 오해가 쌓여요. 확인하지 않고 혼자 결론을 내리기 쉬워요.';
+  else if (hasCare) hurt = '생활 자리(일지)에서는 크게 부딪히는 자리가 적어요. 대신 아래 목록에 적은 자리만 조심하면 편한 사이예요.';
   else if (rel?.type === '육합' || aDay === bDay) hurt = '크게 부딪히는 자리는 적어요. 대신 너무 편해서 서로의 필요를 말하지 않고 넘어가요.';
   else hurt = '특별히 부딪히는 자리는 없어요. 그래도 서로의 속도는 한 번씩 확인해 주세요.';
 

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { WaitlistSheet } from './WaitlistSheet';
 import {
   PREMIUM_NOTICE,
   PREMIUM_PRODUCTS,
@@ -70,6 +71,7 @@ export function PremiumReportView({ report }: { report: PremiumReport }) {
  */
 export function PremiumSheet({ input, initialId = null, preview, onPreviewChange, onClose }: Props) {
   const [id, setId] = useState<PremiumId | null>(initialId);
+  const [waitlistOpen, setWaitlistOpen] = useState(false);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -189,7 +191,8 @@ export function PremiumSheet({ input, initialId = null, preview, onPreviewChange
 
               <div className="ps-cta-area">
                 <p className="tiny" style={{ marginTop: 8 }}>
-                  지금은 스토어 출시 전이라 결제가 이뤄지지 않아요. 아래 버튼을 눌러도 청구되지 않아요.
+                  지금은 스토어 출시 전이라 결제가 열리지 않아요. 출시 알림을 신청해 두시면 오픈 특가를 가장 먼저
+                  알려 드려요.
                 </p>
                 <button
                   type="button"
@@ -214,13 +217,16 @@ export function PremiumSheet({ input, initialId = null, preview, onPreviewChange
 
         {product && (
           <div className="sheet-foot sheet-foot-cta">
-            <button className="btn btn-primary btn-block" disabled aria-disabled="true">
-              정식 출시 시 인앱결제로 열려요 · {product.priceLabel}
+            <button className="btn btn-primary btn-block" onClick={() => setWaitlistOpen(true)}>
+              출시 알림 받기 (오픈 특가) · {product.priceLabel}
             </button>
-            <p className="tiny">지금은 출시 전이라 결제가 이뤄지지 않아요. 눌러도 청구되지 않아요.</p>
+            <p className="tiny">지금은 출시 전이라 결제가 이뤄지지 않아요. 신청은 이 기기에만 저장돼요.</p>
           </div>
         )}
       </div>
+      {waitlistOpen && product && (
+        <WaitlistSheet product={product.id} onClose={() => setWaitlistOpen(false)} />
+      )}
     </div>,
     document.body,
   );

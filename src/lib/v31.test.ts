@@ -465,7 +465,7 @@ describe('v3.1 — 공유 카드 3종', () => {
       compatCardModel({ name: '테스트', chart: ME }, { name: '지인', chart: YOU }, result, compatHints(ME, YOU)),
     ];
     for (const m of models) {
-      expect(m.footer).toBe('달빛사주 · 같은 사주엔 같은 답 · 광고 없음');
+      expect(m.footer).toBe('해무리 · @haemuri.saju · 같은 사주엔 같은 답');
       expect(m.handle).toBe(SHARE_HANDLE);
     }
     expect(SHARE_HANDLE.startsWith('@')).toBe(true);
@@ -479,8 +479,8 @@ describe('v3.1 — 공유 카드 3종', () => {
   });
 
   it('파일 이름은 카드 종류와 날짜로 만든다', () => {
-    expect(shareFileName('today', new Date('2026-11-30T01:00:00Z'))).toBe('dalbit-today-20261130.png');
-    expect(shareFileName('compat', new Date('2026-11-30T01:00:00Z'))).toBe('dalbit-compat-20261130.png');
+    expect(shareFileName('today', new Date('2026-11-30T01:00:00Z'))).toBe('haemuri-today-20261130.png');
+    expect(shareFileName('compat', new Date('2026-11-30T01:00:00Z'))).toBe('haemuri-compat-20261130.png');
   });
 
   it('같은 입력이면 같은 카드가 나온다', () => {

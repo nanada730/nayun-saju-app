@@ -1,5 +1,5 @@
-/* 달빛사주 — 오프라인에서도 열리도록 정적 자산을 캐시합니다. */
-const CACHE = 'dalbit-saju-v3.1.2';
+/* 해무리 — 오프라인에서도 열리도록 정적 자산을 캐시합니다. */
+const CACHE = 'haemuri-v4.0.0';
 const CORE = [
   '/', '/index.html', '/manifest.webmanifest', '/icon.svg', '/privacy.html', '/terms.html',
   '/fonts/PretendardVariable.woff2', '/fonts/NanumMyeongjo-Regular.woff2',

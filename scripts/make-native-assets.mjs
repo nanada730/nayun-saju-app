@@ -19,7 +19,7 @@ const ANDROID = `${ROOT}android/app/src/main/res`;
 const PAPER = '#FBF8F1';
 const GOLD = '#B8860B';
 
-/** 달빛 한지 톤 아이콘 그림(512 기준 좌표). */
+/** 해무리 한지 톤 아이콘 그림(512 기준 좌표). */
 function art({ markScale = 1.24, frame = false, sparkle = true } = {}) {
   return `
   <g transform="translate(256 256) scale(${markScale}) translate(-256 -256)">

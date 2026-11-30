@@ -757,7 +757,18 @@ function loveReport({ chart, partner }: PremiumInput): PremiumReport {
             const bEl = partner.chart.dayMasterElement;
             const aSpeed = RECOVER_SPEED[aEl];
             const bSpeed = RECOVER_SPEED[bEl];
-            const aRel = aEl === bEl ? '같은 결' : ELEMENT_GENERATES[aEl] === bEl ? `${aEl}이 ${bEl}을 채우는 결` : ELEMENT_GENERATES[bEl] === aEl ? `${bEl}이 ${aEl}을 채우는 결` : ELEMENT_CONTROLS[aEl] === bEl ? `${aEl}이 ${bEl}을 누르는 결` : `${bEl}이 ${aEl}을 누르는 결`;
+            const link = (from: string, to: string, verb: string) =>
+              `${from}${josa(from, '이/가')} ${to}${josa(to, '을/를')} ${verb} 결`;
+            const aRel =
+              aEl === bEl
+                ? '같은 결'
+                : ELEMENT_GENERATES[aEl] === bEl
+                  ? link(aEl, bEl, '채우는')
+                  : ELEMENT_GENERATES[bEl] === aEl
+                    ? link(bEl, aEl, '채우는')
+                    : ELEMENT_CONTROLS[aEl] === bEl
+                      ? link(aEl, bEl, '누르는')
+                      : link(bEl, aEl, '누르는');
             return [
               `${chart.input.name}님은 ${chart.dayMaster}(${aEl}), ${partner.name}님은 ${partner.chart.dayMaster}(${bEl}) — 오행으로 보면 ${aRel}이에요. 이 결이 대화의 속도와 결정 방식에 먼저 나타나요.`,
               `돈과 시간을 쓰는 감각부터 봐요. ${chart.input.name}님은 ${MONEY_SENSE[dominantOf(chart)] ?? MONEY_SENSE['비겁']} ${partner.name}님은 ${MONEY_SENSE[dominantOf(partner.chart)] ?? MONEY_SENSE['비겁']}`,

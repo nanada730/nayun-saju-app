@@ -110,12 +110,12 @@ await page.waitForTimeout(700);
 const fontsOk = await page.evaluate(async () => {
   await document.fonts.ready;
   // 번들 글꼴은 쓰는 글자가 화면에 나오기 전까지 'unloaded'라, 직접 불러온 뒤 확인합니다.
-  await document.fonts.load('700 16px "Nanum Myeongjo"', '달빛사주');
+  await document.fonts.load('700 16px "Nanum Myeongjo"', '해무리');
   await document.fonts.load('16px "Dalbit Hanja Serif"', '庚');
   await document.fonts.ready;
   return {
-    serif: document.fonts.check('700 16px "Nanum Myeongjo"', '달빛사주'),
-    sans: document.fonts.check('16px "Pretendard Variable"', '달빛사주'),
+    serif: document.fonts.check('700 16px "Nanum Myeongjo"', '해무리'),
+    sans: document.fonts.check('16px "Pretendard Variable"', '해무리'),
     hanja: document.fonts.check('16px "Dalbit Hanja Serif"', '庚'),
     files: [...document.fonts].map((f) => `${f.family}/${f.status}`),
   };

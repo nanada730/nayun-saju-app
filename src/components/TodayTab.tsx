@@ -85,7 +85,7 @@ export function TodayTab({ chart }: { chart: ChartResult }) {
     <div className="fade-in">
       <Hero
         image="/illustrations/today.webp"
-        alt="달을 든 달빛 토끼 도사"
+        alt="달을 든 해무리 도사"
         bubble={todayBubble(shownFortune)}
         eyebrow={
           <>

@@ -94,7 +94,7 @@ export function ChartTab({ chart, profiles, activeId, onSwitch, onAdd, onEdit }:
 
       <Hero
         image="/illustrations/reading.webp"
-        alt="명식을 펼쳐 든 달빛 토끼 도사"
+        alt="명식을 펼쳐 든 해무리 도사"
         bubble={isSamju ? '세 기둥(여섯 글자)으로 봤어요' : '이게 네 여덟 글자야'}
         eyebrow={`${chart.input.name || '나'}의 사주 명식`}
         title={<>{dm.title}의 결을 가진 사람이에요</>}

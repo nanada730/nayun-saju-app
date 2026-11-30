@@ -1,13 +1,37 @@
-# 달빛사주 (Dalbit Saju) v3.1.2
+# 해무리 (Haemuri) v4.0.0
 
-크림 바탕·순백 카드·딥네이비 히어로의 사주 앱. **달빛 토끼 도사** 캐릭터가 만세력 4기둥·오행·오늘의 운세·궁합을
+하늘의 징조를 읽듯, 당신의 여덟 글자를 읽는 사주 앱. **해무리 도사** 캐릭터가 만세력 4기둥·오행·오늘의 운세·궁합을
 쉬운 말로 읽어 주고, 궁금하면 `왜? (명리 근거 보기)`로 근거를 펼쳐 볼 수 있습니다.
 입력한 생년월일시는 기기(localStorage)에만 저장합니다. 서버·로그인·광고·분석 도구 없음.
 
 - 웹/PWA 라이브: https://nayun-saju.nanada730.workers.dev
+- 인스타·스레드: `@haemuri.saju`
 - 개인정보처리방침: https://nayun-saju.nanada730.workers.dev/privacy.html
 - 이용약관: https://nayun-saju.nanada730.workers.dev/terms.html
 - 스토어 제출 키트: `../documents/saju-store-launch-kit-2026-11-30.md`
+
+## v4.0.0 (build 6) — 해무리 리브랜딩 · 포춘에이드형 홈 스토어프론트
+
+- **브랜드**: 앱 이름·헤더·공유 카드·법적 고지·Android 표시명을 모두 `해무리`로. 핸들 `@haemuri.saju`,
+  태그라인 “하늘의 징조를 읽듯, 당신의 여덟 글자를 읽습니다.” 기존 토끼 도사 그림은 `해무리 도사`로 유지.
+- **홈 스토어프론트** (새 기본 탭): 브랜드 헤더(검색·프로필 전환) · 프로모션 배너 3장(스와이프+자동) ·
+  아이콘 퀵 메뉴 8종 · 고민별 AI 추천 4탭 · BEST/NEW 랭킹 · 자정 카운트다운 `오늘만 무료 & 할인` ·
+  운세백과 4편 · 브랜드 카드. 검색은 퀵메뉴·상품·백과·고민 추천을 한 번에 찾습니다.
+- **네비게이션**: 홈 / 오늘 / 사주(명식·풀이·오행) / 궁합 / 내 정보 5탭. 기존 오늘의 운세·4기둥·오행·
+  대운 타임라인·궁합·유료 심화 4종·공유 카드 3종은 그대로 연결.
+- **출시 전 결제**: 실제 결제 대신 `출시 알림 받기 (오픈 특가)` 대기자 시트 — 이 기기에만 저장하고
+  `@haemuri.saju`에서 소식을 안내. 기획자 미리보기 토글은 유지.
+- **v3.1.2 잔여 P1 2건**: 궁합 `서운해지는 포인트`를 목록(tension) 기준으로 분기해 모순 제거,
+  궁합 01 첫 문단의 `화이 금을`·`금이 수을` 하드코딩을 `josa()`로 교체.
+- **공유 카드 푸터**: `해무리 · @haemuri.saju · 같은 사주엔 같은 답`으로 통일.
+- **신규 방문 기본값**: 프로필 시드 없음 — localStorage가 비면 홈 스토어프론트 + 입력 유도만 보입니다.
+  인스타·스레드 UTM(`?utm_source=instagram|threads`) 유입도 같은 홈/배너/입력 동선으로 동작.
+- 버전 `4.0.0 (build 6)`, Android `versionCode 6`.
+
+**검증**
+- `npm test` **117개** 통과 (신규 `v4.test.ts` 10개: 브랜드·공유 푸터·P1 2건·스토어프론트 데이터·검색·프로필 시드 없음)
+- `node scripts/verify-v4.mjs` **51항목** 통과 — 로컬 dist와 라이브, 모바일 390×844, 콘솔·페이지 오류 0건
+- 대표 스크린샷: `downloads/haemuri-v4-home.png` · `-tabs.png` · `-report.png`
 
 ## v3.1.2 (build 7) — 재검수 P0 2건 + P1 2건 (궁합 정합 · 같은 일간 분기 · 조사)
 
@@ -33,11 +57,11 @@ v3.1.1 재검수 리포트(다나피클)의 남은 지적을 모두 닫았습니
 
 ## v3.1.1 (build 6) — 검수 P0 수정 (실명 제거 · 유료 본문 고유화 · 문구/로직)
 
-- 실명 노출 제거: 미리보기 문구·앱 푸터를 브랜드명(`달빛사주`)으로. 법적 고지(privacy/terms)만 운영자 표기 유지.
+- 실명 노출 제거: 미리보기 문구·앱 푸터를 브랜드명(`해무리`)으로. 법적 고지(privacy/terms)만 운영자 표기 유지.
 - 잠금 블록: 자리표시 문장 제거, **실제 리포트 첫 두 줄**을 블러로. `aria-hidden` + `user-select: none`, 파트마다 질문형 후킹 노출.
 - 유료 본문: 재물 01·02, 궁합 01·02, 올인원 01~03을 무료 문장 재사용 없이 재작성. 재물 02(새는 구멍)·03(일과 3년 로드맵) 목차와 본문 일치.
 - 문구·로직 13건: `날의 해`→`해`, `결을 가진`, 파트 번호·분량 단위 단일화, 12개월 문장 다변화(`오늘` 제거), 좋은 달/조심할 달을 같은 정렬 함수에서 생성, 조사(은/는·과/와) 수정, 궁합 구간명 `잘 맞춰 가는 편 / 노력이 필요한 편 / 결이 다른 편`.
-- 전환 동선: 상세 시트 하단 고정 바를 주 CTA로, 공유 카드에 `@dalbit.saju` 핸들, 궁합 카드 상대 이름 기본 가림(`나 × OO`).
+- 전환 동선: 상세 시트 하단 고정 바를 주 CTA로, 공유 카드에 `@haemuri.saju` 핸들, 궁합 카드 상대 이름 기본 가림(`나 × OO`).
 
 ## v3.1.0 (build 5) — 수익화 구조 · 인스타 공유 카드 · 일간 캐릭터
 
@@ -60,7 +84,7 @@ v3.1.1 재검수 리포트(다나피클)의 남은 지적을 모두 닫았습니
 **인스타 공유 카드 3종 (Canvas → PNG, 서버 전송 없음)**
 - 오늘 탭 1080×1920 · 풀이(일간 캐릭터) 1080×1350 · 궁합 1080×1350. `navigator.canShare({files})`면 공유 시트, 아니면 다운로드,
   네이티브 WebView에서는 미리보기를 길게 눌러 저장하도록 안내.
-- **생년월일시는 기본 마스킹**(`19••.••.•• · 시각 비공개`), 이름은 `내 이름 표시`를 켤 때만. 하단 고정 문구 `달빛사주 · 같은 사주엔 같은 답 · 광고 없음`.
+- **생년월일시는 기본 마스킹**(`19••.••.•• · 시각 비공개`), 이름은 `내 이름 표시`를 켤 때만. 하단 고정 문구 `해무리 · 같은 사주엔 같은 답 · 광고 없음`.
 
 **일간 10 캐릭터 · 미니 테스트 칩**
 - 풀이 상단에 `큰나무·덩굴·해·촛불·산·밭·칼·보석·바다·샘물` 캐릭터 한 줄 + `재물그릇 스타일 · 매력 포인트 · 올해의 한 단어` 칩(펼치면 원국 근거).
@@ -78,7 +102,7 @@ v3.1.1 재검수 리포트(다나피클)의 남은 지적을 모두 닫았습니
 
 **디자인**
 - 크림 바탕 `#F7F3EA` + 순백 카드 `#FFFFFF`(1.5px 테두리·입체 그림자) + 딥네이비/인디고 `#1E2646` 히어로 카드
-- 마스코트 **달빛 토끼 도사** 3종(`public/illustrations/today·reading·compat.webp`, 총 39KB)을 히어로 원형 액자에 배치
+- 마스코트 **해무리 도사** 3종(`public/illustrations/today·reading·compat.webp`, 총 39KB)을 히어로 원형 액자에 배치
 - 히어로마다 말풍선 한 마디("오늘은 이런 날이에요", "이게 네 여덟 글자야" …)
 - 오행 컬러 배지: 목 에메랄드 `#2E9E7A` · 화 코랄 `#F1655A` · 토 앰버 `#DFA02B` · 금 골드 `#C9A227` · 수 코발트 `#3A5BD9`
 - 하단 탭바를 떠 있는 **독(dock)** 형태로: 활성 탭은 네이비 알약 + 금색 라벨
@@ -135,13 +159,17 @@ src/lib/engine.ts      manseryeok 래퍼 + 오행 분석 + 오늘의 운세 + �
 src/lib/forecast.ts    v2.0 — 시간대 흐름·30일 캘린더·대운 D-day·올해 세운·궁합 점수
 src/lib/profiles.ts    localStorage 프로필 저장/전환
 src/lib/text.ts        한국어 조사(josa) 유틸 — 모든 문장 조립이 이 함수를 씁니다
-src/lib/version.ts     앱 버전(2.0.1)·계산 기준 버전(2.2) 한 곳 관리
-src/components/*       명식 · 풀이 · 오행 · 오늘 · 궁합 · 프로필 · 입력 폼 · 약관 모달 · 히어로(Hero)
-public/illustrations/  달빛 토끼 도사 캐릭터 3종(webp)
+src/lib/version.ts     앱 버전(4.0.0)·계산 기준 버전(2.2) 한 곳 관리
+src/lib/brand.ts       브랜드명·태그라인·인스타 핸들 한 곳 관리
+src/lib/storefront.ts  홈 퀵메뉴·고민 추천·랭킹·운세백과·검색 인덱스
+src/lib/waitlist.ts    출시 알림(오픈 특가) 대기자 — 기기에만 저장
+src/components/*       홈 스토어프론트 · 검색 · 운세백과 · 대기자 시트 · 명식 · 풀이 · 오행 · 오늘 · 궁합 · 프로필 · 입력 폼 · 약관 모달
+public/illustrations/  해무리 도사 캐릭터 3종(webp)
 public/fonts/          Pretendard·나눔명조·한자 보조 글꼴(woff2, OFL)
 public/privacy.html    개인정보처리방침 (스토어 제출용 · 앱 안에서도 링크)
 public/terms.html      이용약관
 public/                manifest, SVG/PNG 아이콘, 서비스 워커
+scripts/verify-v4.mjs          홈 스토어프론트·검색·결제 전환·신규 방문·UTM 검증(로컬·라이브 공용)
 scripts/verify.mjs     헤드리스 브라우저 검증(로컬·라이브 공용)
 scripts/verify-qa.mjs          QA P0/P1 항목 검증(로컬·라이브 공용)
 scripts/verify-v3.mjs          v3 카드 UI·네 질문 카드·용어 제거 검증 + 스크린샷(로컬·라이브 공용)
@@ -159,11 +187,12 @@ android/               Capacitor Android 프로젝트 (Gradle)
 
 ```bash
 npm install
-npm test          # 단위 테스트 107개 (manseryeok 검증값 대조 + v2.0 계산 + QA 회귀 + v3·v3.1·v3.1.2 회귀)
+npm test          # 단위 테스트 117개 (manseryeok 검증값 대조 + v2.0 계산 + QA 회귀 + v3·v3.1·v3.1.2·v4 회귀)
 npm run build     # tsc --noEmit && vite build
 node scripts/verify.mjs                                   # 로컬 dist 검증
 node scripts/verify-v2.mjs                                # v2.0 기능 5종 클릭 검증(로컬)
 node scripts/verify-qa.mjs                                # QA P0/P1 검증(로컬)
+node scripts/verify-v4.mjs                                # v4.0 홈·검색·대기자 신청·UTM 검증(로컬)
 BASE_URL=https://nayun-saju.nanada730.workers.dev node scripts/verify-v2.mjs   # 라이브 v2.0 검증
 BASE_URL=https://nayun-saju.nanada730.workers.dev node scripts/verify-qa.mjs    # 라이브 QA 검증
 node scripts/verify-v3.mjs                                                      # v3 검증(로컬)

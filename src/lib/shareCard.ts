@@ -9,7 +9,7 @@
  * 원칙
  * - 생년월일시는 **기본 마스킹**. 카드에 개인정보가 새지 않습니다.
  * - 이름은 사용자가 켜야만 표시합니다(showName).
- * - 하단 고정 문구: 달빛사주 · 같은 사주엔 같은 답 · 광고 없음
+ * - 하단 고정 문구: 해무리 · 같은 사주엔 같은 답 · 광고 없음
  * - 같은 입력이면 같은 카드가 나옵니다(난수 없음).
  */
 import type { BirthInput, ChartResult, DailyFortune } from './engine';
@@ -21,9 +21,9 @@ import { josa } from './text';
 
 export type ShareCardKind = 'today' | 'person' | 'compat';
 
-export const SHARE_FOOTER = '달빛사주 · 같은 사주엔 같은 답 · 광고 없음';
+export const SHARE_FOOTER = '해무리 · @haemuri.saju · 같은 사주엔 같은 답';
 /** 카드에 박는 인스타 핸들 — 한 곳에서만 바꿉니다(가칭). */
-export const SHARE_HANDLE = '@dalbit.saju';
+export const SHARE_HANDLE = '@haemuri.saju';
 /** 궁합 카드에서 상대 이름을 가릴 때 쓰는 표기 */
 export const PARTNER_MASK = 'OO';
 export const SHARE_SIZE: Record<ShareCardKind, { width: number; height: number }> = {
@@ -160,7 +160,7 @@ export function compatCardModel(
 export function shareFileName(kind: ShareCardKind, date = new Date()): string {
   const kst = new Date(date.getTime() + 9 * 3600 * 1000);
   const stamp = `${kst.getUTCFullYear()}${String(kst.getUTCMonth() + 1).padStart(2, '0')}${String(kst.getUTCDate()).padStart(2, '0')}`;
-  return `dalbit-${kind}-${stamp}.png`;
+  return `haemuri-${kind}-${stamp}.png`;
 }
 
 /** 카드에 개인정보(생년월일·시각)가 남아 있는지 검사 — 테스트와 검수에 씁니다. */

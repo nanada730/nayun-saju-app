@@ -85,7 +85,7 @@ page.on('requestfailed', (r) => {
 await page.goto(BASE, { waitUntil: 'networkidle' });
 await page.waitForTimeout(600);
 
-check('첫 화면 렌더', (await page.locator('.hero-card h1').textContent())?.includes('달빛 아래'), '');
+check('첫 화면 렌더', (await page.locator('.hero-card h1').textContent())?.includes('생년월일만'), '');
 check('온보딩 입력 폼 표시', await page.locator('#f-name').isVisible());
 check('하단 내비 숨김(첫 화면)', (await page.locator('.bottom-nav').count()) === 0);
 
@@ -197,7 +197,7 @@ checks.push({ name: '모바일 스크린샷', ok: true, detail: '/workspace/down
 // --- PWA 자산
 const manifestRes = await page.request.get(`${BASE}/manifest.webmanifest`);
 const manifest = await manifestRes.json();
-check('manifest 응답', manifestRes.status() === 200 && manifest.name.includes('달빛사주'), manifest.name);
+check('manifest 응답', manifestRes.status() === 200 && manifest.name.includes('해무리'), manifest.name);
 check('manifest standalone', manifest.display === 'standalone');
 for (const icon of manifest.icons) {
   const r = await page.request.get(new URL(icon.src, BASE).toString());

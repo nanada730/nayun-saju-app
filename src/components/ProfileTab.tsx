@@ -156,7 +156,7 @@ export function ProfileTab({ profiles, activeId, onSwitch, onAdd, onEdit, onDele
       </div>
 
       <p className="tiny" style={{ marginTop: 16, textAlign: 'center' }}>
-        만든 사람: 달빛사주 · 달빛 토끼 도사 · 버전 {APP_VERSION}
+        만든 사람: 해무리 · 해무리 도사 · 버전 {APP_VERSION}
       </p>
     </div>
   );

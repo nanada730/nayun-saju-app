@@ -51,16 +51,18 @@ function QCard({
   title,
   hint,
   tone,
+  id,
   children,
 }: {
   no: string;
   title: string;
   hint: string;
   tone: 'emerald' | 'coral' | 'amber' | 'cobalt';
+  id?: string;
   children: ReactNode;
 }) {
   return (
-    <section className={`card q-card tone-${tone}`}>
+    <section className={`card q-card tone-${tone}`} id={id}>
       <div className="q-head">
         <span className="q-no">{no}</span>
         <div>
@@ -113,7 +115,7 @@ export function ReadingTab({ chart }: { chart: ChartResult }) {
     <div className="fade-in">
       <Hero
         image="/illustrations/reading.webp"
-        alt="책을 펼친 달빛 토끼 도사"
+        alt="책을 펼친 해무리 도사"
         bubble="천천히 읽어 봐"
         eyebrow="사주 풀이"
         title={<>네 이야기를<br />해볼게</>}
@@ -250,7 +252,7 @@ export function ReadingTab({ chart }: { chart: ChartResult }) {
         </Why>
       </QCard>
 
-      <QCard no="4" title="대운 & 올해 흐름" hint="지금 달릴 때인지, 다질 때인지" tone="cobalt">
+      <QCard no="4" title="대운 & 올해 흐름" hint="지금 달릴 때인지, 다질 때인지" tone="cobalt" id="luck-timeline">
         {season ? (
           <div className={`season-card ${season.label === '달릴 때' ? 'run' : 'rest'}`}>
             <span className="season-badge">{season.label}</span>

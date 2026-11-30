@@ -1,7 +1,7 @@
 {
-  "name": "달빛사주 · 달빛 토끼 도사",
-  "short_name": "달빛사주",
-  "description": "달빛 토끼 도사가 내 사주를 쉬운 말로 읽어 주는 앱. 오행과 오늘의 운세, 궁합을 근거와 함께 봐요.",
+  "name": "해무리 · 징조를 읽는 사주",
+  "short_name": "해무리",
+  "description": "하늘의 징조를 읽듯 내 여덟 글자를 읽어 주는 사주 앱. 오늘의 운세·오행·궁합을 근거와 함께.",
   "lang": "ko",
   "dir": "ltr",
   "start_url": "/",
@@ -10,11 +10,34 @@
   "orientation": "portrait",
   "background_color": "#F7F3EA",
   "theme_color": "#F7F3EA",
-  "categories": ["lifestyle", "entertainment"],
+  "categories": [
+    "lifestyle",
+    "entertainment"
+  ],
   "icons": [
-    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

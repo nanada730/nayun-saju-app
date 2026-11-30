@@ -24,6 +24,30 @@ export function MoonMark(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+/** 해무리 브랜드 마크 — 해와 달이 겹친 듯한 이중 테두리(햇무리·달무리) */
+export function SunHalo(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 48 48" fill="none" aria-hidden="true" {...props}>
+      <circle cx="24" cy="24" r="22" stroke="currentColor" strokeOpacity="0.16" />
+      <circle cx="24" cy="24" r="17.5" stroke="currentColor" strokeOpacity="0.28" strokeDasharray="2 5" />
+      <circle cx="24" cy="24" r="10.5" fill="#EBD49B" stroke="#B8860B" strokeOpacity="0.6" strokeWidth="1" />
+      <circle cx="21.5" cy="21.5" r="4.2" fill="#FBF3DC" fillOpacity="0.75" />
+      <path d="M24 2.6v3.2M24 42.2v3.2M2.6 24h3.2M42.2 24h3.2" stroke="#C9A24D" strokeOpacity="0.65" strokeLinecap="round" />
+      <path d="M9 9l2.3 2.3M36.7 36.7 39 39M39 9l-2.3 2.3M11.3 36.7 9 39" stroke="#C9A24D" strokeOpacity="0.45" strokeLinecap="round" />
+
+    </svg>
+  );
+}
+
+export function IconSearch(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true" {...props}>
+      <circle cx="10.5" cy="10.5" r="6.5" />
+      <path d="M15.5 15.5 21 21" />
+    </svg>
+  );
+}
+
 export function IconChart(props: SVGProps<SVGSVGElement>) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>

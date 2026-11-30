@@ -121,7 +121,7 @@ export function ShareSheet({ masked, named, partnerNamed, onClose }: Props) {
           </button>
           {result && <p className={`share-result${result === 'manual' ? ' warn' : ''}`}>{MESSAGE[result]}</p>}
           <p className="tiny share-note">
-            카드 하단에는 늘 ‘달빛사주 · 같은 사주엔 같은 답 · 광고 없음’과 인스타 핸들이 들어가요.
+            카드 하단에는 늘 ‘해무리 · @haemuri.saju · 같은 사주엔 같은 답’이 들어가요.
           </p>
         </div>
       </div>

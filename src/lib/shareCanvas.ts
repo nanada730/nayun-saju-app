@@ -8,7 +8,7 @@
  */
 import { shareFileName, type ShareCardModel } from './shareCard';
 
-export const SERIF = '"Nanum Myeongjo", "Dalbit Hanja Serif", serif';
+export const SERIF = '"Nanum Myeongjo", "Haemuri Hanja Serif", serif';
 export const SANS = '"Pretendard Variable", "Pretendard", system-ui, sans-serif';
 
 const CREAM = '#F7F3EA';
@@ -117,12 +117,8 @@ function drawFooter(ctx: CanvasRenderingContext2D, model: ShareCardModel) {
   ctx.textAlign = 'center';
   ctx.font = `600 30px ${SANS}`;
   ctx.fillStyle = GOLD_DEEP;
-  ctx.fillText(model.footer, width / 2, height - 120);
-
-  // 도착지 — 카드만 보고 앱을 찾아올 수 있도록 핸들을 박습니다.
-  ctx.font = `700 28px ${SANS}`;
-  ctx.fillStyle = GOLD_DEEP;
-  ctx.fillText(model.handle, width / 2, height - 80);
+  // 푸터 한 줄에 브랜드·핸들·문구를 모두 담습니다 (v4.0 SNS 키트와 동일).
+  ctx.fillText(model.footer, width / 2, height - 110);
 
   ctx.font = `400 24px ${SANS}`;
   ctx.fillStyle = INK_SOFT;
@@ -440,8 +436,8 @@ export async function drawShareCard(canvas: HTMLCanvasElement, model: ShareCardM
   if (typeof document !== 'undefined' && document.fonts) {
     try {
       await Promise.all([
-        document.fonts.load(`700 100px "Nanum Myeongjo"`, '달빛사주'),
-        document.fonts.load(`400 40px "Pretendard Variable"`, '달빛사주'),
+        document.fonts.load(`700 100px "Nanum Myeongjo"`, '해무리'),
+        document.fonts.load(`400 40px "Pretendard Variable"`, '해무리'),
         document.fonts.ready,
       ]);
     } catch {
