@@ -86,7 +86,7 @@ export const LOVE_PARTS_SOLO: PremiumPart[] = [
 /** 상대를 고른 모드(궁합) 목차 — 본문 분량과 1:1로 맞춘 값입니다. */
 export const LOVE_PARTS_PARTNER: PremiumPart[] = [
   { no: '01', title: LOVE_HEADINGS.partner[0], hook: '두 사람은 어디가 닮고, 어디서 어긋날까요?', lines: 4, unit: '문단' },
-  { no: '02', title: LOVE_HEADINGS.partner[1], hook: '두 사람이 부딪히는 자리와, 함께 움직이기 좋은 달은 언젠가요?', lines: 5, unit: '문단' },
+  { no: '02', title: LOVE_HEADINGS.partner[1], hook: '두 사람이 부딪히는 자리와, 함께 움직이기 좋은 달은 언제일까요?', lines: 5, unit: '문단' },
   { no: '03', title: LOVE_HEADINGS.partner[2], hook: '이 관계를 지키는 규칙은 무엇일까요?', lines: 3, unit: '줄' },
 ];
 
