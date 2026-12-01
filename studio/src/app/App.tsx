@@ -59,6 +59,7 @@ export default function App() {
   return (
     <div className="app">
       <header className="tb">
+        <PlumBranch />
         <div className="tb-brand">
           <Logo />
           <span className="tb-name">사주의점</span>
@@ -66,7 +67,6 @@ export default function App() {
         </div>
         <span className="tb-crumb">{TITLES[p.tab]}</span>
         <div className="tb-right">
-          <PlumBranch />
           <button className="bell" aria-label="알림">
             <i />
             <Icon name="bell" size={19} />

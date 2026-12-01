@@ -76,7 +76,8 @@ export function Logo({ size = 26 }: { size?: number }) {
 /** 상단 오른쪽 매화 가지 장식 */
 export function PlumBranch() {
   return (
-    <svg className="plum" viewBox="0 0 240 120" aria-hidden="true">
+    <div className="tb-plum" aria-hidden="true">
+    <svg className="plum" viewBox="0 0 240 120">
       <g fill="none" stroke="#8b6b57" strokeWidth="1.5" strokeLinecap="round">
         <path d="M238 14c-26 4-48 12-64 26-14 12-24 30-30 52" />
         <path d="M196 26c-6-9-8-16-8-24" />
@@ -99,5 +100,6 @@ export function PlumBranch() {
         <circle cx="98" cy="72" r="4" fill="#f7d3db" />
       </g>
     </svg>
+    </div>
   );
 }

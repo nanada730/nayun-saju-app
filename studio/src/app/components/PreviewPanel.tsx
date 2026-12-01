@@ -29,7 +29,7 @@ export function PreviewPanel({ open }: { open: (m: Modal) => void }) {
       </div>
 
       <div className="pv-frame">
-        <div className="arch" />
+        <div className="arch" style={{ background: palette.frame }} />
         <span className="pv-chip">
           {displayName} · {p.age}
         </span>
@@ -41,7 +41,7 @@ export function PreviewPanel({ open }: { open: (m: Modal) => void }) {
           {p.generated ? (
             <img className="pv-photo" src={tile.img} alt={tile.label} style={{ filter: tint }} />
           ) : (
-            <PersonFigure gender={p.gender} outfit={palette.hex} />
+            <PersonFigure gender={p.gender} outfit="#2e4a3b" />
           )}
         </div>
 
