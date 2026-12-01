@@ -9,6 +9,7 @@
  *  · 자막은 컷과 함께 떠올랐다가 다음 컷 전에 사라집니다.
  */
 import type { SubtitleStyleId } from '../data/styles';
+import { ArrayBufferTarget, Muxer } from 'mp4-muxer';
 
 export const REEL_W = 720;
 export const REEL_H = 1280;
@@ -383,6 +384,8 @@ export function recorderInfo(): RecorderInfo {
     typeof HTMLCanvasElement !== 'undefined' &&
     typeof HTMLCanvasElement.prototype.captureStream === 'function';
   const hasRec = typeof window !== 'undefined' && typeof window.MediaRecorder !== 'undefined';
+  // WebCodecs로 직접 인코딩하면 브라우저 기본 영상 엔진 없이도 MP4를 만들 수 있습니다.
+  if (webCodecs()) return { ok: true, mime: 'video/mp4', ext: 'mp4', label: 'MP4' };
   if (!hasRec || !canCapture) return { ok: false, mime: '', ext: 'webm', label: '지원 안 됨' };
 
   const candidates = [
@@ -412,6 +415,115 @@ export function canRecord(): boolean {
 
 export type RecordedReel = { blob: Blob; mime: string; ext: 'mp4' | 'webm'; seconds: number };
 
+type WebCodecsWindow = {
+  VideoEncoder?: any;
+  VideoFrame?: any;
+};
+
+function webCodecs(): WebCodecsWindow | null {
+  if (typeof window === 'undefined') return null;
+  const w = window as unknown as WebCodecsWindow;
+  if (typeof w.VideoEncoder !== 'function' || typeof w.VideoFrame !== 'function') return null;
+  return w;
+}
+
+/**
+ * WebCodecs로 프레임을 직접 인코딩해 **길이 정보가 정확한 MP4**를 만듭니다.
+ * (MediaRecorder는 캔버스 프레임 수로 시간을 세기 때문에 느린 기기에서 영상이 짧아집니다.)
+ */
+async function encodeWithWebCodecs(
+  assets: ReelAssets,
+  durations: number[],
+  onProgress?: (ratio: number) => void,
+): Promise<RecordedReel | null> {
+  const w = webCodecs();
+  if (!w) return null;
+  const fps = 30;
+  const total = totalSeconds(durations);
+  const frameCount = Math.max(1, Math.round(total * fps));
+
+  const canvas = document.createElement('canvas');
+  canvas.width = REEL_W;
+  canvas.height = REEL_H;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  const base = { width: REEL_W, height: REEL_H, bitrate: 4_500_000, framerate: fps };
+  const codecs = ['avc1.42001f', 'avc1.42E01E', 'avc1.4D401F', 'avc1.640028'];
+  let config: Record<string, unknown> | null = null;
+  for (const codec of codecs) {
+    try {
+      const support = await w.VideoEncoder.isConfigSupported({ ...base, codec });
+      if (support?.supported) {
+        config = { ...base, codec };
+        break;
+      }
+    } catch {
+      /* 다음 코덱 */
+    }
+  }
+  if (!config) return null;
+
+  let failure: unknown = null;
+  const target = new ArrayBufferTarget();
+  const muxer = new Muxer({
+    target,
+    video: { codec: 'avc', width: REEL_W, height: REEL_H, frameRate: fps },
+    fastStart: 'in-memory',
+  });
+  const encoder = new w.VideoEncoder({
+    output: (chunk: unknown, meta: unknown) => muxer.addVideoChunk(chunk as any, meta as any),
+    error: (e: unknown) => {
+      failure = e;
+    },
+  });
+  encoder.configure(config);
+
+  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  try {
+    for (let i = 0; i < frameCount; i += 1) {
+      if (failure) return null;
+      drawFrame(ctx, frameAt(i / fps, durations), assets);
+      const frame = new w.VideoFrame(canvas, {
+        timestamp: Math.round((i * 1_000_000) / fps),
+        duration: Math.round(1_000_000 / fps),
+      });
+      encoder.encode(frame, { keyFrame: i % (fps * 2) === 0 });
+      frame.close();
+      if (i % 5 === 0) {
+        onProgress?.(Math.min(1, (i + 1) / frameCount));
+        await wait(0);
+        let guard = 0;
+        while (encoder.encodeQueueSize > 6 && guard < 600) {
+          await wait(5);
+          guard += 1;
+        }
+      }
+    }
+    await encoder.flush();
+  } catch {
+    return null;
+  } finally {
+    try {
+      encoder.close();
+    } catch {
+      /* 이미 닫혔습니다. */
+    }
+  }
+  if (failure) return null;
+
+  muxer.finalize();
+  const buffer = target.buffer;
+  if (!buffer || buffer.byteLength < 2048) return null;
+  onProgress?.(1);
+  return {
+    blob: new Blob([buffer], { type: 'video/mp4' }),
+    mime: 'video/mp4',
+    ext: 'mp4',
+    seconds: total,
+  };
+}
+
 /**
  * 캔버스에 그리는 그대로를 영상으로 녹화합니다. (실시간 1배속)
  * onProgress에는 0~1이 들어옵니다.
@@ -421,6 +533,11 @@ export async function recordReel(
   durations: number[],
   onProgress?: (ratio: number) => void,
 ): Promise<RecordedReel | null> {
+  // 1순위 — WebCodecs로 프레임을 직접 인코딩(길이 정보가 정확한 MP4).
+  const coded = await encodeWithWebCodecs(assets, durations, onProgress);
+  if (coded) return coded;
+
+  // 2순위 — MediaRecorder (Safari 등 WebCodecs가 없는 브라우저)
   const info = recorderInfo();
   if (!info.ok) return null;
 
@@ -473,14 +590,23 @@ export async function recordReel(
     };
     // 브라우저가 백그라운드로 가 rAF가 멈춰도 끝나도록 안전장치.
     const safety = window.setTimeout(finish, (total + 8) * 1000);
+    // 캡처는 프레임 수로 시간을 세므로, 30fps에 맞춰 프레임을 채워 넣습니다.
+    const fps = 30;
+    const totalFrames = Math.max(1, Math.round(total * fps));
+    let frame = 0;
     const tick = () => {
       if (settled) return;
-      const t = Math.min((performance.now() - started) / 1000, total);
-      drawFrame(ctx, frameAt(t, durations), assets);
-      requestFrame();
-      onProgress?.(total > 0 ? Math.min(1, t / total) : 1);
-      if (t >= total) {
-        // 마지막 프레임이 한 번 더 담기도록 조금 기다립니다.
+      const elapsed = (performance.now() - started) / 1000;
+      const target = Math.min(totalFrames, Math.floor(elapsed * fps) + 1);
+      let burst = 0;
+      while (frame < target && burst < 6) {
+        drawFrame(ctx, frameAt(frame / fps, durations), assets);
+        requestFrame();
+        frame += 1;
+        burst += 1;
+      }
+      onProgress?.(Math.min(1, frame / totalFrames));
+      if (frame >= totalFrames) {
         window.setTimeout(() => {
           window.clearTimeout(safety);
           finish();
