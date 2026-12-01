@@ -80,7 +80,7 @@ export function useReelClock({
     let raf = 0;
     let last = performance.now();
     const step = (now: number) => {
-      const dt = Math.min(0.12, (now - last) / 1000);
+      const dt = Math.min(0.5, (now - last) / 1000);
       last = now;
       let t = tRef.current + dt;
       const tot = totalRef.current;

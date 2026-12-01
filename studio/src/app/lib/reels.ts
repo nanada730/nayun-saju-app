@@ -431,7 +431,22 @@ export async function recordReel(
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
 
-  const stream = canvas.captureStream(30);
+  let stream: MediaStream;
+  try {
+    stream = canvas.captureStream(0);
+  } catch {
+    return recordWithCaptureRate(assets, durations, canvas, info, onProgress);
+  }
+  // captureStream(0)이면 requestFrame()으로 직접 프레임을 넣습니다.
+  // 이렇게 하면 기기가 느려 그리는 속도가 떨어져도 영상 길이가 실제 초와 맞습니다.
+  const track = stream.getVideoTracks()[0] as (MediaStreamTrack & { requestFrame?: () => void }) | undefined;
+  const requestFrame =
+    track && typeof track.requestFrame === 'function' ? () => track.requestFrame?.() : null;
+  if (!requestFrame) {
+    stream.getTracks().forEach((tr) => tr.stop());
+    return recordWithCaptureRate(assets, durations, canvas, info, onProgress);
+  }
+
   const options: MediaRecorderOptions = { videoBitsPerSecond: 5_000_000 };
   if (info.mime) options.mimeType = info.mime;
   const rec = new MediaRecorder(stream, options);
@@ -445,6 +460,7 @@ export async function recordReel(
 
   // 첫 프레임을 먼저 그려 두어야 빈 영상이 되지 않습니다.
   drawFrame(ctx, frameAt(0, durations), assets);
+  requestFrame();
   rec.start(200);
 
   const started = performance.now();
@@ -456,18 +472,19 @@ export async function recordReel(
       resolve();
     };
     // 브라우저가 백그라운드로 가 rAF가 멈춰도 끝나도록 안전장치.
-    const safety = window.setTimeout(finish, (total + 4) * 1000);
+    const safety = window.setTimeout(finish, (total + 8) * 1000);
     const tick = () => {
       if (settled) return;
       const t = Math.min((performance.now() - started) / 1000, total);
       drawFrame(ctx, frameAt(t, durations), assets);
+      requestFrame();
       onProgress?.(total > 0 ? Math.min(1, t / total) : 1);
       if (t >= total) {
         // 마지막 프레임이 한 번 더 담기도록 조금 기다립니다.
         window.setTimeout(() => {
           window.clearTimeout(safety);
           finish();
-        }, 260);
+        }, 300);
         return;
       }
       requestAnimationFrame(tick);
@@ -475,6 +492,61 @@ export async function recordReel(
     requestAnimationFrame(tick);
   });
 
+  if (rec.state !== 'inactive') rec.stop();
+  stream.getTracks().forEach((tr) => tr.stop());
+  const blob = await stopped;
+  return { blob, mime: info.mime || blob.type, ext: info.ext, seconds: total };
+}
+
+/** requestFrame()이 없는 브라우저(Safari 등)용 — 초당 N프레임으로 그리며 녹화합니다. */
+async function recordWithCaptureRate(
+  assets: ReelAssets,
+  durations: number[],
+  canvas: HTMLCanvasElement,
+  info: RecorderInfo,
+  onProgress?: (ratio: number) => void,
+): Promise<RecordedReel | null> {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  const total = totalSeconds(durations);
+  const stream = canvas.captureStream(30);
+  const options: MediaRecorderOptions = { videoBitsPerSecond: 5_000_000 };
+  if (info.mime) options.mimeType = info.mime;
+  const rec = new MediaRecorder(stream, options);
+  const chunks: BlobPart[] = [];
+  rec.ondataavailable = (e) => {
+    if (e.data.size) chunks.push(e.data);
+  };
+  const stopped = new Promise<Blob>((resolve) => {
+    rec.onstop = () => resolve(new Blob(chunks, { type: info.mime || 'video/webm' }));
+  });
+  drawFrame(ctx, frameAt(0, durations), assets);
+  rec.start(200);
+  const started = performance.now();
+  await new Promise<void>((resolve) => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      resolve();
+    };
+    const safety = window.setTimeout(finish, (total + 8) * 1000);
+    const tick = () => {
+      if (settled) return;
+      const t = Math.min((performance.now() - started) / 1000, total);
+      drawFrame(ctx, frameAt(t, durations), assets);
+      onProgress?.(total > 0 ? Math.min(1, t / total) : 1);
+      if (t >= total) {
+        window.setTimeout(() => {
+          window.clearTimeout(safety);
+          finish();
+        }, 300);
+        return;
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
   if (rec.state !== 'inactive') rec.stop();
   stream.getTracks().forEach((tr) => tr.stop());
   const blob = await stopped;
