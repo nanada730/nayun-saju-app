@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 /**
  * 다나피클 템플릿 팩(docs/haemuri-5category-templates.md)을 파싱해
- * 스튜디오 프리셋 데이터(src/lib/pack.generated.ts)를 만듭니다.
+ * 스튜디오 프리셋 데이터(src/studio/lib/pack.generated.ts)를 만듭니다.
+ * v2 화면(src/lib/catalog.ts)도 이 파일을 그대로 가져다 씁니다.
  *   node scripts/build-pack.mjs
  * 팩이 갱신되면 이 스크립트만 다시 돌리면 됩니다.
  */
 import { readFile, writeFile } from 'node:fs/promises';
 
 const SRC = new URL('../docs/haemuri-5category-templates.md', import.meta.url).pathname;
-const OUT = new URL('../src/lib/pack.generated.ts', import.meta.url).pathname;
+const OUT = new URL('../src/studio/lib/pack.generated.ts', import.meta.url).pathname;
 
 const md = await readFile(SRC, 'utf8');
 const lines = md.split('\n');

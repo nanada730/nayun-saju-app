@@ -2,7 +2,8 @@
  * catalog.ts — 기존 콘텐츠 스튜디오(5대 카테고리 20주제)의 카탈로그와 조회 도우미.
  * 팩 문구 자체는 pack.generated.ts에 있습니다.
  */
-import { CONTENT_PACKS } from './pack.generated';
+// 팩 데이터는 한 벌만 둡니다 — 생성 원본은 src/studio/lib/pack.generated.ts (scripts/build-pack.mjs).
+import { PACK_TOPICS } from '../studio/lib/pack.generated';
 import type {
   ContentCategory,
   ContentCategoryId,
@@ -59,7 +60,7 @@ export const CONTENT_CATEGORIES: ContentCategory[] = [
   },
 ];
 
-export const PACKS = CONTENT_PACKS;
+export const PACKS: ContentPack[] = PACK_TOPICS;
 
 export const TOTAL_TOPICS = PACKS.length;
 

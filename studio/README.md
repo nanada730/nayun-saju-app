@@ -21,7 +21,7 @@
 
 - 두 화면은 서로 링크로 오갑니다: v2 `사주 콘텐츠 스튜디오` 화면의 `기존 콘텐츠 스튜디오` 링크, 콘텐츠 스튜디오 상단 `✦ AI 컨셉 빌더`.
 - 두 화면은 각자 `styles.css`를 쓰는 별도 진입점입니다(빌드 시 CSS·JS가 분리됨).
-- 팩 데이터(20주제)는 v2(`src/lib/pack.generated.ts`)와 콘텐츠 스튜디오(`src/studio/lib/pack.generated.ts`)에 각각 들어 있습니다. 팩을 고칠 때는 `studio.html` 쪽 원본을 먼저 고치고 `node scripts/build-pack.mjs`로 생성하세요.
+- 팩 데이터(20주제)는 한 벌입니다: `src/studio/lib/pack.generated.ts`(생성 원본)를 v2 카탈로그(`src/lib/catalog.ts`)도 그대로 가져다 씁니다.
 
 ## v2 — AI 컨셉 빌더 (01~06)
 
@@ -79,7 +79,7 @@ src/                  해무리 스튜디오 v2 (AI 컨셉 빌더)
   main.tsx            v2 진입점
   styles.css          한지·크림 에디토리얼 테마
   components/         Sidebar · TopBar · ConceptBuilder · steps/01~06 · ContentStudio · VideoStage · PersonLibrary · SettingsPanel · ui · PlumBranch
-  lib/                concepts(40) · styles(스타일 48 · 팔레트 10 · 얼굴조합 30 · 말투 4 · 아바타 6) · nickname · ai(Gemini/OpenAI 선택) · prompt · script · storage(localStorage) · catalog · pack.generated
+  lib/                concepts(40) · styles(스타일 48 · 팔레트 10 · 얼굴조합 30 · 말투 4 · 아바타 6) · nickname · ai(Gemini/OpenAI 선택) · prompt · script · storage(localStorage) · catalog(팩은 ../studio/lib/pack.generated 재사용)
   render/             인물 프레임 렌더(draw.ts) · 표정 5종/장면 크롭(expressions.ts)
   hooks/              useImageSource (아바타/업로드 로드)
 
@@ -120,8 +120,7 @@ npx wrangler deploy  # Cloudflare Workers (계정 nanada730)
 
 ```bash
 # docs/haemuri-5category-templates.md 교체 후
-node scripts/build-pack.mjs   # 20주제 파싱·검증 → src/studio/lib/pack.generated.ts
-cp src/studio/lib/pack.generated.ts src/lib/pack.generated.ts   # v2 카탈로그도 같은 팩 데이터를 씁니다
+node scripts/build-pack.mjs   # 20주제 파싱·검증 → src/studio/lib/pack.generated.ts (v2도 같은 파일 사용)
 ```
 
 ## 검증 (2026-12-01)
