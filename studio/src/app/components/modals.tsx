@@ -450,6 +450,8 @@ function ReelsModal({ close }: { close: () => void }) {
                 <Toggle on={voiceOn} onChange={setVoiceOn} />
                 <span className="help">
                   {voiceOn ? '컷이 바뀔 때마다 대본을 목소리로 읽습니다.' : '목소리 없이 자막으로만 재생합니다.'}
+                  <br />
+                  내려받은 파일에는 컷 전환·자막이 담기고, 목소리는 이 화면에서 함께 재생됩니다.
                 </span>
               </div>
             </div>
