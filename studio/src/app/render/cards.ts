@@ -168,16 +168,35 @@ export function drawCard(
 
   drawKicker(ctx, card.kicker, dark, 176);
 
-  // 제목
-  const title = fitBlock(ctx, card.title, CARD_W - 216, card.kind === 'cover' ? 3 : 2, card.kind === 'cover' ? 96 : 62, 44, 700, SERIF, 1.34);
-  let y = card.kind === 'cover' ? 400 : 300;
+  // 제목·본문을 먼저 재고, 남는 여백 안에서 세로 가운데로 놓습니다.
+  const titleSize = card.kind === 'cover' ? 96 : 62;
+  const bodySize = card.kind === 'cover' ? 44 : 38;
+  const bodyWeight = card.kind === 'cover' ? 500 : 400;
+  const titleBlock = fitBlock(ctx, card.title, CARD_W - 216, card.kind === 'cover' ? 3 : 2, titleSize, 44, 700, SERIF, 1.34);
+  const bodyBlocks = card.body.map((line) =>
+    fitBlock(ctx, line, CARD_W - 236, card.kind === 'cover' ? 3 : 4, bodySize, 28, bodyWeight, SANS, 1.62),
+  );
+
+  const gapAfterTitle = 96;
+  const bodyGap = 18;
+  const contentH =
+    titleBlock.rows.length * titleBlock.lh +
+    26 +
+    gapAfterTitle +
+    bodyBlocks.reduce((h, b) => h + b.rows.length * b.lh + bodyGap, 0);
+
+  const top = 258;
+  const bottom = CARD_H - 190;
+  const weight = card.kind === 'cover' ? 0.16 : 0.34;
+  let y = top + Math.max(0, (bottom - top - contentH) * weight);
+
   ctx.save();
   ctx.textAlign = 'left';
   ctx.fillStyle = dark ? HANJI : INK;
-  ctx.font = `700 ${title.size}px ${SERIF}`;
-  for (const row of title.rows) {
+  ctx.font = `700 ${titleBlock.size}px ${SERIF}`;
+  for (const row of titleBlock.rows) {
     ctx.fillText(row, 108, y);
-    y += title.lh;
+    y += titleBlock.lh;
   }
   ctx.restore();
 
@@ -187,19 +206,17 @@ export function drawCard(
   ctx.fillRect(108, y + 26, 92, 4);
   ctx.restore();
 
-  // 본문
-  y += 96;
+  y += gapAfterTitle;
   ctx.save();
   ctx.textAlign = 'left';
-  for (const body of card.body) {
-    const block = fitBlock(ctx, body, CARD_W - 236, card.kind === 'cover' ? 3 : 4, card.kind === 'cover' ? 44 : 38, 28, card.kind === 'cover' ? 500 : 400, SANS, 1.62);
+  for (const block of bodyBlocks) {
     ctx.fillStyle = dark ? 'rgba(243,237,226,0.9)' : 'rgba(20,27,48,0.86)';
-    ctx.font = `${card.kind === 'cover' ? 500 : 400} ${block.size}px ${SANS}`;
+    ctx.font = `${bodyWeight} ${block.size}px ${SANS}`;
     for (const row of block.rows) {
       ctx.fillText(row, 108, y);
       y += block.lh;
     }
-    y += 18;
+    y += bodyGap;
   }
   ctx.restore();
 
@@ -210,6 +227,17 @@ export function drawCard(
     ctx.fillStyle = 'rgba(20,27,48,0.06)';
     ctx.textAlign = 'right';
     ctx.fillText(String(index + 1).padStart(2, '0'), CARD_W - 108, CARD_H - 150);
+    ctx.restore();
+  }
+
+  if (!dark) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(180,145,86,0.28)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(108, CARD_H - 132);
+    ctx.lineTo(CARD_W - 108, CARD_H - 132);
+    ctx.stroke();
     ctx.restore();
   }
 

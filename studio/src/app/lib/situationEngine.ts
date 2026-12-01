@@ -232,7 +232,7 @@ export function composeKit(input: ComposeInput): Kit {
       kind: 'tip',
       kicker: '오늘 할 한 가지',
       title: situation.tip,
-      body: [r3],
+      body: ['이것 하나만 해 보세요.', '나머지는 아직 정하지 않아도 돼요.'],
     },
     {
       kind: 'cta',
