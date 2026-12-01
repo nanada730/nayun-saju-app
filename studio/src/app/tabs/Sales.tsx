@@ -176,7 +176,7 @@ export function Settlement() {
         <div className="row" style={{ marginBottom: 8 }}>
           <b style={{ fontSize: 13.5 }}>최근 정산 내역</b>
           <span className="spacer" />
-          <span className="muted tiny">미리보기 · 지급 전</span>
+          {rows.length > 0 && <span className="muted tiny">미리보기 · 지급 전</span>}
         </div>
         <table className="table">
           <thead>

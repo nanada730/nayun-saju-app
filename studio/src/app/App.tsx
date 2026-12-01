@@ -223,7 +223,7 @@ function SideInfo({ tab }: { tab: TabId }) {
       <>
         <div className="note-banner">
           <Icon name="clock" size={15} />
-          <span>정산 관리는 준비 중입니다. 판매 기록은 계속 쌓이고 있습니다.</span>
+          <span>정산 관리는 준비 중입니다. 판매가 시작되면 정산 기록이 쌓입니다.</span>
         </div>
         <div className="kpi-list">
           <div className="kpi">
