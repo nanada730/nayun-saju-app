@@ -65,7 +65,10 @@ export default function App() {
     const pool = TOPICS.filter((t) => t.id !== topicId);
     const next = pool[Math.floor(Math.random() * pool.length)];
     setCategory(next.categoryId);
-    apply(next.id, chart);
+    // 카테고리가 바뀌면 명식 문장도 그 카테고리 기준으로 다시 계산합니다.
+    const nextChart = chart ? computeSummary(birth, next.categoryId) : null;
+    setChart(nextChart);
+    apply(next.id, nextChart);
     setToast(`「${next.title}」로 바꿨어요`);
   };
 

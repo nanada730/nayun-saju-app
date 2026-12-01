@@ -23,6 +23,7 @@ export default function VideoStage({ pack, onToast }: Props) {
   const [recNote, setRecNote] = useState<string | null>(null);
 
   const rafRef = useRef<number | null>(null);
+  const sceneTimerRef = useRef<number | null>(null);
   const startedRef = useRef(0);
   const sceneRef = useRef(-1);
   const ambientRef = useRef<Ambient | null>(null);
@@ -44,6 +45,10 @@ export default function VideoStage({ pack, onToast }: Props) {
   const stopLoop = useCallback(() => {
     if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
     rafRef.current = null;
+    if (sceneTimerRef.current !== null) {
+      window.clearInterval(sceneTimerRef.current);
+      sceneTimerRef.current = null;
+    }
   }, []);
 
   const play = useCallback(() => {
@@ -68,7 +73,8 @@ export default function VideoStage({ pack, onToast }: Props) {
       rafRef.current = requestAnimationFrame(tick);
     };
     rafRef.current = requestAnimationFrame(tick);
-    const checkScene = window.setInterval(() => {
+    if (sceneTimerRef.current !== null) window.clearInterval(sceneTimerRef.current);
+    sceneTimerRef.current = window.setInterval(() => {
       const cur = performance.now();
       let acc = 0;
       for (let i = 0; i < pack.scenes.length; i++) {
@@ -85,7 +91,6 @@ export default function VideoStage({ pack, onToast }: Props) {
         }
       }
     }, 120);
-    setTimeout(() => window.clearInterval(checkScene), total * 1000 + 300);
   }, [bgm, pack, stopLoop, t, total, voice]);
 
   const pause = useCallback(() => {
