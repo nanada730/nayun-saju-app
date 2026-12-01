@@ -104,6 +104,8 @@ export default function Replica() {
             )}
           </div>
 
+          <p className="rp-hint">가로로 돌리거나 오른쪽 전체 화면 버튼을 누르면 크게 볼 수 있어요.</p>
+
           <div className="rp-controls">
             <button className="rp-btn rp-play" onClick={toggle} aria-label={playing ? '일시정지' : '재생'}>
               {playing ? (

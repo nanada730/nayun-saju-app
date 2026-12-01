@@ -1855,13 +1855,10 @@
   }
 }
 
-/* 화면이 좁으면 영상은 가로로 밀어서 크게 봅니다 */
+/* 화면이 좁으면 영상을 폭에 맞춰 두고, 전체 화면으로 크게 볼 수 있게 합니다 */
 @media (max-width: 760px) {
-  .rp-frame {
-    overflow-x: auto;
-  }
-  .rp-stage {
-    min-width: 860px;
+  .rp-hint {
+    display: block;
   }
   .rp-controls {
     gap: 4px;
@@ -1897,4 +1894,13 @@
 .sa-pick-note {
   font-size: 0.66cqi;
   color: #8a8a8a;
+}
+
+.rp-hint {
+  display: none;
+  margin: 0;
+  padding: 8px 12px 2px;
+  font-size: 11.5px;
+  color: #8d8d8d;
+  background: #000;
 }
