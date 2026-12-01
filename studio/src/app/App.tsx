@@ -175,7 +175,7 @@ function SideInfo({ tab }: { tab: TabId }) {
         </div>
         <div className="note-banner">
           <Icon name="chart" size={15} />
-          <span>묶음 상품은 단품보다 객단가가 평균 1.8배 높습니다.</span>
+          <span>여러 콘셉트를 묶으면 한 번에 여러 편을 파는 코스 상품이 됩니다.</span>
         </div>
       </>
     ),
