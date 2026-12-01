@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.wrangler/
+.wrangler.tmp/
+*.log
+.DS_Store
+scripts/_check.mjs
+scripts/_dbg.mjs
+node_modules
+node_modules

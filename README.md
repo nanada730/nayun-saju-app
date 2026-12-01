@@ -8,6 +8,7 @@
 - 인스타·스레드: `@haemuri.saju`
 - 개인정보처리방침: https://nayun-saju.nanada730.workers.dev/privacy.html
 - 이용약관: https://nayun-saju.nanada730.workers.dev/terms.html
+- 콘텐츠 스튜디오(내부용): https://haemuri-studio.nanada730.workers.dev — `studio/` 폴더
 - 스토어 제출 키트: `../documents/saju-store-launch-kit-2026-11-30.md`
 
 ## v4.0.0 (build 6) — 해무리 리브랜딩 · 포춘에이드형 홈 스토어프론트
