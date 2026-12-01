@@ -1763,7 +1763,7 @@ a {
   border: 0;
   cursor: pointer;
 }
-.reel-btn.main {
+.reel-btn.reel-main {
   background: var(--ink);
   color: #fff;
 }

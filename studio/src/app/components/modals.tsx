@@ -386,7 +386,7 @@ function ReelsModal({ close }: { close: () => void }) {
 
             <div className="reel-ctl">
               <button
-                className="reel-btn main"
+                className="reel-btn reel-main"
                 aria-label={clock.playing ? '일시정지' : '재생'}
                 onClick={() => {
                   if (clip) setClip(null);

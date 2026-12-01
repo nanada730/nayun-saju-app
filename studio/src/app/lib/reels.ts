@@ -17,9 +17,9 @@ export const REEL_H = 1280;
 /** 새 컷이 이전 컷 위로 겹쳐 들어오는 시간(초) */
 const CUT_FADE = 0.5;
 /** 자막이 떠오르는 시간(초) */
-const CAP_IN = 0.4;
+const CAP_IN = 0.32;
 /** 자막이 사라지는 시간(초) */
-const CAP_OUT = 0.26;
+const CAP_OUT = 0.2;
 
 export type KenBurns = { scale: number; dx: number; dy: number };
 
@@ -116,7 +116,7 @@ export function frameAt(t: number, durations: number[]): ReelFrameState {
     blend,
     a,
     b,
-    capIn: clamp01((local - 0.1) / CAP_IN),
+    capIn: clamp01((local - 0.06) / CAP_IN),
     capOut: isLast ? 1 : clamp01((length - local) / CAP_OUT),
   };
 }
