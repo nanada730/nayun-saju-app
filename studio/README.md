@@ -1,6 +1,9 @@
 # 🎬 해무리 콘텐츠 스튜디오 (haemuri-studio)
 
-사주 5대 카테고리 **20주제**를 고르면 **릴스·쇼츠 세로 영상(9:16)**, **인스타 카드뉴스 5장(4:5)**, **스레드·인스타·블로그 글**이 한 번에 나오는 설치 없는 웹 스튜디오.
+해무리(@haemuri.saju) 제작용 웹 스튜디오. 한 배포에 두 화면이 들어 있습니다.
+
+- **`/` — 해무리 스튜디오 v2 (AI 컨셉 빌더)**: AI 인물 컨셉을 6단계로 만들고 9:16 릴스 대본·영상까지 뽑는 화면. 한지·크림 에디토리얼 3단 레이아웃.
+- **`/studio.html` — 콘텐츠 스튜디오**: 사주 5대 카테고리 **20주제**로 **릴스·쇼츠 세로 영상(9:16)**, **인스타 카드뉴스 5장(4:5)**, **스레드·인스타·블로그 글**을 뽑는 기존 화면. 맞춤 사주(만세력)·자유 편집 포함.
 
 - 라이브: **https://haemuri-studio.nanada730.workers.dev**
 - 본 서비스: https://nayun-saju.nanada730.workers.dev (`해무리` 사주 앱)
@@ -9,7 +12,33 @@
 
 > 일반 사용자에게 노출하지 않는 내부 제작 툴입니다. `noindex, nofollow` 설정.
 
-## 무엇을 하나
+## 두 화면 (한 배포)
+
+| 경로 | 화면 | 소스 |
+|---|---|---|
+| `/` | **해무리 스튜디오 v2** — AI 컨셉 빌더(01 컨셉 → 02 이름 → 03 스타일 → 04 세부 → 05 사진·표정 → 06 말투·대본) + 인물 보관함 + 9:16 미리보기·녹화 | `src/App.tsx`, `src/components/`, `src/lib/`, `src/render/`, `src/hooks/` |
+| `/studio.html` | **콘텐츠 스튜디오** — 5대 카테고리 20주제 · 맞춤 사주(만세력) · 릴스/카드뉴스/글 산출물 · 문구 자유 편집 | `src/studio/` |
+
+- 두 화면은 서로 링크로 오갑니다: v2 `사주 콘텐츠 스튜디오` 화면의 `기존 콘텐츠 스튜디오` 링크, 콘텐츠 스튜디오 상단 `✦ AI 컨셉 빌더`.
+- 두 화면은 각자 `styles.css`를 쓰는 별도 진입점입니다(빌드 시 CSS·JS가 분리됨).
+- 팩 데이터(20주제)는 v2(`src/lib/pack.generated.ts`)와 콘텐츠 스튜디오(`src/studio/lib/pack.generated.ts`)에 각각 들어 있습니다. 팩을 고칠 때는 `studio.html` 쪽 원본을 먼저 고치고 `node scripts/build-pack.mjs`로 생성하세요.
+
+## v2 — AI 컨셉 빌더 (01~06)
+
+| 단계 | 내용 |
+|---|---|
+| 01 컨셉 | 10개 카테고리 · 40개 컨셉 카드 (대상·고민·특·톤·키워드), 검색 |
+| 02 이름 | 한 줄 인물 이미지 설명 → 닉네임 6개 추천(AI 키 없으면 로컬 추천) → 최종 확정 |
+| 03 스타일 | 성별 · 연령대 · 표현방식(실사/웹툰/3D) · 16개 스타일 카테고리 48장 |
+| 04 세부 | 팬톤 팔레트 10종 + 5색 HEX 직접 수정, 얼굴 특징 조합 30종, 개별 조정 |
+| 05 사진·표정 | 아바타 6종/업로드 · 표정 5종 · 장면(얼굴/상반신) · (AI 키 있으면 실시간 생성) |
+| 06 말투·목소리 | 말투 4종 · TTS 미리놌기 · 릴스 대본 생성·편집 |
+| 우측 | 9:16 Canvas 미리보기 · 자막 넘기기 · 요약 · MediaRecorder로 영상 저장 |
+| 보관함 | 인물 `localStorage` 저장·불러오기·복제·삭제 (이 기기에만) |
+
+새 의존성은 없습니다(React 19만). Gemini/OpenAI 키는 `계정 · AI 설정`에서 브라우저에만 저장되고, 키가 없으면 전부 로컬 추천·Canvas·Web Speech로 동작합니다.
+
+## 콘텐츠 스튜디오 (studio.html) — 무엇을 하나
 
 | 단계 | 내용 |
 |---|---|
@@ -42,23 +71,39 @@
 ## 구조
 
 ```
-src/lib/
-  pack.generated.ts   다나피클 템플릿 팩 20주제 (자동 생성)
-  catalog.ts          카테고리 5종 메타 + 주제 조회
-  compose.ts          주제 → 영상 장면 · 카드 5장 · 글 3종
-  chart.ts            맞춤 사주(명식 요약 + 카테고리별 문장 3개)
-  engine.ts/data.ts/readings.ts/text.ts   해무리 본 앱 만세력 엔진 (복사)
-  text-rules.ts       금지어 · 길이 · 링크 규칙
-  audio.ts            배경음 합성 + 나레이션
-  recorder.ts         WebM/MP4 녹화 · 프레임 PNG
-src/render/
-  draw.ts             캔버스 그리기 (영상 프레임 · 카드)
-  timeline.ts         장면 시간 수학 (순수 함수, 단위 테스트)
-  fonts.ts            나눔명조 · 프리텐다드 로딩
+index.html            /            → src/main.tsx                (v2)
+studio.html           /studio.html  → src/studio/main.tsx         (콘텐츠 스튜디오)
+
+src/                  해무리 스튜디오 v2 (AI 컨셉 빌더)
+  App.tsx             3단 레이아웃(좌 메뉴 · 중앙 6단계 빌더 · 우 9:16 미리보기)
+  main.tsx            v2 진입점
+  styles.css          한지·크림 에디토리얼 테마
+  components/         Sidebar · TopBar · ConceptBuilder · steps/01~06 · ContentStudio · VideoStage · PersonLibrary · SettingsPanel · ui · PlumBranch
+  lib/                concepts(40) · styles(스타일 48 · 팔레트 10 · 얼굴조합 30 · 말투 4 · 아바타 6) · nickname · ai(Gemini/OpenAI 선택) · prompt · script · storage(localStorage) · catalog · pack.generated
+  render/             인물 프레임 렌더(draw.ts) · 표정 5종/장면 크롭(expressions.ts)
+  hooks/              useImageSource (아바타/업로드 로드)
+
+src/studio/           콘텐츠 스튜디오 (studio.html)
+  App.tsx             카테고리 → 주제 → 맞춤 사주 → 릴스/카드/글
+  components/         SajuForm · VideoStage · CardStage · TextStage · Editor
+  lib/
+    pack.generated.ts   다나피클 템플릿 팩 20주제 (자동 생성)
+    catalog.ts          카테고리 5종 메타 + 주제 조회
+    compose.ts          주제 → 영상 장면 · 카드 5장 · 글 3종
+    chart.ts            맞춤 사주(명식 요약 + 카테고리별 문장 3개)
+    engine.ts/data.ts/readings.ts/text.ts   해무리 본 앱 만세력 엔진 (복사)
+    text-rules.ts       금지어 · 길이 · 링크 규칙
+    audio.ts / recorder.ts   나레이션 · 녹화 · PNG 저장
+  render/
+    draw.ts             캔버스 그리기 (영상 프레임 · 카드)
+    timeline.ts         장면 시간 수학 (순수 함수, 단위 테스트)
+    fonts.ts            나눔명조 · 프리텐다드 로딩
+
 scripts/
   build-pack.mjs      docs/ 팩 마크다운 → pack.generated.ts 파서
   verify-live.mjs     라이브 브라우저 검증 50항목
 docs/haemuri-5category-templates.md   원본 팩
+public/avatars/       v2 인물 아바타 6종 (+ female-elder-jade)
 ```
 
 ## 개발·배포
@@ -75,17 +120,22 @@ npx wrangler deploy  # Cloudflare Workers (계정 nanada730)
 
 ```bash
 # docs/haemuri-5category-templates.md 교체 후
-node scripts/build-pack.mjs   # 20주제 파싱·검증 → src/lib/pack.generated.ts
+node scripts/build-pack.mjs   # 20주제 파싱·검증 → src/studio/lib/pack.generated.ts
+cp src/studio/lib/pack.generated.ts src/lib/pack.generated.ts   # v2 카탈로그도 같은 팩 데이터를 씁니다
 ```
 
 ## 검증 (2026-12-01)
 
+- **`npx tsc --noEmit` 오류 0건 · `npm run build` 성공** — 두 진입점(`index.html` · `studio.html`)이 한 번에 빌드되고 CSS/JS가 분리됩니다 (`dist/assets/main-*.css` 26.9KB, `studio-*.css` 12.7KB, JS 156KB+164KB+공용 223KB).
+- **두 화면 서버 렌더 점검 13항목 통과** — v2(App·사이드바 4메뉴·01 컨셉·우측 미리보기)와 콘텐츠 스튜디오(브랜드·카테고리·주제·맞춤 사주·산출물 탭·상호 링크) 모두 예외 없이 렌더.
 - **단위 테스트 31개 통과** — 팩 20주제 구조·금지어 0건·TTS 규칙, 생성물(5장면/5장, 15~30초, 스레드 300~470자, 블로그 700자↑), 맞춤 사주(일주 일치·오행 합계·사람별 문장 차이), 타임라인 수학
 - **라이브 브라우저 검증 50항목 통과** (`node scripts/verify-live.mjs`) — 카테고리 5종 전환, 주제 20종, 영상 프레임 렌더/재생 변화, WebM 녹화(8.7MB), 카드 PNG 1080×1350 저장, 글 3종·복사(클립보드), 맞춤 사주 계산·반영, 모바일 390×844 가로 스크롤 0, 콘솔·페이지 오류 0
-- 대표 화면: `downloads/haemuri-studio-main.png` · `haemuri-studio-output.png` (모바일 `-mobile.png`, 글 `-text.png`)
+- 대표 화면: `downloads/haemuri-studio-main.png` · `haemuri-studio-output.png` (모바일 `-mobile.png`, 글 `-text.png`) — 2026-12-01 이전(v1) 화면 기준입니다.
 
 ## 참고
 
 - 카드·영상 문구는 `docs/haemuri-5category-templates.md`(다나피클 5대 카테고리 템플릿 팩 v1.0)를 그대로 씁니다.
 - 맞춤 사주 모드는 팩 문구를 지우지 않고 **명식에서 나온 문장만 한 줄씩 더합니다**(카드 02·03·04, 영상 컷2·컷3).
 - 만세력 엔진은 해무리 본 앱 v4.0.0의 `manseryeok` 2.0.0 계산부를 공유합니다.
+- v2 05단계 아바타는 `public/avatars/`의 7개 PNG(`female-hanbok-navy`, `female-modern-office`, `female-webtoon-plum`, `female-elder-jade`, `male-3d-jade`, `male-doryeong-moon`, `male-sansa-tea`)를 씁니다. 파일이 없으면 화면이 깨지지 않고 그라디언트 대체 그림으로 내려갑니다.
+- v2 AI 기능(Gemini/OpenAI 키)은 `계정 · AI 설정`에서 브라우저에만 저장되고, 키가 없으면 전부 로컬 추천·Canvas·Web Speech로 동작합니다.

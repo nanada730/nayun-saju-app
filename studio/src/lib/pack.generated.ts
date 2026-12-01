@@ -1,24 +1,12 @@
 /**
- * 자동 생성 파일 — 직접 고치지 마세요.
- * 원본: docs/haemuri-5category-templates.md (다나피클 5대 카테고리 템플릿 팩 v1.0)
- * 재생성: node scripts/build-pack.mjs
+ * pack.generated.ts
+ * 해무리 콘텐츠 스튜디오의 5대 카테고리 · 20주제 콘텐츠 팩.
+ * 기존 스튜디오(live v1)의 팩 데이터를 그대로 옮긴 파일입니다. 문구를 직접 고치지 말고
+ * 새 팩이 필요하면 배열에 추가하세요. (`npm run build` 대상에 포함)
  */
-import type { CategoryId } from './types';
+import type { ContentPack } from './types';
 
-export interface PackTopic {
-  id: string;
-  title: string;
-  categoryId: CategoryId;
-  purpose: string;
-  basis: string;
-  keywords: string[];
-  reels: { hook: string[]; cut1: string[]; cut2: string[]; cut3: string[]; cta: string[] };
-  cards: Array<{ label: string; big: string; body: string }>;
-  thread: string;
-  question: string;
-}
-
-export const PACK_TOPICS: PackTopic[] = [
+export const CONTENT_PACKS: ContentPack[] = [
   {
     "id": "LOVE-01",
     "title": "유난히 부딪히는 달",

@@ -1,107 +1,105 @@
 /**
- * WebM 녹화 — canvas.captureStream + MediaRecorder.
- * 브라우저가 지원하지 않으면 호출한 쪽이 프레임 PNG 대안을 안내합니다.
+ * recorder.ts — 9:16 Canvas를 실제 영상 파일로 뽑습니다.
+ * MediaRecorder가 지원하는 코덱을 골라 MP4(가능하면) / WebM으로 저장합니다.
  */
-import { totalDuration } from '../render/timeline';
-import type { ContentPack } from './types';
-import { drawVideoFrame } from '../render/draw';
 
-/** 저장 파일 확장자 */
-export function extOf(mimeType: string): string {
-  return mimeType.includes('mp4') ? 'mp4' : 'webm';
+export function pickMimeType(): string {
+  if (typeof MediaRecorder === 'undefined') return '';
+  const candidates = [
+    'video/mp4;codecs=avc1.42E01E',
+    'video/mp4',
+    'video/webm;codecs=vp9',
+    'video/webm;codecs=vp8',
+    'video/webm',
+  ];
+  return candidates.find((type) => MediaRecorder.isTypeSupported(type)) ?? '';
+}
+
+export function extensionFor(mime: string): string {
+  return mime.includes('mp4') ? 'mp4' : 'webm';
+}
+
+export function recordingSupported(): boolean {
+  return typeof MediaRecorder !== 'undefined' && typeof HTMLCanvasElement !== 'undefined'
+    ? typeof HTMLCanvasElement.prototype.captureStream === 'function'
+    : false;
+}
+
+export interface RecordOptions {
+  canvas: HTMLCanvasElement;
+  /** 총 길이(ms) */
+  duration: number;
+  /** 매 프레임 그리기. t는 0~1 진행률 */
+  draw: (t: number, frame: number) => void;
+  fps?: number;
+  onProgress?: (ratio: number) => void;
 }
 
 export interface RecordResult {
   blob: Blob;
-  mimeType: string;
-  seconds: number;
+  mime: string;
+  duration: number;
 }
 
-export function pickMimeType(): string | null {
-  if (typeof MediaRecorder === 'undefined') return null;
-  const candidates = [
-    'video/webm;codecs=vp9,opus',
-    'video/webm;codecs=vp8,opus',
-    'video/webm;codecs=vp9',
-    'video/webm;codecs=vp8',
-    'video/webm',
-    // 사파리(아이폰)는 mp4만 받는 경우가 있어 함께 시도합니다.
-    'video/mp4;codecs=avc1,mp4a.40.2',
-    'video/mp4',
-  ];
-  return candidates.find((t) => {
-    try { return MediaRecorder.isTypeSupported(t); } catch { return false; }
-  }) ?? null;
-}
-
-export function canRecord(canvas: HTMLCanvasElement | null): boolean {
-  return Boolean(canvas && typeof canvas.captureStream === 'function' && pickMimeType());
-}
-
-export async function recordVideo(
-  canvas: HTMLCanvasElement,
-  pack: ContentPack,
-  opts: { fps?: number; onProgress?: (p: number) => void; audio?: MediaStream | null } = {},
-): Promise<RecordResult> {
-  const mimeType = pickMimeType();
-  if (!mimeType) throw new Error('이 브라우저는 영상 녹화를 지원하지 않아요.');
-  const fps = opts.fps ?? 30;
-  canvas.width = 1080;
-  canvas.height = 1920;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('캔버스를 찾지 못했어요.');
-
+/** 캔버스를 duration 동안 그리며 녹화합니다. */
+export function recordCanvas(options: RecordOptions): Promise<RecordResult> {
+  const { canvas, duration, draw, fps = 30, onProgress } = options;
+  if (!recordingSupported()) {
+    return Promise.reject(new Error('이 브라우저는 캔버스 녹화를 지원하지 않아요.'));
+  }
+  const mime = pickMimeType();
   const stream = canvas.captureStream(fps);
-  for (const track of opts.audio?.getAudioTracks() ?? []) stream.addTrack(track);
-
+  const recorder = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 6_000_000 } : undefined);
   const chunks: BlobPart[] = [];
-  const rec = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 6_000_000 });
-  rec.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+  recorder.ondataavailable = (event) => {
+    if (event.data && event.data.size > 0) chunks.push(event.data);
+  };
 
-  const total = totalDuration(pack.scenes);
-  const done = new Promise<Blob>((resolve) => {
-    rec.onstop = () => resolve(new Blob(chunks, { type: mimeType }));
-  });
+  return new Promise<RecordResult>((resolve, reject) => {
+    let frame = 0;
+    const start = performance.now();
+    let raf = 0;
 
-  const started = performance.now();
-  rec.start(250);
-  await new Promise<void>((resolve) => {
-    const tick = () => {
-      const t = (performance.now() - started) / 1000;
-      drawVideoFrame(ctx, pack, Math.min(t, total));
-      opts.onProgress?.(Math.min(1, t / total));
-      if (t >= total) { resolve(); return; }
-      requestAnimationFrame(tick);
+    const stop = () => {
+      cancelAnimationFrame(raf);
+      stream.getTracks().forEach((track) => track.stop());
+      if (recorder.state !== 'inactive') recorder.stop();
     };
-    requestAnimationFrame(tick);
+
+    recorder.onstop = () => {
+      const blob = new Blob(chunks, { type: mime || 'video/webm' });
+      if (blob.size === 0) {
+        reject(new Error('녹화된 데이터가 비어 있어요.'));
+        return;
+      }
+      resolve({ blob, mime: mime || 'video/webm', duration });
+    };
+
+    recorder.onerror = () => {
+      stop();
+      reject(new Error('녹화 중 오류가 났어요.'));
+    };
+
+    const tick = () => {
+      const elapsed = performance.now() - start;
+      const ratio = Math.min(1, elapsed / duration);
+      draw(ratio, frame);
+      frame += 1;
+      onProgress?.(ratio);
+      if (ratio >= 1) {
+        // 마지막 프레임이 들어가도록 잠깐 더 둡니다.
+        window.setTimeout(stop, 120);
+        return;
+      }
+      raf = requestAnimationFrame(tick);
+    };
+
+    recorder.start(200);
+    raf = requestAnimationFrame(tick);
   });
-  rec.stop();
-  for (const track of stream.getTracks()) track.stop();
-  const blob = await done;
-  return { blob, mimeType, seconds: total };
 }
 
-/** 녹화가 안 되는 브라우저용 — 장면 중간 프레임을 PNG로 뽑습니다 */
-export function exportFrames(
-  canvas: HTMLCanvasElement,
-  pack: ContentPack,
-  onFrame: (blob: Blob, name: string) => void,
-) {
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-  canvas.width = 1080;
-  canvas.height = 1920;
-  let t = 0;
-  pack.scenes.forEach((s, i) => {
-    const mid = t + s.dur / 2;
-    drawVideoFrame(ctx, pack, mid);
-    const name = `haemuri-reels-${pack.id}-${String(i + 1).padStart(2, '0')}.png`;
-    canvas.toBlob((b) => { if (b) onFrame(b, name); }, 'image/png');
-    t += s.dur;
-  });
-}
-
-export function downloadBlob(blob: Blob, filename: string) {
+export function downloadBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -109,5 +107,19 @@ export function downloadBlob(blob: Blob, filename: string) {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+export function downloadDataUrl(dataUrl: string, filename: string): void {
+  const a = document.createElement('a');
+  a.href = dataUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+export function safeFilename(text: string, fallback = 'haemuri'): string {
+  const cleaned = text.replace(/[\\/:*?"<>|\s]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
+  return cleaned.length > 0 ? cleaned.slice(0, 60) : fallback;
 }
