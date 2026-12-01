@@ -1088,6 +1088,100 @@ a {
   color: #2b2a25;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
+
+/* 움직이는 미리보기 */
+.pv-frame.live {
+  background: #20261f;
+}
+.pv-frame .pv-canvas,
+.pv-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pv-play {
+  position: absolute;
+  z-index: 7;
+  right: 10px;
+  bottom: 10px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 0;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.94);
+  color: #2b2a25;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+}
+.pv-play.on {
+  background: rgba(24, 28, 24, 0.62);
+  color: #fff;
+  backdrop-filter: blur(6px);
+}
+.pv-live {
+  position: absolute;
+  z-index: 7;
+  left: 10px;
+  bottom: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(18, 22, 18, 0.55);
+  color: #f4f7f0;
+  font-size: 9.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  backdrop-filter: blur(6px);
+}
+.side-head .pv-snd {
+  margin-left: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  border: 0;
+  cursor: pointer;
+  font-size: 9.5px;
+  font-weight: 600;
+  color: var(--muted);
+  background: #f2f0e9;
+}
+.side-head .pv-snd.on {
+  background: #eef3e9;
+  color: var(--green);
+}
+.pv-ctl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pv-ctl-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 0;
+  cursor: pointer;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #2b2a25;
+  background: #f2f0e9;
+}
+.pv-ctl-time {
+  margin-left: auto;
+  font-size: 10px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
 .pv-loading {
   position: absolute;
   inset: 0;
@@ -1503,49 +1597,247 @@ a {
 .x:hover {
   background: #f4f2ea;
 }
-.reels-stage {
-  position: relative;
-  width: 260px;
-  aspect-ratio: 9 / 16;
-  margin: 0 auto;
-  border-radius: 14px;
-  overflow: hidden;
-  background: #2e3a33;
+/* ── 릴스 만들기 · 실제로 재생되는 9:16 플레이어 ─────────── */
+.modal.modal-reels {
+  width: min(940px, 100%);
 }
-.reels-stage img {
+.modal-cols.reels {
+  grid-template-columns: 300px minmax(0, 1fr);
+  align-items: start;
+}
+.reel-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.reel-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #20261f;
+  box-shadow: 0 10px 30px rgba(26, 26, 23, 0.18);
+}
+.reel-canvas,
+.reel-video {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 18%;
+  background: #20261f;
 }
-.reels-stage .pv-pill {
-  bottom: auto;
-  top: 10px;
-}
-.reels-cap {
+.reel-badge {
   position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 26px;
-  text-align: center;
-  color: #fff;
-  font-size: 12.5px;
-  font-weight: 700;
-  line-height: 1.45;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
-  word-break: keep-all;
-}
-.reels-bar {
-  height: 3px;
-  background: rgba(255, 255, 255, 0.24);
+  top: 10px;
+  right: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
   border-radius: 999px;
-  overflow: hidden;
-  margin-top: 10px;
+  background: rgba(18, 22, 18, 0.55);
+  color: #f4f7f0;
+  font-size: 9.5px;
+  font-weight: 600;
+  backdrop-filter: blur(6px);
+  font-variant-numeric: tabular-nums;
 }
-.reels-bar > i {
+.reel-badge > i,
+.pv-live > i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #b9b6ac;
+}
+.reel-badge.on > i,
+.pv-live.on > i {
+  background: #ff6b5e;
+  animation: reelPulse 1.4s ease-in-out infinite;
+}
+@keyframes reelPulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+.reel-loading {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 50%;
+  text-align: center;
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, 0.75);
+}
+.reel-rec {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: rgba(12, 16, 12, 0.62);
+  color: #fff;
+  backdrop-filter: blur(2px);
+}
+.reel-rec b {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.reel-rec span {
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, 0.8);
+}
+.reel-rec i {
+  display: block;
+  width: 66%;
+  height: 3px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.24);
+  overflow: hidden;
+}
+.reel-rec i em {
   display: block;
   height: 100%;
   background: #fff;
+}
+.reel-back {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #2b2a25;
+  font-size: 10px;
+  font-weight: 600;
+  border: 0;
+  cursor: pointer;
+}
+.reel-track {
+  height: 16px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  touch-action: none;
+}
+.reel-track > .rail {
+  display: block;
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(26, 26, 23, 0.12);
+  overflow: hidden;
+}
+.reel-track > .rail > i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--brand);
+  border-radius: 999px;
+}
+.reel-ctl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.reel-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #f2f0e9;
+  color: #2b2a25;
+  border: 0;
+  cursor: pointer;
+}
+.reel-btn.main {
+  background: var(--ink);
+  color: #fff;
+}
+.reel-time {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.reel-time em {
+  font-style: normal;
+  font-weight: 500;
+  color: var(--muted);
+}
+.reel-voice {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 0;
+  cursor: pointer;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--muted);
+  background: #f2f0e9;
+}
+.reel-voice.on {
+  background: #eef3e9;
+  color: var(--green);
+  box-shadow: inset 0 0 0 1px rgba(46, 74, 59, 0.18);
+}
+.reel-play-big {
+  margin-top: 2px;
+}
+.reel-cut-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.reel-cut-chip {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--green);
+  background: #eef3e9;
+  border-radius: 999px;
+  padding: 3px 8px;
+}
+.reel-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.reel-tag {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--brand);
+  background: #fbecec;
+  border-radius: 5px;
+  padding: 2px 5px;
+  margin-left: 2px;
+}
+.reel-done {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #f7f5ee;
+  border: 1px solid var(--line);
+}
+.reel-done b {
+  font-size: 12px;
 }
 .timeline-mini {
   display: flex;
@@ -1554,22 +1846,30 @@ a {
   font-size: 11px;
   color: #6c6a62;
 }
-.timeline-mini div {
+.timeline-mini button {
   display: flex;
   gap: 8px;
   padding: 6px 8px;
   border-radius: 7px;
   background: #f8f7f1;
+  border: 0;
+  text-align: left;
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.45;
+  color: #6c6a62;
+  cursor: pointer;
 }
-.timeline-mini div.on {
+.timeline-mini button.on {
   background: #eef3e9;
   color: #33402f;
   font-weight: 600;
 }
-.timeline-mini i {
+.timeline-mini button i {
   font-style: normal;
   color: #a5a29a;
   min-width: 30px;
+  font-variant-numeric: tabular-nums;
 }
 
 /* 좁은 화면 */
@@ -1641,8 +1941,13 @@ a {
   .styles-grid,
   .row2fields,
   .modal-cols,
+  .modal-cols.reels,
   .two-col {
     grid-template-columns: 1fr;
+  }
+  .reel-frame {
+    max-width: 300px;
+    margin: 0 auto;
   }
   .palette-grid {
     grid-template-columns: 1fr 1fr;

@@ -115,22 +115,42 @@ export function nameFor(concept: Concept, gender: Gender): string {
   return gender === '남성' ? `${base} 도령` : `${base} 보살`;
 }
 
-const TONE_LINE: Record<ToneId, (name: string) => string> = {
-  bosal: (name) => `안녕하세요, ${name}이에요. 오늘 이야기 천천히 같이 풀어 볼게요.`,
-  doryeong: (name) => `${name}이라 하오. 오늘은 짧고 또렷하게 짚어 드리겠소.`,
-  counsel: (name) => `${name}입니다. 요즘 어떤 마음이 가장 먼저 떠오르시나요?`,
-  plain: (name) => `${name}입니다. 오늘은 세 가지만 순서대로 확인해 보겠습니다.`,
+/** 2번째 컷 — 시청자의 고민을 그대로 읽어 주며 이름을 밝힙니다(공감 + 궁금증 유지). */
+const TONE_OPEN: Record<ToneId, (name: string, worry: string) => string> = {
+  bosal: (name, worry) => `"${worry}" — 이 마음, 이유부터 볼게요. ${name}이에요.`,
+  doryeong: (name, worry) => `"${worry}" — 그 이유, 사주에 다 적혀 있소. ${name}이라 하오.`,
+  counsel: (name, worry) => `"${worry}" — 그 마음, 어디서 왔는지 같이 볼까요? ${name}입니다.`,
+  plain: (name, worry) => `"${worry}" — 이 마음의 이유를 사주에서 확인하겠습니다. ${name}입니다.`,
 };
 
+/** 6번째 컷 — 상세 풀이로 넘기는 CTA. */
+const TONE_CTA: Record<ToneId, (name: string) => string> = {
+  bosal: (name) => `더 정확한 건 여덟 글자를 봐야 알 수 있어요. 프로필 링크에서 ${name}이 무료로 봐 드릴게요.`,
+  doryeong: (name) => `정확한 것은 여덟 글자를 봐야 아오. 프로필 링크에서 보시오.`,
+  counsel: (name) => `당신 사주에서 이게 어디쯤인지, 프로필 링크에서 여덟 글자로 같이 확인해요.`,
+  plain: (name) => `정확한 위치는 생년월일 여덟 자로 확인합니다. 프로필 링크에서 무료로 보실 수 있습니다.`,
+};
+
+/**
+ * 릴스 대본 6컷 — 훅 → 공감 → 사주 풀이 3컷 → 구매(상세 풀이) 유도 CTA.
+ * 컷마다 화면(표정 5종)과 자막, 나레이션이 함께 넘어갑니다.
+ */
 export function buildScript(p: Project, concept: Concept, name: string): string[] {
-  const covers = concept.covers;
+  const [c0, c1, c2] = concept.covers;
+  const worry = concept.worry.replace(/\s+/g, ' ').trim();
   return [
-    TONE_LINE[p.tone](name),
-    `${concept.target}, ${concept.worry}.`,
-    `${covers[0]}부터 볼게요. 지금 상황을 한 줄로 적어 보시면 좋아요.`,
-    `다음은 ${covers[1]}. 여기서 기준이 하나만 달라져도 결과가 달라집니다.`,
-    `마지막은 ${covers[2]}. 오늘은 한 가지만 해 보세요.`,
-    '기억하세요. 사주는 정해진 답이 아니라, 고르는 기준을 알려 주는 지도예요.',
+    // 1 · 훅 — 시청자가 자기 얘기라고 멈추는 질문
+    concept.quote,
+    // 2 · 공감 + 이름
+    TONE_OPEN[p.tone](name, worry),
+    // 3 · 풀이 1 — 기질
+    `${c0}. 여덟 글자에서 이 자리는 기질이 먼저 드러나는 곳이에요.`,
+    // 4 · 풀이 2 — 기준
+    `${c1}. 기준이 하나만 달라져도 결과가 달라집니다.`,
+    // 5 · 풀이 3 — 오늘 할 한 가지(나머지는 앱으로 넘기는 열린 결말)
+    `${c2}. 오늘은 이것 하나만 해 보세요. 나머지는 아직 정하지 마시고요.`,
+    // 6 · CTA
+    TONE_CTA[p.tone](name),
   ];
 }
 

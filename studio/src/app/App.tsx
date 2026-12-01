@@ -118,7 +118,7 @@ export default function App() {
         {p.tab === 'account' && <Account />}
       </main>
 
-      {p.tab === 'studio' ? <PreviewPanel open={open} /> : <SideInfo tab={p.tab} />}
+      {p.tab === 'studio' ? <PreviewPanel open={open} paused={!!modal} /> : <SideInfo tab={p.tab} />}
 
       <footer className="statusbar">
         <span className="dot" />

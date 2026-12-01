@@ -1,9 +1,19 @@
 /** modals.tsx — 자막 넣기 · 릴스 만들기 · 이미지 크게 보기 · 대본 보기. */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../store';
 import { EXPRESSION_TILES, SUBTITLE_STYLES, type SubtitleStyleId } from '../data/styles';
 import { Icon } from '../icons';
-import { canRecord, renderReel } from '../lib/reels';
+import {
+  cutAt,
+  formatTime,
+  lineDurations,
+  recorderInfo,
+  recordReel,
+  totalSeconds,
+  type ReelAssets,
+} from '../lib/reels';
+import { useNarration, useReelClock, useReelImages } from '../lib/reelClock';
+import { ReelStage } from './ReelStage';
 
 export type Modal =
   | { kind: 'subtitle' }
@@ -24,7 +34,7 @@ export function ModalHost({ modal, close }: { modal: Modal; close: () => void })
   if (!modal) return null;
   return (
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && close()}>
-      <div className="modal" role="dialog" aria-modal="true">
+      <div className={`modal ${modal.kind === 'reels' ? 'modal-reels' : ''}`} role="dialog" aria-modal="true">
         {modal.kind === 'subtitle' && <SubtitleModal close={close} />}
         {modal.kind === 'reels' && <ReelsModal close={close} />}
         {modal.kind === 'script' && <ScriptModal close={close} />}
@@ -46,18 +56,6 @@ export function ModalHost({ modal, close }: { modal: Modal; close: () => void })
       </div>
     </div>
   );
-}
-
-function useVoices() {
-  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
-  useEffect(() => {
-    if (typeof speechSynthesis === 'undefined') return;
-    const load = () => setVoices(speechSynthesis.getVoices());
-    load();
-    speechSynthesis.addEventListener('voiceschanged', load);
-    return () => speechSynthesis.removeEventListener('voiceschanged', load);
-  }, []);
-  return useMemo(() => voices.filter((v) => v.lang.toLowerCase().startsWith('ko')), [voices]);
 }
 
 function SubtitleModal({ close }: { close: () => void }) {
@@ -155,7 +153,7 @@ function SubtitleModal({ close }: { close: () => void }) {
                 onChange={(e) => updateLine(e.target.value)}
                 placeholder="이 자막에 들어갈 문구를 적어 주세요"
               />
-              <span className="help">수정하면 미리보기와 릴스에 그대로 반영됩니다.</span>
+              <span className="help">수정하면 릴스의 컷·나레이션·자막에 그대로 반영됩니다.</span>
             </div>
           </div>
         </div>
@@ -165,7 +163,9 @@ function SubtitleModal({ close }: { close: () => void }) {
           원래 대본으로
         </button>
         <span className="spacer" />
-        <span className="muted tiny">자막 {script.length}줄 · {SUBTITLE_STYLES.find((s) => s.id === p.subtitleStyle)?.name} 스타일</span>
+        <span className="muted tiny">
+          자막 {script.length}줄 · {SUBTITLE_STYLES.find((s) => s.id === p.subtitleStyle)?.name} 스타일
+        </span>
         <button className="btn btn-dark" onClick={close}>
           적용
         </button>
@@ -180,128 +180,280 @@ function Toggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void 
       className={`toggle ${on ? 'on' : ''}`}
       onClick={() => onChange(!on)}
       aria-pressed={on}
-      aria-label="자막 표시 전환"
+      aria-label="전환"
     />
   );
 }
 
 function ReelsModal({ close }: { close: () => void }) {
-  const { p, set, script, displayName, palette } = useStore();
-  const tile = EXPRESSION_TILES.find((t) => t.id === p.pickedTile) ?? EXPRESSION_TILES[0];
-  const voices = useVoices();
-  const [playing, setPlaying] = useState(false);
-  const [active, setActive] = useState(0);
+  const { p, set, script, displayName, palette, concept } = useStore();
+  const tiles = EXPRESSION_TILES;
+  const srcs = useMemo(() => tiles.map((t) => t.img), [tiles]);
+  const images = useReelImages(srcs);
+
+  const durations = useMemo(() => lineDurations(script, p.rate), [script, p.rate]);
+  const total = totalSeconds(durations);
+  const starts = useMemo(() => {
+    let acc = 0;
+    return durations.map((d) => {
+      const s = acc;
+      acc += d;
+      return s;
+    });
+  }, [durations]);
+
+  const clock = useReelClock({ durations, autoPlay: true });
+  const { voices, speak, stop } = useNarration(p.voiceURI, p.rate);
+  const info = useMemo(() => recorderInfo(), []);
+
+  const [voiceOn, setVoiceOn] = useState(true);
   const [recording, setRecording] = useState(false);
-  const [savedUrl, setSavedUrl] = useState<string | null>(null);
-  const [note, setNote] = useState<string>('');
+  const [progress, setProgress] = useState(0);
+  const [clip, setClip] = useState<{ url: string; ext: 'mp4' | 'webm' } | null>(null);
+  const [note, setNote] = useState('');
 
+  const barRef = useRef<HTMLElement | null>(null);
+  const spoken = useRef(-1);
+
+  const assets = useMemo<ReelAssets>(
+    () => ({
+      images,
+      lines: p.subtitleOn ? script : [],
+      accent: palette.hex,
+      frame: palette.frame,
+      subtitleStyle: p.subtitleStyle,
+      filter: p.colorMode === 'keep' ? undefined : palette.filter,
+      watermark: '사주의점',
+    }),
+    [images, p.subtitleOn, script, palette, p.subtitleStyle, p.colorMode],
+  );
+
+  // 나레이션 — 컷이 바뀔 때마다 그 줄을 읽습니다. (기본 켜짐)
   useEffect(() => {
-    if (!playing) return;
-    const tick = window.setInterval(() => {
-      setActive((a) => {
-        if (a + 1 >= script.length) {
-          window.clearInterval(tick);
-          setPlaying(false);
-          return 0;
-        }
-        return a + 1;
-      });
-    }, 2400);
-    return () => window.clearInterval(tick);
-  }, [playing, script.length]);
-
-  const speak = () => {
-    if (typeof speechSynthesis === 'undefined') {
-      setNote('이 브라우저에서는 음성 읽기를 지원하지 않습니다.');
+    if (!voiceOn || !clock.playing) {
+      stop();
+      spoken.current = -1;
       return;
     }
-    speechSynthesis.cancel();
-    const voice = voices.find((v) => v.voiceURI === p.voiceURI) ?? voices[0];
-    script.forEach((line) => {
-      const u = new SpeechSynthesisUtterance(line);
-      u.lang = 'ko-KR';
-      u.rate = p.rate;
-      if (voice) u.voice = voice;
-      speechSynthesis.speak(u);
-    });
-    setNote('목소리로 대본을 읽습니다. (브라우저 음성)');
+    if (spoken.current === clock.cut) return;
+    spoken.current = clock.cut;
+    speak(script[clock.cut] ?? '');
+  }, [voiceOn, clock.playing, clock.cut, script, speak, stop]);
+
+  // 모달을 닫으면 소리도 끊습니다.
+  useEffect(
+    () => () => {
+      if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
+    },
+    [],
+  );
+
+  // 진행 바는 프레임마다 직접 채웁니다.
+  useEffect(
+    () =>
+      clock.onFrame((t) => {
+        const el = barRef.current;
+        if (el) el.style.width = `${total > 0 ? Math.min(100, (t / total) * 100) : 0}%`;
+      }),
+    [clock, total],
+  );
+
+  const seekTo = (t: number) => {
+    if (clip) setClip(null);
+    clock.seek(t);
+    stop();
+    const next = cutAt(t, durations).cut;
+    if (voiceOn && clock.playing) {
+      spoken.current = next;
+      speak(script[next] ?? '');
+    } else {
+      spoken.current = -1;
+    }
   };
 
-  const download = async () => {
+  const onTrack = (e: React.MouseEvent<HTMLDivElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    if (!box.width) return;
+    const ratio = Math.min(1, Math.max(0, (e.clientX - box.left) / box.width));
+    if (clip) setClip(null);
+    seekTo(ratio * total);
+  };
+
+  const makeVideo = async () => {
+    if (recording) return;
+    if (!info.ok) {
+      setNote('이 브라우저는 영상 저장을 지원하지 않습니다. 미리보기로 확인해 주세요.');
+      return;
+    }
+    clock.pause();
+    stop();
+    spoken.current = -1;
     setRecording(true);
-    setNote('릴스를 만들고 있습니다… (약 15초)');
+    setProgress(0);
+    setNote('화면이 끝까지 재생된 뒤 파일이 만들어집니다. 이 창을 닫지 마세요.');
     try {
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.src = tile.img;
-      await new Promise<void>((res, rej) => {
-        img.onload = () => res();
-        img.onerror = () => rej(new Error('image'));
-      }).catch(() => undefined);
-      const blob = await renderReel({
-        image: img.complete && img.naturalWidth ? img : null,
-        lines: script,
-        accent: palette.hex,
-        frame: palette.frame,
-        subtitleStyle: p.subtitleStyle,
-      });
-      if (!blob) {
-        setNote(canRecord() ? '릴스를 만들지 못했습니다. 미리보기로 확인해 주세요.' : '이 브라우저는 영상 저장을 지원하지 않아 미리보기만 재생합니다.');
+      const out = await recordReel(assets, durations, setProgress);
+      if (!out) {
+        setNote('영상을 만들지 못했습니다. 미리보기로 확인해 주세요.');
         return;
       }
-      const url = URL.createObjectURL(blob);
-      setSavedUrl(url);
+      if (clip) URL.revokeObjectURL(clip.url);
+      const url = URL.createObjectURL(out.blob);
+      setClip({ url, ext: out.ext });
+      const file = `사주의점_${displayName.replace(/\s+/g, '_')}_${concept.id}.${out.ext}`;
       const a = document.createElement('a');
       a.href = url;
-      a.download = `사주의점_${displayName.replace(/\s+/g, '_')}.webm`;
+      a.download = file;
       a.click();
-      setNote('릴스를 저장했습니다. (webm · 720×1280)');
+      setNote(`${out.ext.toUpperCase()} 파일을 만들었습니다. (720×1280 · ${formatTime(out.seconds)}) 아래에서 바로 재생해 보세요.`);
     } finally {
       setRecording(false);
     }
   };
 
+  const fileName = `사주의점_${displayName.replace(/\s+/g, '_')}_${concept.id}.${clip?.ext ?? info.ext}`;
+  const loading = images.every((i) => !i);
+
   return (
     <>
       <div className="modal-head">
         <b>릴스 만들기</b>
-        <span>세로 9:16 · 자막 {script.length}줄</span>
+        <span>
+          세로 9:16 · 대본 {script.length}줄 · {formatTime(total)}
+        </span>
         <span className="spacer" />
         <button className="x" onClick={close} aria-label="닫기">
           <Icon name="close" />
         </button>
       </div>
+
       <div className="modal-body">
-        <div className="modal-cols">
-          <div>
-            <div className="reels-stage">
-              <img
-                src={tile.img}
-                alt=""
-                style={{
-                  filter: p.colorMode === 'keep' ? undefined : palette.filter,
-                  transform: playing ? 'scale(1.04)' : 'none',
-                  transition: 'transform 12s linear',
+        <div className="modal-cols reels">
+          <div className="reel-col">
+            <div className="reel-frame">
+              {clip ? (
+                <video className="reel-video" src={clip.url} controls playsInline autoPlay loop />
+              ) : (
+                <ReelStage
+                  images={images}
+                  lines={assets.lines}
+                  durations={durations}
+                  accent={palette.hex}
+                  frame={palette.frame}
+                  subtitleStyle={p.subtitleStyle}
+                  filter={assets.filter}
+                  watermark="사주의점"
+                  subscribe={clock.onFrame}
+                />
+              )}
+              {!clip && (
+                <span className={`reel-badge ${clock.playing ? 'on' : ''}`}>
+                  <i />
+                  {clock.playing ? `재생 중 ${formatTime(clock.label)}` : '일시정지'}
+                </span>
+              )}
+              {!clip && loading && <span className="reel-loading">사진 불러오는 중…</span>}
+              {recording && (
+                <div className="reel-rec">
+                  <b>{Math.round(progress * 100)}%</b>
+                  <span>영상을 만들고 있어요</span>
+                  <i>
+                    <em style={{ width: `${Math.round(progress * 100)}%` }} />
+                  </i>
+                </div>
+              )}
+              {clip && (
+                <button className="reel-back" onClick={() => setClip(null)}>
+                  <Icon name="film" size={13} /> 미리보기로
+                </button>
+              )}
+            </div>
+
+            <div
+              className="reel-track"
+              onMouseDown={onTrack}
+              role="slider"
+              aria-label="재생 위치"
+              aria-valuemin={0}
+              aria-valuemax={Math.round(total)}
+              aria-valuenow={Math.round(clock.label)}
+              tabIndex={0}
+            >
+              <span className="rail">
+                <i ref={barRef} />
+              </span>
+            </div>
+
+            <div className="reel-ctl">
+              <button
+                className="reel-btn main"
+                aria-label={clock.playing ? '일시정지' : '재생'}
+                onClick={() => {
+                  if (clip) setClip(null);
+                  clock.toggle();
                 }}
-              />
-              {p.subtitleOn && <div className={`pv-cap ${p.subtitleStyle}`}>{script[active]}</div>}
-              <span className="pv-pill">{displayName}</span>
-            </div>
-            <div className="reels-bar">
-              <i style={{ width: `${((active + (playing ? 0.5 : 0)) / script.length) * 100}%` }} />
-            </div>
-            <div className="row" style={{ marginTop: 10 }}>
-              <button className="btn" onClick={() => setPlaying((v) => !v)}>
-                <Icon name={playing ? 'pause' : 'play'} size={14} />
-                {playing ? '일시정지' : '미리보기 재생'}
+              >
+                <Icon name={clock.playing ? 'pause' : 'play'} size={16} />
               </button>
-              <button className="btn" onClick={speak}>
+              <button
+                className="reel-btn"
+                aria-label="처음부터"
+                onClick={() => {
+                  if (clip) setClip(null);
+                  stop();
+                  spoken.current = -1;
+                  clock.restart();
+                }}
+              >
+                <Icon name="clock" size={15} />
+              </button>
+              <span className="reel-time">
+                {formatTime(clock.label)} <em>/ {formatTime(total)}</em>
+              </span>
+              <span className="spacer" />
+              <button
+                className={`reel-voice ${voiceOn ? 'on' : ''}`}
+                aria-pressed={voiceOn}
+                onClick={() => setVoiceOn((v) => !v)}
+              >
                 <Icon name="mic" size={14} />
-                음성으로 읽기
+                음성 {voiceOn ? '켜짐' : '꺼짐'}
               </button>
+            </div>
+
+            <button
+              className="btn btn-dark btn-block reel-play-big"
+              onClick={() => {
+                setClip(null);
+                setVoiceOn(true);
+                stop();
+                spoken.current = -1;
+                clock.restart();
+              }}
+            >
+              <Icon name="play" size={14} />
+              목소리와 함께 처음부터 재생
+            </button>
+
+            <div className="reel-cut-line">
+              <span className="reel-cut-chip">{tiles[clock.cut % tiles.length]?.label ?? '정면'} 컷</span>
+              <span className="muted tiny">{concept.title}</span>
             </div>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+
+          <div className="reel-side">
+            <div className="field">
+              <span className="label">
+                나레이션 <b className="reel-tag">한국어 TTS</b>
+              </span>
+              <div className="row">
+                <Toggle on={voiceOn} onChange={setVoiceOn} />
+                <span className="help">
+                  {voiceOn ? '컷이 바뀔 때마다 대본을 목소리로 읽습니다.' : '목소리 없이 자막으로만 재생합니다.'}
+                </span>
+              </div>
+            </div>
+
             <div className="field">
               <span className="label">목소리</span>
               <select
@@ -318,8 +470,11 @@ function ReelsModal({ close }: { close: () => void }) {
               </select>
               <span className="help">브라우저에 설치된 한국어 음성을 씁니다.</span>
             </div>
+
             <div className="field">
-              <span className="label">말 속도 · {p.rate.toFixed(1)}배</span>
+              <span className="label">
+                말 속도 · {p.rate.toFixed(1)}배 <span className="muted tiny">컷 길이도 함께 바뀝니다</span>
+              </span>
               <input
                 type="range"
                 min={0.7}
@@ -329,32 +484,70 @@ function ReelsModal({ close }: { close: () => void }) {
                 onChange={(e) => set({ rate: Number(e.target.value) })}
               />
             </div>
-            <div className="timeline-mini">
-              {script.map((line, i) => (
-                <div key={i} className={i === active ? 'on' : ''}>
-                  <i>{i + 1}</i>
-                  <span>{line}</span>
+
+            <div className="field">
+              <span className="label">자막</span>
+              <div className="row" style={{ flexWrap: 'wrap' }}>
+                <Toggle on={p.subtitleOn} onChange={(v) => set({ subtitleOn: v })} />
+                <div className="chips">
+                  {SUBTITLE_STYLES.map((s) => (
+                    <button
+                      key={s.id}
+                      className={`chip ${p.subtitleStyle === s.id ? 'on' : ''}`}
+                      onClick={() => set({ subtitleStyle: s.id as SubtitleStyleId })}
+                      title={s.desc}
+                    >
+                      {s.name}
+                    </button>
+                  ))}
                 </div>
-              ))}
+              </div>
             </div>
+
+            <div className="field">
+              <span className="label">
+                대본 {script.length}줄 <span className="muted tiny">줄을 누르면 그 컷부터 재생</span>
+              </span>
+              <div className="timeline-mini">
+                {script.map((line, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    className={i === clock.cut ? 'on' : ''}
+                    onClick={() => seekTo(starts[i] + 0.01)}
+                  >
+                    <i>{formatTime(starts[i])}</i>
+                    <span>{line}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
             {note && <span className="help">{note}</span>}
-            {savedUrl && (
-              <a className="link" href={savedUrl} download={`사주의점_${displayName}.webm`}>
-                방금 만든 파일 다시 받기
-              </a>
+            {clip && (
+              <div className="reel-done">
+                <b>영상이 만들어졌습니다</b>
+                <span className="help">
+                  위 화면에서 바로 재생됩니다. 파일은 {clip.ext.toUpperCase()} · {formatTime(total)} · 720×1280.
+                </span>
+                <a className="btn btn-block" href={clip.url} download={fileName}>
+                  <Icon name="download" size={14} /> {fileName} 다시 받기
+                </a>
+              </div>
             )}
           </div>
         </div>
       </div>
+
       <div className="modal-foot">
-        <button className="btn" onClick={() => set({ subtitleOn: !p.subtitleOn })}>
-          자막 {p.subtitleOn ? '끄기' : '켜기'}
-        </button>
+        <span className="muted tiny">
+          720×1280 · 30fps · {formatTime(total)} ·{' '}
+          {info.ok ? `${info.label}로 저장 (이 브라우저)` : '이 브라우저는 영상 저장을 지원하지 않습니다'}
+        </span>
         <span className="spacer" />
-        <span className="muted tiny">720×1280 · 30fps · 약 {Math.round(script.length * 2.4)}초</span>
-        <button className="btn btn-dark" onClick={download} disabled={recording}>
-          <Icon name="download" size={14} />
-          {recording ? '만드는 중…' : 'WebM 내려받기'}
+        <button className="btn btn-dark" onClick={makeVideo} disabled={recording}>
+          <Icon name="film" size={14} />
+          {recording ? `영상 만드는 중… ${Math.round(progress * 100)}%` : `영상 만들기 (${info.label})`}
         </button>
       </div>
     </>
@@ -368,7 +561,9 @@ function ScriptModal({ close }: { close: () => void }) {
     <>
       <div className="modal-head">
         <b>대본</b>
-        <span>{concept.title} · {displayName}</span>
+        <span>
+          {concept.title} · {displayName}
+        </span>
         <span className="spacer" />
         <button className="x" onClick={close} aria-label="닫기">
           <Icon name="close" />
@@ -383,7 +578,9 @@ function ScriptModal({ close }: { close: () => void }) {
             </div>
           ))}
         </div>
-        <p className="help">대본은 고른 콘셉트·이름·말투에 맞춰 만들어집니다. 「자막 넣기」에서 줄마다 고칠 수 있습니다.</p>
+        <p className="help">
+          대본은 고른 콘셉트·이름·말투에 맞춰 만들어집니다. 「자막 넣기」에서 줄마다 고칠 수 있습니다.
+        </p>
       </div>
       <div className="modal-foot">
         <span className="muted tiny">{script.join(' ').length}자</span>
