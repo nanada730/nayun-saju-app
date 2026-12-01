@@ -17,19 +17,15 @@ type Order = {
   memo?: string;
 };
 
-const ORDERS: Order[] = [
-  { id: 'ORD-241201-0183', product: '썸에서 연인으로 보살', buyer: 'leedo**', amount: 12900, state: '제작 중', at: '12-01 18:22', memo: '영상 3편 중 1편 완료 · 자막 검수 중' },
-  { id: 'ORD-241201-0182', product: '소개팅 인연풀이 도사', buyer: 'sujin**', amount: 14900, state: '결제 완료', at: '12-01 17:41', memo: '인물 생성 대기' },
-  { id: 'ORD-241201-0181', product: '부부 돈 대화 보살', buyer: 'minjae**', amount: 19900, state: '전달 완료', at: '12-01 15:08', memo: '리포트·릴스 전달 완료' },
-  { id: 'ORD-241130-0176', product: '이직 타이밍 도령', buyer: 'hyeon**', amount: 12900, state: '환불 요청', at: '11-30 21:12', memo: '「사연과 다른 내용」 환불 요청 접수' },
-  { id: 'ORD-241130-0175', product: '썸에서 연인으로 보살', buyer: 'yerin**', amount: 12900, state: '전달 완료', at: '11-30 19:55' },
-];
+/** 아직 판매를 시작하지 않아 실제 주문은 0건입니다. 주문이 들어오면 이 목록에만 쌓입니다. */
+const ORDERS: Order[] = [];
 
 export function Orders() {
   const [filter, setFilter] = useState<'전체' | Order['state']>('전체');
-  const [sel, setSel] = useState<string | null>(ORDERS[0].id);
+  const [sel, setSel] = useState<string | null>(null);
   const list = ORDERS.filter((o) => filter === '전체' || o.state === filter);
-  const order = ORDERS.find((o) => o.id === sel);
+  const order = ORDERS.find((o) => o.id === sel) ?? null;
+  const countOf = (s: Order['state']) => ORDERS.filter((o) => o.state === s).length;
   const badge = (s: Order['state']) =>
     s === '전달 완료' ? 'ok' : s === '제작 중' ? 'wait' : s === '환불 요청' ? 'new' : 'hold';
 
@@ -42,16 +38,25 @@ export function Orders() {
 
       <div className="stat-row">
         <div className="stat">
-          <span>오늘 주문</span>
-          <b>3<i>건</i></b>
+          <span>전체 주문</span>
+          <b>
+            {ORDERS.length}
+            <i>건</i>
+          </b>
         </div>
         <div className="stat">
           <span>제작 중</span>
-          <b>1<i>건</i></b>
+          <b>
+            {countOf('제작 중')}
+            <i>건</i>
+          </b>
         </div>
         <div className="stat">
           <span>환불 요청</span>
-          <b>1<i>건</i></b>
+          <b>
+            {countOf('환불 요청')}
+            <i>건</i>
+          </b>
         </div>
       </div>
 
@@ -65,32 +70,41 @@ export function Orders() {
           <span className="spacer" />
           <span className="muted tiny">{list.length}건</span>
         </div>
-        <table className="table">
-          <thead>
-            <tr>
-              <th>주문번호</th>
-              <th>상품</th>
-              <th>구매자</th>
-              <th>금액</th>
-              <th>상태</th>
-              <th>주문일</th>
-            </tr>
-          </thead>
-          <tbody>
-            {list.map((o) => (
-              <tr key={o.id} onClick={() => setSel(o.id)} style={{ cursor: 'pointer' }}>
-                <td style={{ fontVariantNumeric: 'tabular-nums' }}>{o.id}</td>
-                <td>{o.product}</td>
-                <td>{o.buyer}</td>
-                <td>{won(o.amount)}</td>
-                <td>
-                  <span className={`badge ${badge(o.state)}`}>{o.state}</span>
-                </td>
-                <td className="muted">{o.at}</td>
+        {list.length === 0 ? (
+          <div className="empty-block">
+            <p style={{ margin: 0, fontWeight: 600, color: '#6d6a61' }}>아직 들어온 주문이 없어요.</p>
+            <p style={{ margin: '6px 0 0' }}>
+              상품을 등록하고 판매를 시작하면 여기에 실제 주문이 쌓입니다.
+            </p>
+          </div>
+        ) : (
+          <table className="table">
+            <thead>
+              <tr>
+                <th>주문번호</th>
+                <th>상품</th>
+                <th>구매자</th>
+                <th>금액</th>
+                <th>상태</th>
+                <th>주문일</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {list.map((o) => (
+                <tr key={o.id} onClick={() => setSel(o.id)} style={{ cursor: 'pointer' }}>
+                  <td style={{ fontVariantNumeric: 'tabular-nums' }}>{o.id}</td>
+                  <td>{o.product}</td>
+                  <td>{o.buyer}</td>
+                  <td>{won(o.amount)}</td>
+                  <td>
+                    <span className={`badge ${badge(o.state)}`}>{o.state}</span>
+                  </td>
+                  <td className="muted">{o.at}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </section>
 
       {order && (
@@ -124,11 +138,8 @@ export function Orders() {
 
 /* ── 정산 관리 ─────────────────────────────────────────── */
 export function Settlement() {
-  const rows = [
-    { d: '12-01', item: '카드·간편결제 17건', amount: 231400, fee: -23140, net: 208260 },
-    { d: '11-30', item: '카드·간편결제 12건', amount: 164800, fee: -16480, net: 148320 },
-    { d: '11-29', item: '카드·간편결제 9건', amount: 118900, fee: -11890, net: 107010 },
-  ];
+  /** 판매가 시작되면 채워집니다. 지금은 실제 정산 기록이 없습니다. */
+  const rows: { d: string; item: string; amount: number; fee: number; net: number }[] = [];
   return (
     <div className="main-inner">
       <div className="page-head">
@@ -141,19 +152,19 @@ export function Settlement() {
       <div className="note-banner">
         <Icon name="clock" size={15} />
         <span>
-          정산 관리는 <b>준비 중</b>입니다. 지금까지의 판매 기록은 그대로 쌓이고 있으며, 열리면 최근 3개월 정산이
-          자동으로 채워집니다. 정산 주기는 매주 화요일, 지급은 영업일 3일 이내로 예정되어 있습니다.
+          정산 관리는 <b>준비 중</b>입니다. 판매가 시작되면 주문·정산 기록이 이곳에 쌓이고, 열리면 최근 3개월
+          정산이 자동으로 채워집니다. 정산 주기는 매주 화요일, 지급은 영업일 3일 이내로 예정되어 있습니다.
         </span>
       </div>
 
       <div className="stat-row">
         <div className="stat">
           <span>이번 달 예상 정산</span>
-          <b style={{ filter: 'blur(5px)' }}>{won(1284000)}</b>
+          <b>{won(0)}</b>
         </div>
         <div className="stat">
           <span>지급 예정일</span>
-          <b style={{ fontSize: 16 }}>12월 16일 (화)</b>
+          <b style={{ fontSize: 16 }}>계좌 등록 후 안내</b>
         </div>
         <div className="stat">
           <span>수수료율</span>
@@ -178,17 +189,28 @@ export function Settlement() {
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
-              <tr key={r.d}>
-                <td>{r.d}</td>
-                <td>{r.item}</td>
-                <td>{won(r.amount)}</td>
-                <td className="muted">{won(r.fee)}</td>
-                <td>
-                  <b>{won(r.net)}</b>
+            {rows.length === 0 ? (
+              <tr>
+                <td colSpan={5} style={{ padding: 0, borderBottom: 0 }}>
+                  <div className="empty-block" style={{ margin: '10px 0' }}>
+                    <p style={{ margin: 0, fontWeight: 600, color: '#6d6a61' }}>아직 정산 내역이 없어요.</p>
+                    <p style={{ margin: '6px 0 0' }}>판매가 시작되면 정산 기록이 여기에 쌓입니다.</p>
+                  </div>
                 </td>
               </tr>
-            ))}
+            ) : (
+              rows.map((r) => (
+                <tr key={r.d}>
+                  <td>{r.d}</td>
+                  <td>{r.item}</td>
+                  <td>{won(r.amount)}</td>
+                  <td className="muted">{won(r.fee)}</td>
+                  <td>
+                    <b>{won(r.net)}</b>
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
         <div style={{ textAlign: 'center', marginTop: 14 }}>
@@ -207,8 +229,6 @@ export function Ads() {
   const [budget, setBudget] = useState(30000);
   const [days, setDays] = useState(7);
   const [note, setNote] = useState('');
-  const reach = Math.round((budget / 1000) * 118);
-  const clicks = Math.round(reach * 0.032);
 
   return (
     <div className="main-inner">
@@ -279,22 +299,22 @@ export function Ads() {
               <Icon name="users" size={16} />
               <div>
                 <b>도달</b>
-                <span>하루 기준</span>
+                <span>계정을 연결하면 실제 값이 표시됩니다</span>
               </div>
-              <span className="num">{reach.toLocaleString('ko-KR')}</span>
+              <span className="num">—</span>
             </div>
             <div className="kpi">
               <Icon name="chart" size={16} />
               <div>
                 <b>링크 클릭</b>
-                <span>CTR 3.2% 가정</span>
+                <span>계정을 연결하면 실제 값이 표시됩니다</span>
               </div>
-              <span className="num">{clicks}</span>
+              <span className="num">—</span>
             </div>
             <div className="kpi">
               <Icon name="wallet" size={16} />
               <div>
-                <b>총 지출</b>
+                <b>예상 총 지출</b>
                 <span>
                   {days}일 × {won(budget)}
                 </span>
@@ -302,6 +322,10 @@ export function Ads() {
               <span className="num">{won(budget * days)}</span>
             </div>
           </div>
+          <p className="help" style={{ marginTop: 10 }}>
+            지출은 입력한 예산으로 계산한 값입니다. 도달·클릭 같은 성과는 Meta 광고 계정을 연결한 뒤에 실제
+            기록으로 표시됩니다.
+          </p>
           <button
             className="btn btn-dark btn-block btn-lg"
             style={{ marginTop: 12 }}

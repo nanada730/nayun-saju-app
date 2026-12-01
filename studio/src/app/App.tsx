@@ -143,17 +143,17 @@ function SideInfo({ tab }: { tab: TabId }) {
             <Icon name="box" size={16} />
             <div>
               <b>판매 중</b>
-              <span>상품 3개</span>
+              <span>등록한 상품</span>
             </div>
-            <span className="num">3</span>
+            <span className="num">0</span>
           </div>
           <div className="kpi">
             <Icon name="wallet" size={16} />
             <div>
               <b>이번 달 매출</b>
-              <span>12월 누적</span>
+              <span>판매 시작 전</span>
             </div>
-            <span className="num">189만</span>
+            <span className="num">0원</span>
           </div>
         </div>
         <div className="note-banner">
@@ -186,9 +186,9 @@ function SideInfo({ tab }: { tab: TabId }) {
             <Icon name="doc" size={16} />
             <div>
               <b>검수 대기</b>
-              <span>중복 1 · 민감 1</span>
+              <span>받은 사연 없음</span>
             </div>
-            <span className="num">4</span>
+            <span className="num">0</span>
           </div>
         </div>
         <div className="note-banner">
@@ -204,9 +204,9 @@ function SideInfo({ tab }: { tab: TabId }) {
             <Icon name="cart" size={16} />
             <div>
               <b>오늘 주문</b>
-              <span>제작 1 · 전달 1</span>
+              <span>판매 시작 전</span>
             </div>
-            <span className="num">3</span>
+            <span className="num">0</span>
           </div>
           <div className="kpi">
             <Icon name="clock" size={16} />
@@ -214,7 +214,7 @@ function SideInfo({ tab }: { tab: TabId }) {
               <b>환불 요청</b>
               <span>24시간 내 답변</span>
             </div>
-            <span className="num">1</span>
+            <span className="num">0</span>
           </div>
         </div>
       </>
@@ -230,7 +230,7 @@ function SideInfo({ tab }: { tab: TabId }) {
             <Icon name="wallet" size={16} />
             <div>
               <b>지급 예정</b>
-              <span>12월 16일 (화)</span>
+              <span>정산 계좌 등록 후 안내</span>
             </div>
           </div>
         </div>
@@ -283,13 +283,13 @@ function SideInfo({ tab }: { tab: TabId }) {
             <Icon name="spark" size={16} />
             <div>
               <b>이번 달 생성</b>
-              <span>이미지 128 · 영상 24</span>
+              <span>이미지 0 · 영상 0</span>
             </div>
           </div>
         </div>
         <div className="note-banner">
           <Icon name="wallet" size={15} />
-          <span>무료 플랜은 매달 16일에 갱신됩니다.</span>
+          <span>무료 플랜은 매달 이미지 300장·영상 50편까지 쓸 수 있습니다.</span>
         </div>
       </>
     ),

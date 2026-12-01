@@ -55,17 +55,17 @@ export function Account() {
           </div>
           <div className="side-meta" style={{ paddingTop: 10 }}>
             <div className="kv">
-              이번 달 이미지 생성<b>128 / 300</b>
+              이번 달 이미지 생성<b>0 / 300</b>
             </div>
             <div className="kv">
-              이번 달 영상 생성<b>24 / 50</b>
+              이번 달 영상 생성<b>0 / 50</b>
             </div>
           </div>
           <div className="progress" style={{ marginTop: 10 }}>
-            <i style={{ width: '42%' }} />
+            <i style={{ width: '0%' }} />
           </div>
           <p className="help" style={{ marginTop: 6 }}>
-            무료 플랜은 매달 300장·50편까지 만들 수 있습니다. 다음 갱신일은 12월 16일입니다.
+            무료 플랜은 매달 300장·50편까지 만들 수 있습니다. 사용한 만큼 여기에 표시됩니다.
           </p>
         </section>
 

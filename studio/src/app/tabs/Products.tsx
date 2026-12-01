@@ -14,12 +14,8 @@ type Product = {
   revenue: number;
 };
 
-const INITIAL: Product[] = [
-  { id: 'pr-01', conceptId: 'love-01', price: 12900, onSale: true, sold: 64, revenue: 825600 },
-  { id: 'pr-02', conceptId: 'love-02', price: 14900, onSale: true, sold: 41, revenue: 610900 },
-  { id: 'pr-03', conceptId: 'marriage-04', price: 19900, onSale: true, sold: 23, revenue: 457700 },
-  { id: 'pr-04', conceptId: 'work-01', price: 12900, onSale: false, sold: 0, revenue: 0 },
-];
+/** 아직 등록한 상품이 없습니다. 상품을 등록하면 그때부터 판매 수량·매출이 쌓입니다. */
+const INITIAL: Product[] = [];
 
 export function Products() {
   const { set, p } = useStore();
@@ -78,41 +74,55 @@ export function Products() {
             </tr>
           </thead>
           <tbody>
-            {items.map((it, i) => {
-              const c = CONCEPTS.find((x) => x.id === it.conceptId)!;
-              return (
-                <tr key={it.id}>
-                  <td>
-                    <div className="cellflex">
-                      <img className="thumb-sm" src={EXPRESSION_TILES[i % 4].img} alt="" />
-                      <div>
-                        <b>{c.title}</b>
-                        <span>
-                          {categoryLabel(c.cat)} · {c.title.includes('부부') ? '리포트+릴스' : '릴스 3편'}
-                        </span>
+            {items.length === 0 ? (
+              <tr>
+                <td colSpan={5} style={{ padding: 0, borderBottom: 0 }}>
+                  <div className="empty-block" style={{ margin: '10px 0' }}>
+                    <p style={{ margin: 0, fontWeight: 600, color: '#6d6a61' }}>아직 등록한 상품이 없어요.</p>
+                    <p style={{ margin: '6px 0 0' }}>
+                      「AI 상황 스튜디오」에서 콘셉트를 만들고 판매를 시작하면, 상품과 판매 현황이 여기에
+                      표시됩니다.
+                    </p>
+                  </div>
+                </td>
+              </tr>
+            ) : (
+              items.map((it, i) => {
+                const c = CONCEPTS.find((x) => x.id === it.conceptId)!;
+                return (
+                  <tr key={it.id}>
+                    <td>
+                      <div className="cellflex">
+                        <img className="thumb-sm" src={EXPRESSION_TILES[i % 4].img} alt="" />
+                        <div>
+                          <b>{c.title}</b>
+                          <span>
+                            {categoryLabel(c.cat)} · {c.title.includes('부부') ? '리포트+릴스' : '릴스 3편'}
+                          </span>
+                        </div>
                       </div>
-                    </div>
-                  </td>
-                  <td>{won(it.price)}</td>
-                  <td>{it.sold}건</td>
-                  <td>{won(it.revenue)}</td>
-                  <td>
-                    <button
-                      className="row"
-                      style={{ gap: 6 }}
-                      onClick={() =>
-                        setItems((prev) =>
-                          prev.map((x) => (x.id === it.id ? { ...x, onSale: !x.onSale } : x)),
-                        )
-                      }
-                    >
-                      <span className={`toggle ${it.onSale ? 'on' : ''}`} />
-                      <span className="tiny muted">{it.onSale ? '판매 중' : '중지'}</span>
-                    </button>
-                  </td>
-                </tr>
-              );
-            })}
+                    </td>
+                    <td>{won(it.price)}</td>
+                    <td>{it.sold}건</td>
+                    <td>{won(it.revenue)}</td>
+                    <td>
+                      <button
+                        className="row"
+                        style={{ gap: 6 }}
+                        onClick={() =>
+                          setItems((prev) =>
+                            prev.map((x) => (x.id === it.id ? { ...x, onSale: !x.onSale } : x)),
+                          )
+                        }
+                      >
+                        <span className={`toggle ${it.onSale ? 'on' : ''}`} />
+                        <span className="tiny muted">{it.onSale ? '판매 중' : '중지'}</span>
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
           </tbody>
         </table>
       </section>

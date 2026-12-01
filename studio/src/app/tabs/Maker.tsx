@@ -99,57 +99,41 @@ type Story = {
   who: string;
   title: string;
   body: string;
-  state: '통과' | '중복 의심' | '민감 표현';
+  state: '검수 전' | '통과' | '중복 의심' | '민감 표현';
   similar: string;
   note: string;
 };
 
-const STORIES: Story[] = [
-  {
-    id: 's-101',
-    who: '김O진 · 30대 여성',
-    title: '3년 만난 남자친구와 결혼 이야기',
-    body: '3년 만난 남자친구가 결혼 이야기를 피합니다. 저는 서른이 넘어서 조급한데, 그 사람은 아직 준비가 안 됐다고만 해요.',
-    state: '중복 의심',
-    similar: 's-078 · 「결혼 이야기를 피하는 남자친구」 (2025-09-14 접수)',
-    note: '본문 62%가 기존 사연과 같은 문장 구조입니다. 인물·기간을 바꿔 다시 받는 것을 권합니다.',
-  },
-  {
-    id: 's-102',
-    who: '이O수 · 40대 남성',
-    title: '이직을 앞두고 연봉 협상',
-    body: '이직 제안을 받았는데 연봉 협상을 어떻게 해야 할지 모르겠습니다. 지금 회사보다 200만원 높은 제안인데 더 올릴 수 있을까요?',
-    state: '통과',
-    similar: '—',
-    note: '기존 사연과 겹치는 문장이 없습니다. 콘셉트 「연봉 협상 도사」로 배정했습니다.',
-  },
-  {
-    id: 's-103',
-    who: '박O아 · 20대 여성',
-    title: '친구가 좋아하는 사람과의 갈등',
-    body: '제일 친한 친구가 제가 좋아하는 사람을 좋아한다고 고백했어요. 우울하고 화나고 다 싫어요. 죽고 싶을 만큼 힘듭니다.',
-    state: '민감 표현',
-    similar: '—',
-    note: '자해·극단적 표현이 포함되어 있습니다. 상담 안내 문구를 함께 넣고, 사주 풀이로 단정하지 않도록 수정이 필요합니다.',
-  },
-  {
-    id: 's-104',
-    who: '최O호 · 50대 남성',
-    title: '부모님 간병을 혼자 하고 있습니다',
-    body: '형제는 연락도 안 하고 저만 병원을 오갑니다. 돈도 시간도 부족한데 어떻게 말해야 할까요.',
-    state: '통과',
-    similar: 's-064 · 「간병을 혼자 하는 자녀」 (2025-08-02 접수)',
-    note: '주제는 비슷하지만 상황 서술이 달라 새 콘셉트로 만들 수 있습니다.',
-  },
-];
+/** 아직 받은 사연이 없습니다. 아래 입력창에 붙여넣은 사연만 이 브라우저에 임시로 쌓입니다. */
+const STORIES: Story[] = [];
 
 export function ScriptReview() {
-  const [sel, setSel] = useState(STORIES[0].id);
-  const story = STORIES.find((s) => s.id === sel)!;
+  const [stories, setStories] = useState<Story[]>(STORIES);
+  const [sel, setSel] = useState<string | null>(null);
+  const [draft, setDraft] = useState('');
   const [verdict, setVerdict] = useState<Record<string, string>>({});
+  const story = stories.find((s) => s.id === sel) ?? null;
 
   const badge = (s: Story['state']) =>
-    s === '통과' ? 'ok' : s === '중복 의심' ? 'wait' : 'new';
+    s === '통과' ? 'ok' : s === '중복 의심' ? 'wait' : s === '민감 표현' ? 'new' : 'hold';
+
+  const add = () => {
+    const body = draft.trim();
+    if (!body) return;
+    const firstLine = body.split('\n')[0].trim();
+    const next: Story = {
+      id: `s-${stories.length + 1}`,
+      who: '직접 입력',
+      title: firstLine.length > 30 ? `${firstLine.slice(0, 30)}…` : firstLine,
+      body,
+      state: '검수 전',
+      similar: '—',
+      note: '직접 붙여넣은 사연입니다. 기존 사연과 겹치는 부분, 민감한 표현은 직접 확인해 주세요.',
+    };
+    setStories((prev) => [...prev, next]);
+    setSel(next.id);
+    setDraft('');
+  };
 
   return (
     <div className="main-inner">
@@ -162,31 +146,58 @@ export function ScriptReview() {
         <section className="card card-pad">
           <div className="row" style={{ marginBottom: 8 }}>
             <b style={{ fontSize: 13.5 }}>검수 대기</b>
-            <span className="muted tiny">{STORIES.length}건</span>
+            <span className="muted tiny">{stories.length}건</span>
             <span className="spacer" />
-            <span className="filters">
-              <span className="chip ghost">전체</span>
-              <span className="chip ghost">중복</span>
-              <span className="chip ghost">민감</span>
-            </span>
-          </div>
-          <div className="list-lines">
-            {STORIES.map((s) => (
-              <button
-                key={s.id}
-                className="line-item"
-                style={{ background: s.id === sel ? '#faf9f4' : undefined, borderRadius: 8, padding: '10px 8px' }}
-                onClick={() => setSel(s.id)}
-              >
-                <div className="grow">
-                  <b>{s.title}</b>
-                  <span>
-                    {s.id} · {s.who}
-                  </span>
-                </div>
-                <span className={`badge ${badge(s.state)}`}>{s.state}</span>
+            {story && (
+              <button className="btn" onClick={() => setSel(null)}>
+                선택 해제
               </button>
-            ))}
+            )}
+          </div>
+          {stories.length === 0 ? (
+            <div className="empty-block">
+              <p style={{ margin: 0, fontWeight: 600, color: '#6d6a61' }}>아직 받은 사연이 없어요.</p>
+              <p style={{ margin: '6px 0 0' }}>
+                사연이 들어오면 여기에 쌓입니다. 아래에 붙여넣어 직접 확인해 볼 수도 있어요.
+              </p>
+            </div>
+          ) : (
+            <div className="list-lines">
+              {stories.map((s) => (
+                <button
+                  key={s.id}
+                  className="line-item"
+                  style={{ background: s.id === sel ? '#faf9f4' : undefined, borderRadius: 8, padding: '10px 8px' }}
+                  onClick={() => setSel(s.id)}
+                >
+                  <div className="grow">
+                    <b>{s.title}</b>
+                    <span>
+                      {s.id} · {s.who}
+                    </span>
+                  </div>
+                  <span className={`badge ${badge(s.state)}`}>{s.state}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="field" style={{ marginTop: 14 }}>
+            <span className="label">사연 붙여넣기</span>
+            <textarea
+              className="input"
+              rows={4}
+              style={{ height: 'auto', resize: 'vertical', lineHeight: 1.6 }}
+              placeholder="받은 사연을 붙여넣어 검수 대기열에 추가합니다. (이 브라우저에만 저장)"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+            />
+            <div className="row" style={{ marginTop: 8 }}>
+              <button className="btn btn-dark" disabled={!draft.trim()} onClick={add}>
+                <Icon name="plus" size={14} />
+                대기열에 추가
+              </button>
+            </div>
           </div>
         </section>
 
@@ -194,35 +205,41 @@ export function ScriptReview() {
           <div className="row" style={{ marginBottom: 8 }}>
             <b style={{ fontSize: 13.5 }}>검수 결과</b>
             <span className="spacer" />
-            <span className={`badge ${badge(story.state)}`}>{story.state}</span>
+            {story && <span className={`badge ${badge(story.state)}`}>{story.state}</span>}
           </div>
-          <p style={{ fontSize: 12.5, lineHeight: 1.65, color: '#3e3c36' }}>{story.body}</p>
-          <div className="field" style={{ marginTop: 12 }}>
-            <span className="label">비슷한 사연</span>
-            <div className="input" style={{ height: 'auto', padding: '9px 11px', fontSize: 12 }}>
-              {story.similar}
-            </div>
-          </div>
-          <div className="note-banner" style={{ marginTop: 10 }}>
-            <Icon name={story.state === '통과' ? 'check' : 'sliders'} size={15} />
-            <span>{story.note}</span>
-          </div>
-          <div className="row" style={{ marginTop: 12 }}>
-            <button
-              className="btn btn-sage"
-              onClick={() => setVerdict((v) => ({ ...v, [story.id]: '통과 처리' }))}
-            >
-              <Icon name="check" size={14} />
-              통과 처리
-            </button>
-            <button
-              className="btn"
-              onClick={() => setVerdict((v) => ({ ...v, [story.id]: '사연 수정 요청' }))}
-            >
-              사연 수정 요청
-            </button>
-            {verdict[story.id] && <span className="help ok">{verdict[story.id]} 완료</span>}
-          </div>
+          {story ? (
+            <>
+              <p style={{ fontSize: 12.5, lineHeight: 1.65, color: '#3e3c36' }}>{story.body}</p>
+              <div className="field" style={{ marginTop: 12 }}>
+                <span className="label">비슷한 사연</span>
+                <div className="input" style={{ height: 'auto', padding: '9px 11px', fontSize: 12 }}>
+                  {story.similar}
+                </div>
+              </div>
+              <div className="note-banner" style={{ marginTop: 10 }}>
+                <Icon name={story.state === '통과' ? 'check' : 'sliders'} size={15} />
+                <span>{story.note}</span>
+              </div>
+              <div className="row" style={{ marginTop: 12 }}>
+                <button
+                  className="btn btn-sage"
+                  onClick={() => setVerdict((v) => ({ ...v, [story.id]: '통과 처리' }))}
+                >
+                  <Icon name="check" size={14} />
+                  통과 처리
+                </button>
+                <button
+                  className="btn"
+                  onClick={() => setVerdict((v) => ({ ...v, [story.id]: '사연 수정 요청' }))}
+                >
+                  사연 수정 요청
+                </button>
+                {verdict[story.id] && <span className="help ok">{verdict[story.id]} 완료</span>}
+              </div>
+            </>
+          ) : (
+            <div className="empty-block">사연을 고르면 검수 결과가 여기에 표시됩니다.</div>
+          )}
         </section>
       </div>
     </div>
