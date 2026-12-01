@@ -379,7 +379,7 @@ function ReelsModal({ close }: { close: () => void }) {
               aria-valuenow={Math.round(clock.label)}
               tabIndex={0}
             >
-              <span className="rail">
+              <span className="reel-rail">
                 <i ref={barRef} />
               </span>
             </div>
