@@ -1,83 +1,214 @@
-/** 공용 타입 — 팩·스튜디오·렌더가 같은 모양을 씁니다. */
+/**
+ * types.ts — 스튜디오 전체에서 공유하는 타입.
+ */
 
-export type CategoryId = 'love' | 'family' | 'work' | 'money' | 'newyear';
+/** 기존 콘텐츠 스튜디오의 5대 카테고리 */
+export type ContentCategoryId = 'love' | 'family' | 'work' | 'money' | 'newyear';
 
-export interface CategoryMeta {
-  id: CategoryId;
+export interface ContentCategory {
+  id: ContentCategoryId;
   label: string;
   short: string;
   emoji: string;
   hint: string;
-  /** 화면·영상 그라데이션 (왼쪽 → 오른쪽) */
   accent: [string, string];
-  /** 강조 글자색 */
   ink: string;
 }
 
-/** 스튜디오가 실제로 그리는 콘텐츠 한 편 */
-export interface Slide {
-  /** 표지면 cover, 본문이면 body, 마지막이면 cta */
-  kind: 'cover' | 'body' | 'cta';
-  /** 작은 라벨 (01 표지 / 본문1 …) */
+export interface CardSheet {
   label: string;
-  /** 큰 글씨 (줄바꿈 \n 포함) */
   big: string;
-  /** 본문 (줄바꿈 \n 포함, 여러 문장) */
   body: string;
-  /** 하단 작은 안내 (표지 키워드 등) */
-  foot?: string;
 }
 
-/** 릴스 장면 하나 — 나레이션 한 줄 묶음이 자막이 됩니다 */
-export interface Scene {
-  /** 이 장면이 화면에 머무는 시간(초) */
-  dur: number;
-  /** 화면 큰 글씨 */
-  head: string;
-  /** 자막 줄들 (한 줄 = 한 줄) */
-  lines: string[];
-  kind: 'hook' | 'body' | 'cta';
+export interface ReelCuts {
+  hook: string[];
+  cut1: string[];
+  cut2: string[];
+  cut3: string[];
+  cta: string[];
 }
 
 export interface ContentPack {
   id: string;
-  categoryId: CategoryId;
   title: string;
-  /** 영상 장면 */
-  scenes: Scene[];
-  /** 카드뉴스 5장 */
-  slides: Slide[];
-  /** 표지 위 작은 라벨 */
-  kicker: string;
-  /** 스레드 본문 (질문 포함) */
+  categoryId: ContentCategoryId;
+  purpose: string;
+  basis: string;
+  keywords: string[];
+  reels: ReelCuts;
+  cards: CardSheet[];
   thread: string;
-  /** 인스타 캡션 + 해시태그 */
-  instagram: string;
-  /** 네이버 블로그 초안 (김나윤 님 말투) */
-  blog: string;
-  /** 나레이션 전체 대본 (TTS/더빙용) */
-  narration: string;
-  /** 해시태그만 */
-  hashtags: string[];
-  /** 맞춤 사주 라인 (없으면 null) */
-  chart: ChartSummary | null;
+  question: string;
 }
 
-export interface ChartSummary {
-  /** 예: '경오일주' */
-  dayPillar: string;
-  /** 예: '경금' */
-  dayMaster: string;
-  /** 예: '금 3 · 화 2 · 토 1 · 수 1 · 목 1' */
-  elementLine: string;
-  /** 예: '관성 3 · 비겁 2 · 식상 2 · 재성 1' */
-  tenGodLine: string;
-  /** 예: '을유 대운 (32~41세)' */
-  luckLine: string;
-  /** 표지에 붙는 짧은 배지 */
-  badge: string;
-  /** 본문에 끼워 넣은 맞춤 문장 3개 */
+/* ─────────────────────────── AI 컨셉 ─────────────────────────── */
+
+/** AI 컨셉 빌더의 10개 카테고리 */
+export type ConceptCategoryId =
+  | 'all'
+  | 'love'
+  | 'breakup'
+  | 'marriage'
+  | 'career'
+  | 'business'
+  | 'money'
+  | 'family'
+  | 'global'
+  | 'self'
+  | 'turning';
+
+export interface ConceptCategory {
+  id: ConceptCategoryId;
+  label: string;
+  emoji: string;
+  hint: string;
+}
+
+export interface ConceptCard {
+  id: string;
+  category: Exclude<ConceptCategoryId, 'all'>;
+  title: string;
+  /** 이 컨셉을 찾는 사람 */
+  target: string;
+  /** 이 컨셉이 붙잡는 고민 한 줄 */
+  concern: string;
+  /** 상담 톤 (미리보기 요약 · 대본 생성에 쓰임) */
+  tone: string;
+  /** 대본 첫 문장으로 바로 쓸 수 있는 훅 */
+  hook: string;
+  keywords: string[];
+}
+
+/* ─────────────────────────── 이름 ─────────────────────────── */
+
+export interface NicknameCandidate {
+  value: string;
+  reason: string;
+}
+
+/* ─────────────────────────── 스타일 ─────────────────────────── */
+
+export type Gender = 'female' | 'male';
+export type AgeBand = '20s' | '30s' | '40s' | '50s' | '60s';
+export type Medium = 'photo' | 'webtoon' | 'oriental' | '3d';
+
+export interface StyleCategory {
+  id: string;
+  label: string;
+  emoji: string;
+}
+
+export interface StyleCard {
+  id: string;
+  categoryId: string;
+  name: string;
+  /** 카드 아래 한 줄 설명 */
+  summary: string;
+  /** 인물 사진 생성 프롬프트 조각 */
+  prompt: string;
+  paletteId: string;
+}
+
+export interface Palette {
+  id: string;
+  name: string;
+  /** 팬톤 계열 표기 (화면 표시용) */
+  pantone: string;
+  main: string;
+  sub: string;
+  bg: string;
+  point: string;
+  deco: string;
+}
+
+export interface FaceCombo {
+  id: string;
+  /** "달빛 · 부드러움" 처럼 두 낱말 조합 */
+  label: string;
+  gender: Gender;
+  faceShape: string;
+  eyes: string;
+  brows: string;
+  lips: string;
+  hair: string;
+  point: string;
+}
+
+/* ─────────────────────────── 표 정 · 말투 ─────────────────────────── */
+
+export type ExpressionKey = 'neutral' | 'smile' | 'emphasis' | 'frown' | 'happy';
+
+export interface ExpressionDef {
+  key: ExpressionKey;
+  label: string;
+  hint: string;
+}
+
+export type CropKey = 'face' | 'upper';
+
+export interface TalkStyle {
+  id: string;
+  label: string;
+  summary: string;
+  rate: number;
+  pitch: number;
+  /** 대본 말미에 붙는 말버릇 */
+  ending: string;
+  sample: string;
+}
+
+/* ─────────────────────────── 인물 ─────────────────────────── */
+
+export interface Persona {
+  id: string;
+  createdAt: number;
+  updatedAt: number;
+  conceptId: string | null;
+  conceptTitle: string;
+  imageLine: string;
+  nameDescription: string;
+  nickname: string;
+  gender: Gender;
+  ageBand: AgeBand;
+  medium: Medium;
+  styleId: string | null;
+  styleName: string;
+  paletteId: string;
+  palette: Palette;
+  faceComboId: string | null;
+  face: {
+    faceShape: string;
+    eyes: string;
+    brows: string;
+    lips: string;
+    hair: string;
+    point: string;
+  };
+  /** 내장 아바타 키 (public/avatars/*.png) */
+  avatarId: string | null;
+  /** 사용자가 올린 이미지 (data URL) */
+  uploadDataUrl: string | null;
+  talkId: string;
+  script: string;
+  expression: ExpressionKey;
+  crop: CropKey;
+}
+
+export interface AvatarDef {
+  id: string;
+  label: string;
+  gender: Gender;
+  src: string;
+  note: string;
+  /** 파일이 없을 때 쓰는 대체 그라디언트 */
+  fallback: [string, string];
+}
+
+/* ─────────────────────────── 콘텐츠 산출물 ─────────────────────────── */
+
+export interface ReelScript {
   lines: string[];
-  /** 명식 네 기둥 (연/월/일/시) */
-  pillars: string[];
+  caption: string;
+  hashtags: string[];
 }

@@ -1,9 +1,9 @@
 {
   "name": "haemuri-studio",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.1.0",
   "type": "module",
-  "description": "해무리 콘텐츠 스튜디오 — 사주 5대 카테고리 릴스·쇼츠·카드뉴스·글 원클릭 생성 웹 툴",
+  "description": "해무리 AI 사주 자동화 스튜디오 — 6단계 캐릭터 빌더 · 딸각 패키지(영상·카드뉴스·스레드·유튜브) · 바이럴 뱅크 · 자동 업로드",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

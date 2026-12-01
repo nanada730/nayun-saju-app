@@ -3,15 +3,38 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>해무리 콘텐츠 스튜디오</title>
-    <meta name="description" content="사주 5대 카테고리로 릴스·쇼츠 영상, 인스타 카드뉴스, 스레드·블로그 글을 한 번에 뽑는 해무리 콘텐츠 스튜디오." />
-    <meta name="theme-color" content="#0B0E1A" />
-    <meta name="color-scheme" content="dark" />
+    <title>해무리 AI 사주 자동화 스튜디오</title>
+    <meta
+      name="description"
+      content="고민과 캐릭터만 정하면 릴스 영상, 카드뉴스 5장, 스레드 체인, 유튜브 메타가 한 번에 나오는 해무리 AI 사주 자동화 스튜디오."
+    />
+    <meta name="theme-color" content="#F3EDE2" />
+    <meta name="color-scheme" content="light" />
     <meta name="robots" content="noindex, nofollow" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // 화면이 비어 있을 때 원인을 숨기지 않도록 최소한의 오류 표시를 남깁니다.
+      (function () {
+        function show(message) {
+          var root = document.getElementById('root');
+          if (!root || root.childElementCount > 0) return;
+          var pre = document.createElement('pre');
+          pre.style.cssText = 'padding:24px;font:13px/1.6 ui-monospace,monospace;color:#7a2c2c;background:#fff7ef;white-space:pre-wrap';
+          pre.textContent = '화면을 불러오지 못했어요. 새로고침해 주세요.\n\n' + message;
+          root.appendChild(pre);
+        }
+        window.addEventListener('error', function (event) {
+          show((event && event.message) || '알 수 없는 오류');
+        });
+        window.addEventListener('unhandledrejection', function (event) {
+          var reason = event && event.reason;
+          show((reason && (reason.stack || reason.message)) || String(reason));
+        });
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

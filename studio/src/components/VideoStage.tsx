@@ -1,205 +1,299 @@
+/**
+ * VideoStage.tsx — 우측 고정 「내 영상 미리보기 (세로 9:16)」.
+ * draw.ts로 그린 캔버스를 보여 주고, [영상 렌더링]에서 recorder.ts로 실제 파일을 뽑습니다.
+ * 배경음은 합성으로, 나레이션은 Chirp3-HD 음성이 준비돼 있으면 함께 담깁니다.
+ */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { copyText, downloadBlob } from '../lib/ui';
-import { totalDuration } from '../lib/compose';
-import { canRecord, exportFrames, pickMimeType, recordVideo } from '../lib/recorder';
-import { Ambient, makeNarrator } from '../lib/audio';
-import { drawVideoFrame } from '../render/draw';
-import { timecode } from '../render/timeline';
-import type { ContentPack } from '../lib/types';
+import { drawReel, prepareCanvas, REEL_H, REEL_W } from '../render/draw';
+import { downloadBlob, extensionFor, recordCanvas, recordingSupported, safeFilename } from '../lib/recorder';
+import { talkById } from '../lib/styles';
+import type { Persona } from '../lib/types';
+import {
+  narrationBlob,
+  previewNarration,
+  stopSpeech,
+  synthNarrationBed,
+  voiceById,
+  type TtsSettings,
+} from '../lib/tts';
 
-interface Props {
-  pack: ContentPack;
-  onToast: (msg: string) => void;
+const STAGE_W = 300;
+
+function stageSize(canvas: HTMLCanvasElement): { w: number; h: number } {
+  const w = Math.round(canvas.clientWidth || STAGE_W);
+  return { w, h: Math.round((w * REEL_H) / REEL_W) };
 }
 
-export default function VideoStage({ pack, onToast }: Props) {
+function durationsOf(lines: string[]): number[] {
+  return lines.map((line) => Math.max(2200, Math.min(5200, line.length * 115)));
+}
+
+export interface RenderedVideo {
+  blob: Blob;
+  name: string;
+  mime: string;
+  hasVoice: boolean;
+}
+
+export function VideoStage({
+  persona,
+  lines,
+  image,
+  fontsReady,
+  tags,
+  onNotice,
+  registerRenderer,
+  onVideo,
+  tts,
+}: {
+  persona: Persona;
+  lines: string[];
+  image: HTMLImageElement | null;
+  fontsReady: boolean;
+  tags?: string[];
+  onNotice: (message: string, tone?: 'ok' | 'warn') => void;
+  registerRenderer?: (fn: (() => Promise<void>) | null) => void;
+  onVideo?: (video: RenderedVideo | null) => void;
+  tts: TtsSettings;
+}) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [t, setT] = useState(0);
-  const [playing, setPlaying] = useState(false);
-  const [bgm, setBgm] = useState(true);
-  const [voice, setVoice] = useState(true);
+  const [lineIndex, setLineIndex] = useState(0);
   const [recording, setRecording] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [recNote, setRecNote] = useState<string | null>(null);
+  const [playing, setPlaying] = useState(true);
+  const [speaking, setSpeaking] = useState(false);
+  const [engineNote, setEngineNote] = useState('');
+  const talk = talkById(persona.talkId);
 
-  const rafRef = useRef<number | null>(null);
-  const sceneTimerRef = useRef<number | null>(null);
-  const startedRef = useRef(0);
-  const sceneRef = useRef(-1);
-  const ambientRef = useRef<Ambient | null>(null);
-  const narratorRef = useRef(makeNarrator());
+  const safeLines = useMemo(() => {
+    const cleaned = lines.map((l) => l.trim()).filter(Boolean);
+    return cleaned.length > 0 ? cleaned : ['아직 대본이 없어요', '컨셉을 고르면 대본이 채워집니다'];
+  }, [lines]);
 
-  const total = useMemo(() => totalDuration(pack.scenes), [pack]);
+  const durations = useMemo(() => durationsOf(safeLines), [safeLines]);
+  const totalMs = useMemo(() => durations.reduce((a, b) => a + b, 0), [durations]);
 
-  // 그림이 바뀌면 미리보기 갱신
   useEffect(() => {
-    const c = canvasRef.current;
-    if (!c) return;
-    c.width = 1080;
-    c.height = 1920;
-    const ctx = c.getContext('2d');
+    setLineIndex(0);
+  }, [safeLines.length]);
+
+  // 미리보기 애니메이션
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const { w: stageW, h: stageH } = stageSize(canvas);
+    const ctx = prepareCanvas(canvas, stageW, stageH);
     if (!ctx) return;
-    drawVideoFrame(ctx, pack, Math.min(t, total));
-  }, [pack, t, total]);
+    let raf = 0;
+    const start = performance.now();
 
-  const stopLoop = useCallback(() => {
-    if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
-    rafRef.current = null;
-    if (sceneTimerRef.current !== null) {
-      window.clearInterval(sceneTimerRef.current);
-      sceneTimerRef.current = null;
-    }
-  }, []);
-
-  const play = useCallback(() => {
-    setPlaying(true);
-    startedRef.current = performance.now() - t * 1000;
-    sceneRef.current = -1;
-    if (bgm) {
-      if (!ambientRef.current) ambientRef.current = new Ambient();
-      ambientRef.current.start(pack.categoryId, 0.5);
-    }
-    const tick = () => {
-      const now = (performance.now() - startedRef.current) / 1000;
-      if (now >= total) {
-        setT(total);
-        setPlaying(false);
-        stopLoop();
-        narratorRef.current.stop();
-        ambientRef.current?.stop();
-        return;
-      }
-      setT(now);
-      rafRef.current = requestAnimationFrame(tick);
-    };
-    rafRef.current = requestAnimationFrame(tick);
-    if (sceneTimerRef.current !== null) window.clearInterval(sceneTimerRef.current);
-    sceneTimerRef.current = window.setInterval(() => {
-      const cur = performance.now();
+    const render = () => {
+      // 캔버스가 다시 만들어지거나 크기가 바뀌어도 항상 1080×1920 좌표로 그립니다.
+      ctx.setTransform(canvas.width / REEL_W, 0, 0, canvas.height / REEL_H, 0, 0);
+      const elapsed = performance.now() - start;
+      const cycle = elapsed % totalMs;
       let acc = 0;
-      for (let i = 0; i < pack.scenes.length; i++) {
-        acc += pack.scenes[i].dur;
-        if ((cur - startedRef.current) / 1000 < acc) {
-          if (sceneRef.current !== i) {
-            sceneRef.current = i;
-            if (voice) {
-              const s = pack.scenes[i];
-              narratorRef.current.speak([s.head, ...s.lines].join('. '));
-            }
-          }
+      let index = 0;
+      for (let i = 0; i < durations.length; i += 1) {
+        if (cycle >= acc && cycle < acc + durations[i]) {
+          index = i;
           break;
         }
+        acc += durations[i];
+        index = i;
       }
-    }, 120);
-  }, [bgm, pack, stopLoop, t, total, voice]);
+      const local = (cycle - acc) / (durations[index] || 1);
+      drawReel(ctx, {
+        image,
+        palette: persona.palette,
+        nickname: persona.nickname || '이름',
+        conceptTitle: persona.conceptTitle,
+        talkLabel: talk.label,
+        lines: safeLines,
+        lineIndex: playing ? index : Math.min(lineIndex, safeLines.length - 1),
+        lineProgress: playing ? Math.min(1, local * 2.2) : 1,
+        expression: persona.expression,
+        crop: persona.crop,
+        time: elapsed / 1000,
+        fontsReady,
+        tags,
+      });
+      raf = requestAnimationFrame(render);
+    };
+    raf = requestAnimationFrame(render);
+    return () => cancelAnimationFrame(raf);
+  }, [image, persona.palette, persona.nickname, persona.conceptTitle, persona.expression, persona.crop, safeLines, durations, totalMs, talk.label, fontsReady, playing, lineIndex, tags]);
 
-  const pause = useCallback(() => {
+  const nextLine = useCallback(() => {
     setPlaying(false);
-    stopLoop();
-    narratorRef.current.stop();
-    ambientRef.current?.stop();
-  }, [stopLoop]);
+    setLineIndex((i) => (i + 1) % safeLines.length);
+  }, [safeLines.length]);
 
-  useEffect(() => () => { stopLoop(); narratorRef.current.stop(); ambientRef.current?.stop(); }, [stopLoop]);
-
-  const record = async () => {
-    const c = canvasRef.current;
-    if (!c) return;
-    if (!canRecord(c)) {
-      setRecNote('이 브라우저는 영상 녹화를 지원하지 않아요. 아래 「프레임 PNG」로 장면을 저장해 카드처럼 쓸 수 있어요.');
+  const handleRecord = useCallback(async () => {
+    const canvas = canvasRef.current;
+    if (!canvas || recording) return;
+    if (!recordingSupported()) {
+      onNotice('이 브라우저는 영상 녹화를 지원하지 않아요. 카드뉴스 ZIP으로 저장해 보세요.', 'warn');
       return;
     }
-    pause();
-    setT(0);
     setRecording(true);
     setProgress(0);
-    setRecNote(null);
-    const ambient = new Ambient();
-    ambient.ensure(pack.categoryId, 0.5);
-    ambient.start(pack.categoryId, 0.5);
     try {
-      const res = await recordVideo(c, pack, {
+      const rt = document.createElement('canvas');
+      rt.width = REEL_W;
+      rt.height = REEL_H;
+      const rctx = rt.getContext('2d');
+      if (!rctx) throw new Error('캔버스를 만들 수 없어요.');
+      const draw = (t: number) => {
+        const time = t * totalMs;
+        let acc = 0;
+        let index = 0;
+        for (let i = 0; i < durations.length; i += 1) {
+          if (time >= acc && time < acc + durations[i]) {
+            index = i;
+            break;
+          }
+          acc += durations[i];
+          index = i;
+        }
+        const local = Math.min(1, (time - acc) / (durations[index] || 1));
+        drawReel(rctx, {
+          image,
+          palette: persona.palette,
+          nickname: persona.nickname || '이름',
+          conceptTitle: persona.conceptTitle,
+          talkLabel: talk.label,
+          lines: safeLines,
+          lineIndex: index,
+          lineProgress: Math.min(1, local * 2.4),
+          expression: persona.expression,
+          crop: persona.crop,
+          time: t * (totalMs / 1000),
+          fontsReady,
+          tags,
+        });
+      };
+
+      // 나레이션: Chirp3-HD 키가 있으면 실제 음성, 없으면 자막 시각에 맞춘 합성 톤을 싣습니다.
+      let narration: Blob | null = null;
+      if (tts.engine !== 'browser' && tts.engine !== 'synth') {
+        try {
+          narration = await narrationBlob(safeLines.join(' '), tts.voiceId);
+        } catch {
+          narration = null;
+        }
+      }
+      let fallbackBed = false;
+      if (!narration) {
+        narration = await synthNarrationBed(safeLines, durations, totalMs);
+        fallbackBed = Boolean(narration);
+      }
+
+      draw(0);
+      const result = await recordCanvas({
+        canvas: rt,
+        duration: totalMs,
+        fps: 30,
+        draw,
         onProgress: setProgress,
-        audio: ambient.stream,
+        bgm: true,
+        bgmVolume: narration ? 0.06 : 0.16,
+        narration,
       });
-      const ext = res.mimeType.includes('mp4') ? 'mp4' : 'webm';
-      downloadBlob(res.blob, `haemuri-reels-${pack.id}.${ext}`);
-      const mb = (res.blob.size / 1024 / 1024).toFixed(1);
-      setRecNote(`영상 ${res.seconds.toFixed(1)}초 · ${mb}MB ${ext.toUpperCase()} 저장 완료 (배경음 포함)`);
-      onToast('릴스 영상 WebM을 저장했어요');
-    } catch (e) {
-      setRecNote(`녹화가 중간에 끊겼어요: ${(e as Error).message}. 프레임 PNG로도 저장할 수 있어요.`);
+      const name = `${safeFilename(persona.nickname, 'haemuri')}-reel.${extensionFor(result.mime)}`;
+      downloadBlob(result.blob, name);
+      onVideo?.({ blob: result.blob, name, mime: result.mime, hasVoice: Boolean(narration) && !fallbackBed });
+      onNotice(
+        `${name} 저장했어요. (${Math.round(result.blob.size / 1024)}KB${fallbackBed ? ' · 자막 싱크 톤 포함' : narration ? ' · 나레이션 포함' : ' · 배경음 포함'})`,
+        'ok',
+      );
+    } catch (error) {
+      onNotice(error instanceof Error ? error.message : '영상을 만들지 못했어요.', 'warn');
     } finally {
-      ambient.stop();
       setRecording(false);
       setProgress(0);
     }
-  };
+  }, [durations, fontsReady, image, onNotice, onVideo, persona, recording, safeLines, talk.label, tags, totalMs, tts.engine, tts.voiceId]);
 
-  const frames = () => {
-    const c = canvasRef.current;
-    if (!c) return;
-    pause();
-    exportFrames(c, pack, (blob, name) => downloadBlob(blob, name));
-    onToast('장면별 PNG 프레임을 저장했어요');
-  };
+  useEffect(() => {
+    registerRenderer?.(handleRecord);
+    return () => registerRenderer?.(null);
+  }, [handleRecord, registerRenderer]);
 
-  const copyScript = async () => {
-    const ok = await copyText(pack.narration);
-    onToast(ok ? '나레이션 대본을 복사했어요' : '복사가 막혔어요. 대본을 길게 눌러 복사해 주세요.');
-  };
+  const handleSpeak = useCallback(async () => {
+    if (speaking) {
+      stopSpeech();
+      setSpeaking(false);
+      return;
+    }
+    setSpeaking(true);
+    const result = await previewNarration(safeLines.join(' '), tts, talk, () => setSpeaking(false));
+    setEngineNote(result.note);
+    if (result.engine === 'none') {
+      setSpeaking(false);
+      onNotice(result.note, 'warn');
+    }
+  }, [onNotice, safeLines, speaking, talk, tts]);
 
   return (
-    <div className="video">
-      <div className="video__stage">
-        <canvas ref={canvasRef} className="video__canvas" aria-label="릴스 9대16 미리보기" />
-        <div className="video__badge">9:16 · 1080×1920</div>
+    <section className="stage">
+      <div className="stage__head">
+        <h2>내 영상 미리보기</h2>
+        <span className="stage__ratio">세로 9:16</span>
       </div>
 
-      <div className="video__controls">
-        <div className="video__row">
-          <button type="button" className="btn btn--primary" onClick={playing ? pause : play}>
-            {playing ? '⏸ 일시정지' : '▶ 미리보기 재생'}
-          </button>
-          <button type="button" className="btn" onClick={record} disabled={recording}>
-            {recording ? `녹화 중 ${Math.round(progress * 100)}%` : '⬇ 영상 저장'}{' '}
-          </button>
-          <button type="button" className="btn btn--ghost" onClick={frames}>프레임 PNG</button>
-        </div>
-
-        <input
-          className="video__seek"
-          type="range"
-          min={0}
-          max={Math.round(total * 10)}
-          value={Math.round(t * 10)}
-          onChange={(e) => { pause(); setT(Number(e.target.value) / 10); }}
-          aria-label="재생 위치"
-        />
-        <div className="video__meta">
-          <span>{timecode(t)} / {timecode(total)}</span>
-          <span>{total.toFixed(1)}초 · 장면 {pack.scenes.length}개</span>
-        </div>
-
-        <div className="video__row video__row--toggles">
-          <label className="check check--tight">
-            <input type="checkbox" checked={bgm} onChange={(e) => { setBgm(e.target.checked); if (!e.target.checked) ambientRef.current?.stop(); }} />
-            <span>배경음 (직접 합성, 무료)</span>
-          </label>
-          <label className="check check--tight">
-            <input type="checkbox" checked={voice} onChange={(e) => { setVoice(e.target.checked); if (!e.target.checked) narratorRef.current.stop(); }} />
-            <span>나레이션 미리듣기</span>
-          </label>
-          <button type="button" className="btn btn--ghost btn--sm" onClick={copyScript}>나레이션 대본 복사</button>
-        </div>
-
-        <p className="note">
-          저장되는 영상 파일에는 <strong>영상 + 배경음</strong>이 들어가요. 나레이션 목소리는 휴대폰·브라우저가 밖으로만 내보내서
-          파일에 담기지 않아요. 대본을 복사해 릴스·캡컷에서 TTS로 입히면 돼요.
-          {!pickMimeType() && ' 이 브라우저는 영상 녹화를 지원하지 않아 프레임 PNG로 저장해 주세요.'}
-        </p>
-        {recNote && <p className="note note--ok">{recNote}</p>}
+      <div className="stage__frame">
+        <canvas ref={canvasRef} className="stage__canvas" aria-label="릴스 미리보기" />
+        {recording ? (
+          <div className="stage__recording">
+            <span>렌더링 중 {Math.round(progress * 100)}%</span>
+            <div className="stage__bar">
+              <i style={{ width: `${progress * 100}%` }} />
+            </div>
+          </div>
+        ) : null}
       </div>
-    </div>
+
+      <div className="stage__subs">
+        <span className="stage__subsLabel">자막 {Math.min(lineIndex + 1, safeLines.length)}/{safeLines.length}</span>
+        <p>{safeLines[Math.min(lineIndex, safeLines.length - 1)]}</p>
+        <button
+          type="button"
+          className="btn btn--line"
+          onClick={() => {
+            if (playing) setPlaying(false);
+            nextLine();
+          }}
+        >
+          자막 넘겨 보기
+        </button>
+      </div>
+
+      <div className="stage__summary">
+        <div>
+          <span className="stage__key">닉네임</span>
+          <strong>{persona.nickname || '—'}</strong>
+        </div>
+        <div>
+          <span className="stage__key">목소리</span>
+          <strong>{voiceById(tts.voiceId).label}</strong>
+        </div>
+        <div>
+          <span className="stage__key">컷</span>
+          <strong>{safeLines.length}컷 · {Math.round(totalMs / 1000)}초</strong>
+        </div>
+      </div>
+
+      <button type="button" className="btn btn--ink btn--block" onClick={handleRecord} disabled={recording}>
+        {recording ? '만드는 중…' : '영상 렌더링 (MP4/WebM)'}
+      </button>
+      <button type="button" className="btn btn--ghost btn--block" onClick={handleSpeak}>
+        {speaking ? '나레이션 멈춤' : '나레이션 미리듣기'}
+      </button>
+      {engineNote ? <p className="stage__engine">{engineNote}</p> : null}
+      <p className="stage__foot">
+        배경음·자막 싱크 톤이 함께 들어가요 · {persona.crop === 'face' ? '가까운 얼굴' : '상반신'} 구도
+      </p>
+    </section>
   );
 }

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
-import type { BirthInput } from '../lib/engine';
-import type { ChartSummary } from '../lib/types';
+import type { BirthInput } from './engine';
+import type { ChartSummary } from './types';
 
 interface Props {
   value: BirthInput;

@@ -2,8 +2,8 @@
  * 팩 주제 → 스튜디오 산출물(영상 장면·카드 5장·스레드/인스타/블로그 글).
  * 팩 문구는 그대로 쓰고, 맞춤 사주가 있으면 '명식에서 나온 문장'만 한 줄씩 더합니다.
  */
-import type { PackTopic } from './pack.generated';
-import { categoryOf } from './catalog';
+import type { ContentPack as PackTopic } from '../lib/types';
+import { categoryOf } from './meta';
 import { APP_URL, bodyLines, len } from './text-rules';
 import type { ChartSummary, ContentPack, Scene, Slide } from './types';
 

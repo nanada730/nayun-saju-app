@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { computeChart, currentAge, type BirthInput } from '../lib/engine';
-import { computeSummary } from '../lib/chart';
-import { bannedIn } from '../lib/text-rules';
-import type { CategoryId } from '../lib/types';
+import { computeChart, currentAge, type BirthInput } from './engine';
+import { computeSummary } from './chart';
+import { bannedIn } from './text-rules';
+import type { CategoryId } from './types';
 
 const base: BirthInput = {
   name: '', gender: 'female', calendar: 'solar', isLeapMonth: false,

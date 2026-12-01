@@ -1,268 +1,680 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import CardStage from './components/CardStage';
-import Editor from './components/Editor';
-import SajuForm from './components/SajuForm';
-import TextStage from './components/TextStage';
-import VideoStage from './components/VideoStage';
-import { buildPack } from './lib/compose';
-import { CATEGORIES, categoryOf, topicOf, topicsOf, TOPICS } from './lib/catalog';
-import { DEFAULT_INPUT, computeSummary } from './lib/chart';
-import { loadFonts } from './render/fonts';
-import { bannedIn, packText, APP_URL, HANDLE } from './lib/text-rules';
-import type { BirthInput } from './lib/engine';
-import type { CategoryId, ChartSummary, ContentPack, Scene, Slide } from './lib/types';
+/**
+ * App.tsx — 3단 레이아웃(좌 메뉴 · 중앙 작업 · 우 미리보기)과 상태의 중심.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ConceptBuilder, type StepKey } from './components/ConceptBuilder';
+import { OneClickStudio } from './components/OneClickStudio';
+import { PersonLibrary } from './components/PersonLibrary';
+import { PublishPanel } from './components/PublishPanel';
+import { SettingsPanel } from './components/SettingsPanel';
+import { Sidebar, type ViewKey } from './components/Sidebar';
+import { TopBar } from './components/TopBar';
+import { VideoStage, type RenderedVideo } from './components/VideoStage';
+import { ViralBank } from './components/ViralBank';
+import type { PackageActions } from './components/steps/StepPackage';
+import { useImageSource } from './hooks/useImageSource';
+import { aiReady, DEFAULT_AI_SETTINGS, type AiSettings } from './lib/ai';
+import { buildPackageZip, renderCards } from './lib/cardnews';
+import { CONCEPT_CARDS, conceptById } from './lib/concepts';
+import { ensureFonts } from './lib/fonts';
+import {
+  packageCaptionText,
+  packageFromPersona,
+  packageFromViral,
+  packageSlug,
+  packageThreadText,
+  packageYoutubeText,
+  type StudioPackage,
+} from './lib/package';
+import { buildPersonaPrompt } from './lib/prompt';
+import { composeScript } from './lib/script';
+import {
+  clearDraft,
+  duplicatePersona,
+  loadAiSettings,
+  loadDraft,
+  loadPeople,
+  makeId,
+  removePersona,
+  saveAiSettings,
+  saveDraft,
+  upsertPersona,
+} from './lib/storage';
+import {
+  DEFAULT_PUBLISH,
+  isConnected,
+  loadPublishSettings,
+  savePublishSettings,
+  type PlatformKey,
+  type PublishSettings,
+} from './lib/publish';
+import { AVATARS, PALETTES, STYLE_CARDS, TALK_STYLES, faceComboById, paletteById, talkById } from './lib/styles';
+import { downloadBlob, safeFilename } from './lib/recorder';
+import {
+  DEFAULT_TTS,
+  loadTtsSettings,
+  saveTtsSettings,
+  type TtsSettings,
+} from './lib/tts';
+import type { ConceptCard, Persona, StyleCard } from './lib/types';
+import { VIRAL_CASES, type ViralCase } from './lib/viral';
 
-type Tab = 'video' | 'card' | 'text';
+type Toast = { id: number; message: string; tone: 'ok' | 'warn' };
 
-const FIRST_TOPIC = 'LOVE-01';
+const NEW_STEPS: StepKey = 'concept';
+
+function basePersona(): Persona {
+  return {
+    id: makeId(),
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+    conceptId: null,
+    conceptTitle: '',
+    imageLine: '',
+    nameDescription: '',
+    nickname: '',
+    gender: 'female',
+    ageBand: '30s',
+    medium: 'photo',
+    styleId: null,
+    styleName: '',
+    paletteId: PALETTES[0].id,
+    palette: PALETTES[0],
+    faceComboId: null,
+    face: { faceShape: '', eyes: '', brows: '', lips: '', hair: '', point: '' },
+    avatarId: null,
+    uploadDataUrl: null,
+    talkId: TALK_STYLES[0].id,
+    script: '',
+    expression: 'neutral',
+    crop: 'face',
+  };
+}
+
+function demoPersona(): Persona {
+  const concept = CONCEPT_CARDS.find((c) => c.id === 'L1') ?? CONCEPT_CARDS[0];
+  const style = STYLE_CARDS.find((card) => card.paletteId === 'hanji-ink') ?? STYLE_CARDS[0];
+  const palette = paletteById(style.paletteId);
+  const avatar = AVATARS.find((a) => a.gender === 'female') ?? AVATARS[0];
+  const talk = TALK_STYLES[2] ?? TALK_STYLES[0];
+  const nickname = '해무리';
+  return {
+    ...basePersona(),
+    conceptId: concept.id,
+    conceptTitle: concept.title,
+    imageLine: `${style.name} · ${style.summary}`,
+    nameDescription: `${concept.target}. ${concept.concern}.`,
+    nickname,
+    styleId: style.id,
+    styleName: style.name,
+    paletteId: palette.id,
+    palette,
+    avatarId: avatar.id,
+    talkId: talk.id,
+    script: composeScript({ nickname, talk, concept, conceptTitle: concept.title }).join('\n'),
+  };
+}
+
+function recommendedPersona(): Persona {
+  const concept = CONCEPT_CARDS[Math.floor(Math.random() * CONCEPT_CARDS.length)];
+  const style = STYLE_CARDS.find((card) => card.paletteId === 'hanji-ink') ?? STYLE_CARDS[0];
+  const palette = paletteById(style.paletteId);
+  const gender = Math.random() > 0.5 ? ('male' as const) : ('female' as const);
+  const avatar = AVATARS.find((a) => a.gender === gender) ?? AVATARS[0];
+  const talk = TALK_STYLES[1];
+  const nickname = ['한결', '소담', '여울', '담연', '윤슬', '온재'][Math.floor(Math.random() * 6)];
+
+  return {
+    ...basePersona(),
+    conceptId: concept.id,
+    conceptTitle: concept.title,
+    imageLine: `${style.name} · ${style.summary}`,
+    nameDescription: `${concept.target}. ${concept.concern}. ${style.summary}.`,
+    nickname,
+    gender,
+    styleId: style.id,
+    styleName: style.name,
+    paletteId: palette.id,
+    palette,
+    avatarId: avatar.id,
+    talkId: talk.id,
+    script: composeScript({ nickname, talk, concept, conceptTitle: concept.title }).join('\n'),
+  };
+}
+
+const TITLES: Record<ViewKey, { eyebrow: string; title: string }> = {
+  oneclick: { eyebrow: 'HAEMURI STUDIO', title: '딸각! 원클릭 스튜디오' },
+  concept: { eyebrow: 'AI CONCEPT BUILDER', title: 'AI 컨셉 빌더 · 6단계' },
+  viral: { eyebrow: 'VIRAL BANK', title: '바이럴 사례 뱅크' },
+  library: { eyebrow: 'PERSONA LIBRARY', title: '인물 보관함' },
+  publish: { eyebrow: 'AUTO PUBLISH', title: '자동 업로드 연동' },
+  settings: { eyebrow: 'SETTINGS', title: '계정 · AI 설정' },
+};
+
+function initialPersona(): Persona {
+  const draft = loadDraft();
+  if (!draft) return demoPersona();
+  const blank = !draft.conceptId && !draft.nickname.trim() && !draft.script.trim();
+  return blank ? demoPersona() : draft;
+}
 
 export default function App() {
-  const [category, setCategory] = useState<CategoryId>('love');
-  const [topicId, setTopicId] = useState(FIRST_TOPIC);
-  const [birth, setBirth] = useState<BirthInput>({ ...DEFAULT_INPUT, gender: 'female' });
-  const [chart, setChart] = useState<ChartSummary | null>(null);
-  const [pack, setPack] = useState<ContentPack>(() => buildPack(topicOf(FIRST_TOPIC)!, null));
-  const [tab, setTab] = useState<Tab>('video');
-  const [showSaju, setShowSaju] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
-  const [fontReady, setFontReady] = useState(false);
+  const [view, setView] = useState<ViewKey>('oneclick');
+  const [persona, setPersona] = useState<Persona>(() => initialPersona());
+  const [people, setPeople] = useState<Persona[]>(() => loadPeople());
+  const [ai, setAi] = useState<AiSettings>(() => loadAiSettings() ?? DEFAULT_AI_SETTINGS);
+  const [tts, setTts] = useState<TtsSettings>(() => loadTtsSettings());
+  const [publish, setPublish] = useState<PublishSettings>(() => loadPublishSettings() ?? DEFAULT_PUBLISH);
+  const [openStep, setOpenStep] = useState<StepKey | null>(NEW_STEPS);
+  const [pkg, setPkg] = useState<StudioPackage | null>(null);
+  const [selectedViral, setSelectedViral] = useState<string | null>(null);
+  const [video, setVideo] = useState<RenderedVideo | null>(null);
+  const [fontsReady, setFontsReady] = useState(false);
+  const [toast, setToast] = useState<Toast | null>(null);
+  const [savedAt, setSavedAt] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const toastTimer = useRef<number | null>(null);
+  const rendererRef = useRef<(() => Promise<void>) | null>(null);
+
+  const { image, status: imageStatus } = useImageSource(persona);
 
   useEffect(() => {
-    void loadFonts().then(() => setFontReady(true));
+    let alive = true;
+    ensureFonts().then(() => {
+      if (alive) setFontsReady(true);
+    });
+    return () => {
+      alive = false;
+    };
   }, []);
 
   useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(null), 2600);
-    return () => clearTimeout(t);
-  }, [toast]);
+    saveDraft(persona);
+  }, [persona]);
 
-  const apply = useCallback(
-    (nextTopic: string, nextChart: ChartSummary | null) => {
-      const topic = topicOf(nextTopic);
-      if (!topic) return;
-      setTopicId(nextTopic);
-      setPack(buildPack(topic, nextChart));
-    },
-    [],
+  const notify = useCallback((message: string, tone: 'ok' | 'warn' = 'ok') => {
+    if (toastTimer.current) window.clearTimeout(toastTimer.current);
+    const next = { id: Date.now(), message, tone };
+    setToast(next);
+    toastTimer.current = window.setTimeout(() => setToast(null), 4600);
+  }, []);
+
+  const update = useCallback((patch: Partial<Persona>) => {
+    setPersona((prev) => ({ ...prev, ...patch, updatedAt: Date.now() }));
+  }, []);
+
+  const concept = useMemo(() => conceptById(persona.conceptId), [persona.conceptId]);
+
+  const previewLines = useMemo(() => {
+    if (pkg) return pkg.lines;
+    return persona.script.split('\n').map((l) => l.trim()).filter(Boolean);
+  }, [pkg, persona.script]);
+
+  const stageTags = useMemo(
+    () => (pkg ? pkg.hashtags.slice(0, 3) : concept?.keywords.slice(0, 3)),
+    [pkg, concept],
   );
 
-  const pickCategory = (id: CategoryId) => {
-    setCategory(id);
-    const first = topicsOf(id)[0];
-    if (first) {
-      const nextChart = chart ? computeSummary(birth, id) : null;
-      setChart(nextChart);
-      apply(first.id, nextChart);
-    }
-  };
+  const stagePersona = useMemo(() => {
+    if (!pkg) return persona;
+    return {
+      ...persona,
+      nickname: persona.nickname || '해무리',
+      conceptTitle: pkg.title,
+    };
+  }, [pkg, persona]);
 
-  const pickTopic = (id: string) => {
-    apply(id, chart);
-  };
+  const copyText = useCallback(
+    async (text: string, label: string) => {
+      try {
+        await navigator.clipboard.writeText(text);
+        notify(`${label}을(를) 복사했어요.`, 'ok');
+      } catch {
+        notify('클립보드에 복사하지 못했어요. 브라우저 권한을 확인해 주세요.', 'warn');
+      }
+    },
+    [notify],
+  );
 
-  const shuffle = () => {
-    const pool = TOPICS.filter((t) => t.id !== topicId);
-    const next = pool[Math.floor(Math.random() * pool.length)];
-    setCategory(next.categoryId);
-    // 카테고리가 바뀌면 명식 문장도 그 카테고리 기준으로 다시 계산합니다.
-    const nextChart = chart ? computeSummary(birth, next.categoryId) : null;
-    setChart(nextChart);
-    apply(next.id, nextChart);
-    setToast(`「${next.title}」로 바꿨어요`);
-  };
+  const generatePackage = useCallback(() => {
+    setBusy('package');
+    window.setTimeout(() => {
+      let activeConcept = concept;
+      let base = persona;
+      if (!activeConcept) {
+        activeConcept = CONCEPT_CARDS[Math.floor(Math.random() * CONCEPT_CARDS.length)];
+        const seededScript =
+          persona.script.trim() ||
+          composeScript({
+            nickname: persona.nickname || '해무리',
+            talk: talkById(persona.talkId),
+            concept: activeConcept,
+            conceptTitle: activeConcept.title,
+          }).join('\n');
+        base = {
+          ...persona,
+          conceptId: activeConcept.id,
+          conceptTitle: activeConcept.title,
+          script: seededScript,
+          updatedAt: Date.now(),
+        };
+        setPersona(base);
+      }
+      const lines = base.script.split('\n').map((l) => l.trim()).filter(Boolean);
+      const fallback = composeScript({
+        nickname: base.nickname || '해무리',
+        talk: talkById(base.talkId),
+        concept: activeConcept,
+        conceptTitle: base.conceptTitle,
+      });
+      const next = packageFromPersona(base, activeConcept, lines.length > 0 ? lines : fallback);
+      setPkg(next);
+      setVideo(null);
+      setOpenStep('package');
+      setBusy(null);
+      notify(`딸각! ‘${next.title}’ 패키지를 만들었어요 — 영상·카드 5장·스레드 ${next.thread.length}개·유튜브 메타.`, 'ok');
+    }, 340);
+  }, [concept, notify, persona]);
 
-  const applySaju = () => {
+  const useViralCase = useCallback(
+    (v: ViralCase) => {
+      const palette = paletteById(v.paletteId);
+      const nextPersona = { ...persona, paletteId: palette.id, palette, updatedAt: Date.now() };
+      setPersona(nextPersona);
+      const next = packageFromViral(v, nextPersona);
+      setPkg(next);
+      setSelectedViral(v.id);
+      setVideo(null);
+      setView('oneclick');
+      setOpenStep('package');
+      notify(`‘${v.title}’ 사례로 딸각! 릴스 ${next.lines.length}컷과 카드 5장을 준비했어요.`, 'ok');
+    },
+    [notify, persona],
+  );
+
+  const handleDownloadZip = useCallback(async () => {
+    if (!pkg) return;
+    setBusy('zip');
     try {
-      const summary = computeSummary(birth, category);
-      setChart(summary);
-      apply(topicId, summary);
-      setToast('내 사주를 반영했어요');
-    } catch (e) {
-      setToast(`사주를 계산하지 못했어요: ${(e as Error).message}`);
+      const { blob } = await buildPackageZip(
+        pkg,
+        persona.palette,
+        fontsReady,
+        video ? { blob: video.blob, name: video.name } : null,
+      );
+      const name = `${packageSlug(pkg)}-package.zip`;
+      downloadBlob(blob, name);
+      notify(`${name}을(를) 받았어요. (${Math.round(blob.size / 1024)}KB)`, 'ok');
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'ZIP을 만들지 못했어요.', 'warn');
+    } finally {
+      setBusy(null);
     }
+  }, [fontsReady, notify, persona.palette, pkg, video]);
+
+  const handleDownloadCards = useCallback(async () => {
+    if (!pkg) return;
+    setBusy('cards');
+    try {
+      const cards = await renderCards(pkg, persona.palette, fontsReady);
+      for (const card of cards) {
+        downloadBlob(card.blob, card.name);
+        await new Promise((resolve) => window.setTimeout(resolve, 220));
+      }
+      notify(`카드뉴스 ${cards.length}장(1080×1350)을 저장했어요.`, 'ok');
+    } catch (error) {
+      notify(error instanceof Error ? error.message : '카드뉴스를 만들지 못했어요.', 'warn');
+    } finally {
+      setBusy(null);
+    }
+  }, [fontsReady, notify, persona.palette, pkg]);
+
+  const packageActions: PackageActions = useMemo(
+    () => ({
+      generate: generatePackage,
+      downloadZip: () => void handleDownloadZip(),
+      downloadCards: () => void handleDownloadCards(),
+      renderVideo: () => {
+        if (!rendererRef.current) {
+          notify('미리보기가 아직 준비되지 않았어요. 잠시 뒤 다시 눌러 주세요.', 'warn');
+          return;
+        }
+        notify('영상을 렌더링해요. 완료되면 파일이 저장됩니다.', 'ok');
+        void rendererRef.current();
+      },
+      copyThread: () => {
+        if (pkg) void copyText(packageThreadText(pkg), '스레드 체인');
+      },
+      copyYoutube: () => {
+        if (pkg) void copyText(packageYoutubeText(pkg), '유튜브 제목·설명·태그');
+      },
+      copyCaption: () => {
+        if (pkg) void copyText(packageCaptionText(pkg), '인스타 캡션');
+      },
+      busy,
+      hasVideo: Boolean(video),
+    }),
+    [busy, copyText, generatePackage, handleDownloadCards, handleDownloadZip, notify, pkg, video],
+  );
+
+  const handlePickConcept = (card: ConceptCard) => {
+    const lines = composeScript({
+      nickname: persona.nickname || '해무리',
+      talk: talkById(persona.talkId),
+      concept: card,
+      conceptTitle: card.title,
+    });
+    update({
+      conceptId: card.id,
+      conceptTitle: card.title,
+      nameDescription: persona.nameDescription || `${card.target}. ${card.concern}.`,
+      imageLine: persona.imageLine || card.hook,
+      script: persona.script.trim() ? persona.script : lines.join('\n'),
+    });
+    setPkg(null);
+    setOpenStep('name');
+    notify(`‘${card.title}’ 컨셉을 골랐어요. 이제 이름을 정해 볼까요?`, 'ok');
   };
 
-  const clearSaju = () => {
-    setChart(null);
-    apply(topicId, null);
-    setToast('팩 문구로 돌아갔어요');
+  const handlePickStyle = (card: StyleCard) => {
+    const palette = paletteById(card.paletteId);
+    update({ styleId: card.id, styleName: card.name, paletteId: palette.id, palette });
+    notify(`‘${card.name}’ 스타일과 ${palette.name} 팔레트를 적용했어요.`, 'ok');
   };
 
-  const onScene = (index: number, patch: Partial<Scene>) => {
-    setPack((p) => ({
-      ...p,
-      scenes: p.scenes.map((s, i) => (i === index ? { ...s, ...patch } : s)),
-    }));
+  const handleSave = () => {
+    if (!persona.nickname.trim()) {
+      notify('닉네임을 먼저 정해 주세요. 02 · 이름에서 확정할 수 있어요.', 'warn');
+      setOpenStep('name');
+      return;
+    }
+    const result = upsertPersona(people, persona);
+    setPeople(result.people);
+    if (!result.saved) {
+      notify('브라우저 저장 공간이 가득 차 저장하지 못했어요. 올린 이미지를 빼거나 오래된 인물을 지워 주세요.', 'warn');
+      return;
+    }
+    const time = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+    setSavedAt(time);
+    notify(`‘${persona.nickname}’을(를) 보관함에 저장했어요. (${result.people.length}명)`, 'ok');
   };
 
-  const onSlide = (index: number, patch: Partial<Slide>) => {
-    setPack((p) => ({
-      ...p,
-      slides: p.slides.map((s, i) => (i === index ? { ...s, ...patch } : s)),
-    }));
+  const handleNew = () => {
+    clearDraft();
+    setPersona(basePersona());
+    setPkg(null);
+    setVideo(null);
+    setOpenStep('concept');
+    setView('concept');
+    setSavedAt(null);
+    notify('새 인물을 시작합니다. 01 고민부터 골라 주세요.', 'ok');
   };
 
-  const onText = (field: 'thread' | 'instagram' | 'blog', value: string) => {
-    setPack((p) => ({ ...p, [field]: value }));
+  const handleRecommended = () => {
+    const next = recommendedPersona();
+    setPersona(next);
+    setPkg(null);
+    setVideo(null);
+    setOpenStep('photo');
+    setView('concept');
+    notify(`추천 조합으로 채웠어요 — ‘${next.conceptTitle}’ · ${next.nickname}. 표정과 말투만 바꾸면 됩니다.`, 'ok');
   };
 
-  const resetPack = () => {
-    apply(topicId, chart);
-    setToast('처음 문구로 되돌렸어요');
+  const handleLoad = (id: string) => {
+    const found = people.find((p) => p.id === id);
+    if (!found) return;
+    setPersona(found);
+    setPkg(null);
+    setVideo(null);
+    setView('concept');
+    setOpenStep('name');
+    notify(`‘${found.nickname || '이름 없음'}’을(를) 불러왔어요.`, 'ok');
   };
 
-  const topics = useMemo(() => topicsOf(category), [category]);
-  const cat = categoryOf(category);
-  const banned = useMemo(() => bannedIn(packText(pack)), [pack]);
+  const handleDuplicate = (id: string) => {
+    const result = duplicatePersona(people, id);
+    setPeople(result.people);
+    if (!result.copy) return;
+    setPersona(result.copy);
+    setView('concept');
+    if (!result.saved) {
+      notify('복제본을 만들었지만 저장 공간이 부족해 남기지 못했어요. 필요 없는 인물을 먼저 지워 주세요.', 'warn');
+      return;
+    }
+    notify(`‘${result.copy.nickname}’(으)로 복제했어요. 이름만 바꿔 쓰면 됩니다.`, 'ok');
+  };
+
+  const handleDelete = (id: string) => {
+    setPeople(removePersona(people, id));
+    notify('보관함에서 지웠어요.', 'ok');
+  };
+
+  const handleAiChange = (next: AiSettings) => {
+    setAi(next);
+    saveAiSettings(next);
+  };
+
+  const handleTtsChange = (next: TtsSettings) => {
+    setTts(next);
+    saveTtsSettings(next);
+  };
+
+  const handlePublishChange = (next: PublishSettings) => {
+    setPublish(next);
+    if (!savePublishSettings(next)) notify('연동 정보를 저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요.', 'warn');
+  };
+
+  const connectedCount = (['youtube', 'instagram', 'threads'] as PlatformKey[]).filter((p) =>
+    isConnected(p, publish),
+  ).length;
+
+  const meta = TITLES[view];
 
   return (
-    <div className="app" style={{ ['--accent' as string]: cat.accent[0], ['--accent2' as string]: cat.accent[1] }}>
-      <header className="top">
-        <a className="top__brand" href={APP_URL} target="_blank" rel="noreferrer">
-          <span className="top__name">해무리</span>
-          <span className="top__sub">콘텐츠 스튜디오</span>
-        </a>
-        <div className="top__right">
-          <span className="top__handle">{HANDLE}</span>
-          <a className="btn btn--ghost btn--sm" href={APP_URL} target="_blank" rel="noreferrer">사주 앱 열기</a>
-        </div>
-      </header>
+    <div className="app">
+      <TopBar
+        eyebrow={meta.eyebrow}
+        title={meta.title}
+        peopleCount={people.length}
+        savedAt={savedAt}
+        onSave={handleSave}
+        onOpenLibrary={() => setView('library')}
+        onNewPersona={handleNew}
+        onFillRecommended={handleRecommended}
+        canSave={Boolean(persona.nickname.trim())}
+      />
 
-      <section className="hero">
-        <p className="hero__kicker">한 번 고르면 끝</p>
-        <h1>
-          릴스 · 카드뉴스 · 글이<br />
-          <span>한 번에</span> 나와요
-        </h1>
-        <p className="hero__desc">
-          사주 5대 카테고리 20주제. 주제를 누르면 세로 영상(9:16), 인스타 카드 5장, 스레드·블로그 글이
-          바로 만들어져요. 설치 없이 폰에서도 그대로.
-        </p>
-      </section>
+      <Sidebar
+        view={view}
+        onView={(next) => {
+          setView(next);
+          if (next === 'concept') setOpenStep((step) => step ?? 'concept');
+        }}
+        peopleCount={people.length}
+        aiReady={aiReady(ai)}
+        caseCount={VIRAL_CASES.length}
+        connectedCount={connectedCount}
+      />
 
-      <section className="picker">
-        <div className="picker__head">
-          <h2><span className="step">1</span> 카테고리</h2>
-          <span className="picker__hint">{topics.length}개 주제 · 팩 문구 그대로</span>
-        </div>
-        <div className="chips" role="tablist" aria-label="카테고리">
-          {CATEGORIES.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              role="tab"
-              aria-selected={c.id === category}
-              className={`chip ${c.id === category ? 'on' : ''}`}
-              style={{ ['--chip' as string]: c.accent[0] }}
-              onClick={() => pickCategory(c.id)}
-            >
-              <span className="chip__emoji">{c.emoji}</span>
-              <span className="chip__label">{c.label}</span>
-              <span className="chip__hint">{c.hint}</span>
-            </button>
-          ))}
-        </div>
+      <main className="main">
+        {view === 'oneclick' ? (
+          <OneClickStudio
+            persona={persona}
+            pkg={pkg}
+            video={video}
+            actions={packageActions}
+            onUseViral={useViralCase}
+            onOpenViral={() => setView('viral')}
+            onOpenConcept={() => {
+              setView('concept');
+              setOpenStep('concept');
+            }}
+            onGoPublish={() => setView('publish')}
+            onCopyThread={packageActions.copyThread}
+            onCopyYoutube={packageActions.copyYoutube}
+          />
+        ) : null}
 
-        <div className="picker__head">
-          <h2><span className="step">2</span> 주제</h2>
-          <button type="button" className="btn btn--ghost btn--sm" onClick={shuffle}>🎲 다른 주제 뽑기</button>
-        </div>
-        <div className="topics">
-          {topics.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              className={`topic ${t.id === topicId ? 'on' : ''}`}
-              onClick={() => pickTopic(t.id)}
-            >
-              <span className="topic__id">{t.id}</span>
-              <span className="topic__title">{t.title}</span>
-              <span className="topic__purpose">{t.purpose}</span>
-            </button>
-          ))}
-        </div>
-      </section>
+        {view === 'concept' ? (
+          <ConceptBuilder
+            persona={persona}
+            update={update}
+            ai={ai}
+            image={image}
+            imageStatus={imageStatus}
+            concept={concept}
+            onPickConcept={handlePickConcept}
+            onPickStyle={handlePickStyle}
+            onNotice={notify}
+            openStep={openStep}
+            setOpenStep={setOpenStep}
+            tts={tts}
+            onTtsChange={handleTtsChange}
+            pkg={pkg}
+            actions={packageActions}
+            fontsReady={fontsReady}
+            onGoViral={() => setView('viral')}
+            onGoPublish={() => setView('publish')}
+          />
+        ) : null}
 
-      <section className="sajuSection">
-        <button type="button" className="sajuSection__toggle" onClick={() => setShowSaju((v) => !v)}>
-          <span className="step">3</span>
-          <span className="sajuSection__label">
-            맞춤 사주 {chart ? `· ${chart.dayPillar} 적용 중` : '(선택)'}
-          </span>
-          <span className="sajuSection__chev">{showSaju ? '접기' : '열기'}</span>
-        </button>
-        {showSaju && (
-          <div className="sajuSection__body">
-            <p className="note">
-              생년월일을 넣으면 만세력으로 명식을 계산해서, 같은 주제라도 <strong>내 일주·오행·십성·대운</strong>이
-              들어간 카드와 자막으로 바뀌어요. 넣지 않으면 팩 문구 그대로 나와요.
-            </p>
-            <SajuForm
-              value={birth}
-              chart={chart}
-              onChange={setBirth}
-              onApply={applySaju}
-              onClear={clearSaju}
-            />
+        {view === 'viral' ? (
+          <ViralBank
+            selectedId={selectedViral}
+            onSelect={setSelectedViral}
+            onUse={useViralCase}
+            onNotice={notify}
+          />
+        ) : null}
+
+        {view === 'library' ? (
+          <PersonLibrary
+            people={people}
+            onLoad={handleLoad}
+            onDuplicate={handleDuplicate}
+            onDelete={handleDelete}
+            onCreate={handleNew}
+          />
+        ) : null}
+
+        {view === 'publish' ? (
+          <PublishPanel
+            settings={publish}
+            onChange={handlePublishChange}
+            pkg={pkg}
+            video={video}
+            onDownloadZip={() => void handleDownloadZip()}
+            onCopyThread={packageActions.copyThread}
+            onCopyYoutube={packageActions.copyYoutube}
+            onNotice={notify}
+            onGoConcept={() => setView('oneclick')}
+          />
+        ) : null}
+
+        {view === 'settings' ? (
+          <SettingsPanel ai={ai} onChange={handleAiChange} onNotice={notify} />
+        ) : null}
+      </main>
+
+      <aside className="rightpane">
+        <VideoStage
+          persona={stagePersona}
+          lines={previewLines}
+          image={image}
+          fontsReady={fontsReady}
+          tags={stageTags}
+          onNotice={notify}
+          registerRenderer={(fn) => {
+            rendererRef.current = fn;
+          }}
+          onVideo={setVideo}
+          tts={tts}
+        />
+
+        <div className="sidecard">
+          <div className="sidecard__head">
+            <h3>{pkg ? '지금 만든 패키지' : '이 인물의 프롬프트'}</h3>
+            <span className="tag">{pkg ? (pkg.source === 'viral' ? pkg.sourceId : '내 인물') : 'AI 프롬프트'}</span>
           </div>
-        )}
-      </section>
-
-      <section className="studio">
-        <div className="stage">
-          <div className="tabs" role="tablist" aria-label="산출물">
-            <button type="button" role="tab" aria-selected={tab === 'video'} className={tab === 'video' ? 'on' : ''} onClick={() => setTab('video')}>
-              🎬 릴스·쇼츠
-            </button>
-            <button type="button" role="tab" aria-selected={tab === 'card'} className={tab === 'card' ? 'on' : ''} onClick={() => setTab('card')}>
-              🖼 카드뉴스
-            </button>
-            <button type="button" role="tab" aria-selected={tab === 'text'} className={tab === 'text' ? 'on' : ''} onClick={() => setTab('text')}>
-              ✍️ 글·캡션
-            </button>
-          </div>
-
-          <div className="stage__title">
-            <h2>{pack.id} · {pack.title}</h2>
-            <span className="stage__meta">
-              {pack.chart ? `맞춤 사주 반영 · ${pack.chart.badge}` : '팩 문구'}
-              {banned.length > 0 && <em className="warn"> · 금지어 {banned.join(', ')}</em>}
-            </span>
-          </div>
-
-          {!fontReady && <p className="loading">폰트 불러오는 중…</p>}
-
-          {tab === 'video' && <VideoStage pack={pack} onToast={setToast} />}
-          {tab === 'card' && <CardStage pack={pack} onToast={setToast} />}
-          {tab === 'text' && <TextStage pack={pack} onChange={onText} onToast={setToast} />}
+          {pkg ? (
+            <>
+              <p className="sidecard__text">{pkg.title}</p>
+              <p className="hint">
+                {pkg.lines.length}컷 · 카드 {pkg.cards.length}장 · 스레드 {pkg.thread.length}개
+              </p>
+              <button
+                type="button"
+                className="btn btn--ghost btn--block"
+                onClick={() => {
+                  setPkg(null);
+                  setVideo(null);
+                }}
+              >
+                인물 대본으로 되돌리기
+              </button>
+            </>
+          ) : (
+            <>
+              <p className="sidecard__text sidecard__text--mono">{buildPersonaPrompt(persona)}</p>
+              <button
+                type="button"
+                className="btn btn--ghost btn--block"
+                onClick={() => void copyText(buildPersonaPrompt(persona), '프롬프트')}
+              >
+                프롬프트 복사
+              </button>
+            </>
+          )}
         </div>
 
-        <aside className="side">
-          <Editor pack={pack} onScene={onScene} onSlide={onSlide} onReset={resetPack} />
-          <div className="howto">
-            <h3>이렇게 쓰면 돼요</h3>
-            <ol>
-              <li>영상은 <strong>영상 저장</strong> 후 릴스에 올리고, 대본을 TTS로 입혀도 돼요.</li>
-              <li>카드는 <strong>5장 모두 저장</strong> → 인스타에 1장씩 순서대로.</li>
-              <li>스레드·캡션·블로그는 <strong>복사</strong>해서 바로 붙여 넣기.</li>
-              <li>마음에 안 드는 문장은 오른쪽 편집기에서 고치면 미리보기에 바로 반영돼요.</li>
-            </ol>
-            <p className="note">
-              금지어(적중·소름·대박·액운 등)는 자동으로 검사해요. 지금 이 콘텐츠는{' '}
-              {banned.length ? <b className="warn">확인이 필요해요</b> : <b className="ok">0건</b>}.
-            </p>
+        <div className="sidecard sidecard--quiet">
+          <h3>지금 상태</h3>
+          <ul className="statusList">
+            <li>
+              <span>AI</span>
+              <strong>{aiReady(ai) ? `${ai.provider === 'gemini' ? 'Gemini' : 'OpenAI'} 연결` : '로컬 모드'}</strong>
+            </li>
+            <li>
+              <span>목소리</span>
+              <strong>{tts.engine === 'auto' ? '자동' : tts.engine === 'chirp' ? 'Chirp3-HD' : tts.engine === 'browser' ? '브라우저' : '합성 톤'}</strong>
+            </li>
+            <li>
+              <span>인물 사진</span>
+              <strong>
+                {imageStatus === 'ready' ? '준비됨' : imageStatus === 'missing' ? '대체 그림' : '미선택'}
+              </strong>
+            </li>
+            <li>
+              <span>얼굴 조합</span>
+              <strong>{faceComboById(persona.faceComboId)?.label ?? '직접 조정'}</strong>
+            </li>
+            <li>
+              <span>보관함</span>
+              <strong>{people.length}명</strong>
+            </li>
+            <li>
+              <span>업로드</span>
+              <strong>{connectedCount > 0 ? `${connectedCount}채널 연결` : '미연결'}</strong>
+            </li>
+          </ul>
+        </div>
+      </aside>
+
+      {toast ? (
+        <div className={`toast toast--${toast.tone}`} role="status">
+          {toast.message}
+        </div>
+      ) : null}
+
+      {busy === 'zip' || busy === 'cards' ? (
+        <div className="busyOverlay" role="status">
+          <div className="busyOverlay__card">
+            <span className="spinner__dot" />
+            <strong>{busy === 'zip' ? '패키지 ZIP을 묶는 중…' : '카드뉴스를 그리는 중…'}</strong>
+            <span>잠시만 기다려 주세요.</span>
           </div>
-        </aside>
-      </section>
-
-      <footer className="foot">
-        <span>해무리 콘텐츠 스튜디오 · 무료 · 설치 없음</span>
-        <span>입력한 생년월일은 브라우저 안에서만 계산되고 저장되지 않아요</span>
-        <a href={APP_URL} target="_blank" rel="noreferrer">{APP_URL.replace('https://', '')}</a>
-      </footer>
-
-      {toast && <div className="toast" role="status">{toast}</div>}
+        </div>
+      ) : null}
     </div>
   );
 }

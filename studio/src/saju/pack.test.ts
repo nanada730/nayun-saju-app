@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CATEGORIES, TOPICS, topicsOf } from '../lib/catalog';
-import { BANNED } from '../lib/text-rules';
+import { CONTENT_CATEGORIES as CATEGORIES, PACKS as TOPICS, packsOfCategory as topicsOf } from '../lib/catalog';
+import { BANNED } from './text-rules';
 
 describe('팩 프리셋 20주제', () => {
   it('5개 카테고리 × 4주제 = 20주제', () => {

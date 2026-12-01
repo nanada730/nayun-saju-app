@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { buildPack } from '../lib/compose';
-import { TOPICS, topicsOf } from '../lib/catalog';
-import { computeSummary } from '../lib/chart';
-import type { BirthInput } from '../lib/engine';
-import { bannedIn, charCount, APP_URL, CARD_FOOTER } from '../lib/text-rules';
-import type { ContentPack } from '../lib/types';
+import { buildPack } from './compose';
+import { PACKS as TOPICS, packsOfCategory as topicsOf } from '../lib/catalog';
+import { computeSummary } from './chart';
+import type { BirthInput } from './engine';
+import { bannedIn, charCount, APP_URL, CARD_FOOTER } from './text-rules';
+import type { ContentPack } from './types';
 
 const birth: BirthInput = {
   name: '', gender: 'female', calendar: 'solar', isLeapMonth: false,
