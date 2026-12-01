@@ -132,10 +132,10 @@ a {
 }
 .tb-plum {
   position: absolute;
-  right: 46px;
-  top: -4px;
-  width: 170px;
-  height: 86px;
+  right: 40px;
+  top: -2px;
+  width: 132px;
+  height: 66px;
   pointer-events: none;
   opacity: 0.95;
 }
@@ -1360,6 +1360,8 @@ a {
   display: flex;
   align-items: center;
   gap: 10px;
+  width: 100%;
+  text-align: left;
   padding: 10px 2px;
   border-bottom: 1px solid var(--line-2);
   font-size: 12px;
