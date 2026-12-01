@@ -87,7 +87,7 @@ const DEFAULT_PROJECT: Project = {
   conceptId: 'love-01',
   category: 'all',
   query: '',
-  name: '재회 연락 타이밍 보살',
+  name: '재회 연락 타이밍 도령',
   nameChecked: true,
   gender: '여성',
   age: '30대',
@@ -122,7 +122,24 @@ function load(): Project {
     const raw = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem('haemuri-seller-project-v1');
     if (!raw) return DEFAULT_PROJECT;
     const parsed = JSON.parse(raw) as Partial<Project>;
-    return { ...DEFAULT_PROJECT, ...parsed, tab: 'studio' };
+    const merged = { ...DEFAULT_PROJECT, ...parsed, tab: 'studio' as const };
+    // v1(상황 이전)에서 올라온 저장소면, 상황에 맞는 이름·말투·스타일로 다시 맞춥니다.
+    if (!parsed.situationId) {
+      const s = situationOf(merged.situationId);
+      return {
+        ...merged,
+        situationId: s.id,
+        name: `${s.label} ${s.archetype}`,
+        nameChecked: true,
+        tone: s.tone,
+        styleId: s.styleId,
+        paletteId: s.paletteId,
+        lines: null,
+        asks: {},
+        variant: 0,
+      };
+    }
+    return merged;
   } catch {
     return DEFAULT_PROJECT;
   }

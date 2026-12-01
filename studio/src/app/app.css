@@ -2361,6 +2361,15 @@ a {
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
 }
+.card-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  display: block;
+  cursor: zoom-in;
+  border-radius: 8px;
+  overflow: hidden;
+}
 .card-thumb {
   margin: 0;
   display: flex;

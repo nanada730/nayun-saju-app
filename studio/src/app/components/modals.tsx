@@ -332,7 +332,11 @@ function ReelsModal({ close }: { close: () => void }) {
     let audioFailed = false;
 
     if (mode === 'ai') {
-      if (!p.ttsKey.trim()) {
+      if (aacOk === false) {
+        // 이 브라우저는 AAC 인코딩이 안 됩니다 — 합성 비용을 쓰지 않고 무음으로 갑니다.
+        audioFailed = true;
+        setNote('이 브라우저는 목소리를 영상에 담지 못해 무음으로 저장합니다. Chrome 또는 Safari 최신 버전에서 다시 시도해 주세요.');
+      } else if (!p.ttsKey.trim()) {
         setNote('Google TTS 키가 없어 무음으로 저장합니다. 07단계에서 키를 넣으면 목소리가 담깁니다.');
         audioFailed = true;
       } else {

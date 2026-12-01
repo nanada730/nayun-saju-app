@@ -11,10 +11,11 @@ import { SUBTITLE_STYLES, type SubtitleStyleId } from '../data/styles';
 import { lintKit } from '../lib/situationEngine';
 import { paintPreview, renderCardSet } from '../render/cards';
 import { Icon } from '../icons';
+import type { Modal } from './modals';
 
 type TabId = 'titles' | 'script' | 'captions' | 'cards' | 'post';
 
-export function KitPanel({ openReels }: { openReels: () => void }) {
+export function KitPanel({ openReels, open }: { openReels: () => void; open: (m: Modal) => void }) {
   const { p, set, kit, script, palette, displayName, regenerate, style } = useStore();
   const [tab, setTab] = useState<TabId>('script');
   const [copied, setCopied] = useState('');
@@ -221,7 +222,21 @@ export function KitPanel({ openReels }: { openReels: () => void }) {
           <p className="help">1080×1350 카드 5장입니다. 표지·공감·풀이·오늘 할 하나·CTA 순서로 금빛 테가 45°씩 돕니다.</p>
           <div className="card-grid">
             {kit.cards.map((c, i) => (
-              <CardThumb key={i} index={i} kit={kit} accent={palette.hex} label={c.kind} />
+              <CardThumb
+                key={i}
+                index={i}
+                kit={kit}
+                accent={palette.hex}
+                label={c.kind}
+                onOpen={() =>
+                  open({
+                    kind: 'big',
+                    img: cardDataUrl(kit, i, palette.hex),
+                    title: `${i + 1}장 · ${kit.title}`,
+                    sub: '1080×1350 · 인스타 카드뉴스 규격',
+                  })
+                }
+              />
             ))}
           </div>
           <div className="row">
@@ -280,16 +295,33 @@ export function KitPanel({ openReels }: { openReels: () => void }) {
   );
 }
 
+const CARD_LABEL: Record<string, string> = {
+  cover: '표지',
+  empathy: '공감',
+  read: '풀이',
+  tip: '오늘 할 하나',
+  cta: 'CTA',
+};
+
+/** 카드 한 장을 데이터 URL로 — 크게 보기 창에 넘깁니다. */
+function cardDataUrl(kit: NonNullable<ReturnType<typeof useStore>['kit']>, index: number, accent: string): string {
+  const canvas = document.createElement('canvas');
+  paintPreview(canvas, kit, index, { watermark: '사주의점', handle: '@haemuri.saju', accent });
+  return canvas.toDataURL('image/png');
+}
+
 function CardThumb({
   kit,
   index,
   accent,
   label,
+  onOpen,
 }: {
   kit: NonNullable<ReturnType<typeof useStore>['kit']>;
   index: number;
   accent: string;
   label: string;
+  onOpen: () => void;
 }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
   useEffect(() => {
@@ -298,9 +330,11 @@ function CardThumb({
 
   return (
     <figure className="card-thumb">
-      <canvas ref={ref} />
+      <button className="card-open" onClick={onOpen} title="카드 크게 보기">
+        <canvas ref={ref} />
+      </button>
       <figcaption>
-        {index + 1} · {label === 'cover' ? '표지' : label === 'empathy' ? '공감' : label === 'read' ? '풀이' : label === 'tip' ? '오늘' : 'CTA'}
+        {index + 1} · {CARD_LABEL[label] ?? label}
       </figcaption>
     </figure>
   );

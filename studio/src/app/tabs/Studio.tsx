@@ -158,7 +158,7 @@ export function Studio({ open }: { open: (m: Modal) => void }) {
           hint="제목·대본·자막·카드가 한 번에"
           chosen={kit ? `약 ${Math.round(kit.seconds)}초 · ${script.length}컷` : undefined}
         >
-          <KitPanel openReels={() => open({ kind: 'reels' })} />
+          <KitPanel openReels={() => open({ kind: 'reels' })} open={open} />
         </Section>
       </div>
 
