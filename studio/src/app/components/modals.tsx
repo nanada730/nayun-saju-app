@@ -290,7 +290,7 @@ function ReelsModal({ close }: { close: () => void }) {
     spoken.current = -1;
     setRecording(true);
     setProgress(0);
-    setNote('화면이 끝까지 재생된 뒤 파일이 만들어집니다. 이 창을 닫지 마세요.');
+    setNote('영상을 만들고 있습니다. 이 창을 닫지 마세요. (720×1280 · 30fps)');
     try {
       const out = await recordReel(assets, durations, setProgress);
       if (!out) {
