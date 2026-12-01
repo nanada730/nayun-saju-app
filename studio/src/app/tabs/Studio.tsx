@@ -1,4 +1,12 @@
-/** Studio.tsx — 「AI 컨셉 만들기」: 01 콘셉트 → 02 이름 → 03 성별·스타일 → 04 컬러 → 05 인물 → 06 목소리 */
+/**
+ * Studio.tsx — 「AI 상황 스튜디오」
+ *
+ * 01 상황 → 02 자동 생성(제목·대본·자막·카드·게시 문구) → 03 이름 →
+ * 04 성별·스타일 → 05 컬러 → 06 인물 → 07 말투·목소리
+ *
+ * 상황 하나를 고르면 02가 통째로 만들어지고, 03~07은 그 상황에 맞는 값으로
+ * 미리 채워져 있습니다. (elua.kr의 '상황 입력 → 풀이' 흐름을 판매자용으로 옮긴 것)
+ */
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useStore } from '../store';
@@ -16,15 +24,21 @@ import {
   type PaletteFamily,
   type RenderMode,
 } from '../data/styles';
-import { CATEGORIES, conceptsOf, type CategoryId } from '../data/concepts';
+import { SituationPicker } from '../components/SituationPicker';
+import { KitPanel } from '../components/KitPanel';
+import { WeekPlanner } from '../components/WeekPlanner';
+import { CHIRP_VOICES, aacWorks, previewLine } from '../lib/tts';
 import { Icon } from '../icons';
 import type { Modal } from '../components/modals';
 
 export function Studio({ open }: { open: (m: Modal) => void }) {
-  const { p, set, concept, style, palette, displayName, script, setLines } = useStore();
+  const { p, set, style, palette, displayName, script, setLines, kit, situation } = useStore();
   const [gen, setGen] = useState<'idle' | 'run' | 'done'>(p.generated ? 'done' : 'idle');
   const [filled, setFilled] = useState(p.generated ? EXPRESSION_TILES.length : 0);
   const [savedNote, setSavedNote] = useState(false);
+  const [ttsNote, setTtsNote] = useState('');
+  const [ttsBusy, setTtsBusy] = useState(false);
+  const [aac, setAac] = useState<boolean | null>(null);
 
   useEffect(() => {
     if (gen !== 'run') return;
@@ -40,35 +54,60 @@ export function Studio({ open }: { open: (m: Modal) => void }) {
       setGen('done');
       set({ generated: true, pickedTile: 'front' });
     }
-  }, [gen, filled]);
+  }, [gen, filled, set]);
+
+  useEffect(() => {
+    let alive = true;
+    void aacWorks().then((ok) => {
+      if (alive) setAac(ok);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const startGen = () => {
     setFilled(0);
     set({ generated: false });
     setGen('run');
     window.setTimeout(
-      () => document.getElementById('step-05')?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+      () => document.getElementById('step-06')?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
       150,
     );
+  };
+
+  const tryVoice = async () => {
+    setTtsBusy(true);
+    setTtsNote('목소리를 만들고 있어요…');
+    try {
+      await previewLine(script[0] ?? '', p.ttsVoice, p.ttsKey, p.ttsRate);
+      setTtsNote('첫 컷 목소리를 재생했습니다.');
+    } catch (e) {
+      setTtsNote(e instanceof Error ? `목소리를 만들지 못했어요: ${e.message}` : '목소리를 만들지 못했어요.');
+    } finally {
+      setTtsBusy(false);
+    }
   };
 
   return (
     <div className="main-inner">
       <div className="page-head">
-        <h2>AI 컨셉 만들기</h2>
-        <p>콘셉트 하나를 고르면, 인물 · 대본 · 자막까지 한 번에 만들어집니다.</p>
+        <h2>AI 상황 스튜디오</h2>
+        <p>
+          지금 상황을 고르면 후킹 제목 · 6컷 대본 · 자막 · 카드 5장 · 목소리 톤이 한 번에 만들어집니다.
+        </p>
       </div>
 
       {/* 내 인물 */}
       <section className="card">
         <div className="sec-head" style={{ paddingBottom: 10 }}>
           <b>내 인물</b>
-          <span className="hint">보관함 {3}명</span>
+          <span className="hint">보관함 3명</span>
           <span className="spacer" />
-          <a className="link" href="#step-05" onClick={(e) => e.preventDefault()}>
+          <a className="link" href="#step-06" onClick={(e) => e.preventDefault()}>
             보관함 3명 보기
           </a>
-          <a className="link" href="#step-05" onClick={(e) => e.preventDefault()}>
+          <a className="link" href="#step-06" onClick={(e) => e.preventDefault()}>
             사연 인물 만들기
           </a>
           <button
@@ -85,29 +124,53 @@ export function Studio({ open }: { open: (m: Modal) => void }) {
         </div>
       </section>
 
-      {/* 01 콘셉트 */}
-      <Section
-        title="콘셉트"
-        hint="콘셉트를 골라 주세요"
-        chosen={p.name}
-        right={
-          <span className="tiny muted">
-            {concept.covers.length}개 항목 · {p.category === 'all' ? '전체' : CATEGORIES.find((c) => c.id === p.category)?.label}
-          </span>
+      <WeekPlanner
+        onPicked={() =>
+          window.setTimeout(
+            () => document.getElementById('step-01')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+            60,
+          )
         }
-      >
-        <ConceptPicker />
-      </Section>
+      />
 
-      {/* 02 이름 */}
-      <Section title="02 · 이름" hint="인물 이름을 정해 주세요" chosen={p.name}>
+      {/* 01 상황 */}
+      <div id="step-01">
+        <Section
+          title="01 · 상황"
+          hint="지금 어떤 상황인지 골라 주세요"
+          chosen={situation ? situation.label : '상황 없음'}
+          right={
+            situation ? (
+              <span className="tiny muted">
+                {situation.archetype} · {situation.signal}
+              </span>
+            ) : undefined
+          }
+        >
+          <SituationPicker />
+        </Section>
+      </div>
+
+      {/* 02 자동 생성 */}
+      <div id="step-02">
+        <Section
+          title="02 · 자동 생성"
+          hint="제목·대본·자막·카드가 한 번에"
+          chosen={kit ? `약 ${Math.round(kit.seconds)}초 · ${script.length}컷` : undefined}
+        >
+          <KitPanel openReels={() => open({ kind: 'reels' })} />
+        </Section>
+      </div>
+
+      {/* 03 이름 */}
+      <Section title="03 · 이름" hint="인물 이름을 정해 주세요" chosen={p.name}>
         <div className="field">
           <span className="label">최종 닉네임 · 직접 수정 가능</span>
           <div className="dupe-row">
             <input
               className="input"
               value={p.name}
-              placeholder="예) 썸에서 연인으로 보살"
+              placeholder="예) 재회 연락 타이밍 보살"
               onChange={(e) => set({ name: e.target.value, nameChecked: false })}
             />
             <button className="btn btn-dark" onClick={() => set({ nameChecked: true })} disabled={!p.name.trim()}>
@@ -120,7 +183,7 @@ export function Studio({ open }: { open: (m: Modal) => void }) {
                 <Icon name="check" size={13} /> 중복 확인 완료 · 내 인물 이름으로 확정했습니다
               </>
             ) : (
-              '확정하면 미리보기와 대본에 이 이름이 그대로 들어갑니다.'
+              '확정하면 미리보기와 카드에 이 이름이 그대로 들어갑니다.'
             )}
           </span>
         </div>
@@ -129,7 +192,7 @@ export function Studio({ open }: { open: (m: Modal) => void }) {
           <span className="spacer" />
           <button
             className="btn"
-            onClick={() => document.getElementById('step-03')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            onClick={() => document.getElementById('step-04')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
           >
             다음 단계
             <Icon name="chevron" size={14} style={{ transform: 'rotate(-90deg)' }} />
@@ -137,22 +200,17 @@ export function Studio({ open }: { open: (m: Modal) => void }) {
         </div>
       </Section>
 
-      {/* 03 성별·스타일 */}
-      <div id="step-03">
-        <Section title="03 · 성별·스타일" hint="분위기와 표현 방식을 골라 주세요" chosen={style.name}>
+      {/* 04 성별·스타일 */}
+      <div id="step-04">
+        <Section title="04 · 성별·스타일" hint="분위기와 표현 방식을 골라 주세요" chosen={style.name}>
           <p className="step-desc">
-            16개 분위기, 129개 스타일에서 골라 보세요. 스타일을 고르면 분위기·의상·배경·조명·얼굴·구도·필터가 함께
-            설정됩니다. 얼굴과 이름은 나만의 인물로 만듭니다.
+            상황을 고르면 그 상황에 맞는 스타일이 먼저 선택됩니다. 16개 분위기, 129개 스타일에서 바꿀 수 있어요.
           </p>
 
           <div className="row2fields">
             <div className="field">
               <span className="label">인물 성별</span>
-              <Select
-                value={p.gender}
-                options={[...GENDERS]}
-                onChange={(v) => set({ gender: v as Gender })}
-              />
+              <Select value={p.gender} options={[...GENDERS]} onChange={(v) => set({ gender: v as Gender })} />
             </div>
             <div className="field">
               <span className="label">인물 연령대</span>
@@ -230,11 +288,11 @@ export function Studio({ open }: { open: (m: Modal) => void }) {
         </Section>
       </div>
 
-      {/* 04 컬러 */}
-      <Section title="04 · PERSONAL COLOR" hint="대표색 하나로 완성하는 나만의 배색" chosen={p.colorMode === 'keep' ? '원본 유지' : palette.name}>
+      {/* 05 컬러 */}
+      <Section title="05 · PERSONAL COLOR" hint="대표색 하나로 완성하는 나만의 배색" chosen={p.colorMode === 'keep' ? '원본 유지' : palette.name}>
         <p className="step-desc">
-          스타일의 색감·조명은 그대로 두고, 대표색 하나로 배색을 다시 맞춥니다. 색상 코드와 함께 원하는 룩을 바로
-          확인할 수 있습니다.
+          스타일의 색감·조명은 그대로 두고, 대표색 하나로 배색을 다시 맞춥니다. 카드와 자막 강조색에도 함께
+          쓰입니다.
         </p>
         <div className="row2fields">
           <div className="field">
@@ -293,16 +351,14 @@ export function Studio({ open }: { open: (m: Modal) => void }) {
 
         <div className="note-banner">
           <Icon name="spark" size={15} />
-          <span>
-            배색을 바꾸면 오른쪽 미리보기에 바로 반영됩니다. 마음에 드는 조합은 인물과 함께 저장됩니다.
-          </span>
+          <span>배색을 바꾸면 미리보기·카드·자막에 바로 반영됩니다.</span>
         </div>
       </Section>
 
-      {/* 05 인물 */}
-      <div id="step-05">
+      {/* 06 인물 */}
+      <div id="step-06">
         <Section
-          title="05 · 인물 표정"
+          title="06 · 인물 표정"
           hint="정면 기본 + 표정 4종"
           chosen={p.generated ? (EXPRESSION_TILES.find((t) => t.id === p.pickedTile)?.label ?? '정면·기본') : '아직 생성 전'}
         >
@@ -343,7 +399,7 @@ export function Studio({ open }: { open: (m: Modal) => void }) {
                 ? '표정 5종을 만들고 있습니다…'
                 : gen === 'done'
                   ? '생성 완료 · 마음에 드는 표정을 고르고 확정해 주세요.'
-                  : '03단계에서 「AI 인물 사진 생성」을 누르면 표정 5종이 만들어집니다.'}
+                  : '04단계에서 「AI 인물 사진 생성」을 누르면 표정 5종이 만들어집니다.'}
             </span>
             <span className="spacer" />
             <button className="btn" onClick={startGen} disabled={gen === 'run'}>
@@ -352,7 +408,7 @@ export function Studio({ open }: { open: (m: Modal) => void }) {
             <button
               className="btn btn-dark"
               disabled={gen !== 'done'}
-              onClick={() => document.getElementById('step-06')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+              onClick={() => document.getElementById('step-07')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
             >
               이 표정으로 확정
             </button>
@@ -360,9 +416,13 @@ export function Studio({ open }: { open: (m: Modal) => void }) {
         </Section>
       </div>
 
-      {/* 06 말투·목소리 */}
-      <div id="step-06">
-        <Section title="06 · 말투·목소리" hint="대본과 목소리를 맞춰 주세요" chosen={TONES.find((t) => t.id === p.tone)?.name}>
+      {/* 07 말투·목소리 */}
+      <div id="step-07">
+        <Section
+          title="07 · 말투·목소리"
+          hint="대본과 목소리를 맞춰 주세요"
+          chosen={TONES.find((t) => t.id === p.tone)?.name}
+        >
           <div className="chips">
             {TONES.map((t) => (
               <button
@@ -388,6 +448,86 @@ export function Studio({ open }: { open: (m: Modal) => void }) {
             ))}
           </div>
 
+          <div className="tts-box">
+            <div className="tts-head">
+              <Icon name="mic" size={14} />
+              <b>목소리</b>
+              <span className="spacer" />
+              <span className={`badge ${p.ttsProvider === 'google' && p.ttsKey ? 'ok' : 'hold'}`}>
+                {p.ttsProvider === 'google' ? (p.ttsKey ? 'Google Chirp 3 HD 연결됨' : 'Google 키 필요') : '브라우저 음성'}
+              </span>
+            </div>
+            <div className="row2fields">
+              <div className="field">
+                <span className="label">목소리 방식</span>
+                <Select
+                  value={p.ttsProvider === 'google' ? 'Google Chirp 3 HD (AI 목소리)' : '브라우저 한국어 음성 (미리듣기)'}
+                  options={['Google Chirp 3 HD (AI 목소리)', '브라우저 한국어 음성 (미리듣기)']}
+                  onChange={(v) => set({ ttsProvider: v.startsWith('Google') ? 'google' : 'browser' })}
+                />
+              </div>
+              <div className="field">
+                <span className="label">음성</span>
+                <Select
+                  value={CHIRP_VOICES.find((v) => v.id === p.ttsVoice)?.label ?? CHIRP_VOICES[0].label}
+                  options={CHIRP_VOICES.map((v) => v.label)}
+                  onChange={(v) => {
+                    const hit = CHIRP_VOICES.find((x) => x.label === v);
+                    if (hit) set({ ttsVoice: hit.id });
+                  }}
+                />
+                <span className="help">{CHIRP_VOICES.find((v) => v.id === p.ttsVoice)?.note}</span>
+              </div>
+            </div>
+
+            {p.ttsProvider === 'google' && (
+              <div className="field">
+                <span className="label">Google Cloud TTS API 키</span>
+                <input
+                  className="input"
+                  type="password"
+                  value={p.ttsKey}
+                  placeholder="AIza… (이 브라우저에만 저장됩니다)"
+                  onChange={(e) => set({ ttsKey: e.target.value })}
+                />
+                <span className="help">
+                  키에는 Text-to-Speech API와 리퍼러 제한(nanada730.github.io)을 걸어 두세요. 월 100만 자까지 무료입니다.
+                </span>
+              </div>
+            )}
+
+            <div className="field">
+              <span className="label">말 속도 · {p.ttsRate.toFixed(2)}배</span>
+              <input
+                type="range"
+                min={0.7}
+                max={1.3}
+                step={0.02}
+                value={p.ttsRate}
+                onChange={(e) => set({ ttsRate: Number(e.target.value) })}
+              />
+            </div>
+
+            <div className="row">
+              <button
+                className="btn"
+                onClick={tryVoice}
+                disabled={ttsBusy || p.ttsProvider !== 'google' || !p.ttsKey.trim()}
+              >
+                <Icon name="play" size={13} />
+                {ttsBusy ? '만드는 중…' : '첫 컷 목소리 미리듣기'}
+              </button>
+              <span className="help">
+                {aac === null
+                  ? '이 브라우저의 오디오 인코딩을 확인하고 있어요…'
+                  : aac
+                    ? '이 브라우저는 목소리를 MP4에 담을 수 있어요 (AAC).'
+                    : '이 브라우저는 AAC 인코딩이 안 돼 목소리 없이 저장합니다.'}
+              </span>
+            </div>
+            {ttsNote && <span className="help">{ttsNote}</span>}
+          </div>
+
           <div className="row">
             <button className="btn" onClick={() => open({ kind: 'subtitle' })}>
               <Icon name="sliders" size={14} />
@@ -398,6 +538,10 @@ export function Studio({ open }: { open: (m: Modal) => void }) {
               대본 다시 쓰기
             </button>
             <span className="spacer" />
+            <button className="btn btn-dark" onClick={() => open({ kind: 'script' })}>
+              <Icon name="doc" size={14} />
+              대본 보기
+            </button>
             <button className="btn btn-dark" onClick={() => open({ kind: 'reels' })}>
               <Icon name="film" size={14} />
               릴스 만들기
@@ -407,13 +551,12 @@ export function Studio({ open }: { open: (m: Modal) => void }) {
           <div className="note-banner">
             <Icon name="mic" size={15} />
             <span>
-              목소리는 브라우저의 한국어 음성으로 미리 들을 수 있습니다. 「릴스 만들기」에서 목소리·속도를 정하고
-              세로 영상으로 내려받으세요.
+              「릴스 만들기」에서 목소리를 만들고 세로 영상으로 내려받습니다. 목소리를 넣으면 자막 길이를 실제
+              음성 길이에 맞춰 다시 잡습니다.
             </span>
           </div>
         </Section>
       </div>
-
     </div>
   );
 }
@@ -453,84 +596,6 @@ const COLOR_MODES: { id: 'keep' | 'recolor' | 'custom' | 'ai'; label: string }[]
   { id: 'custom', label: '커스텀 팔레트' },
   { id: 'ai', label: 'AI 색·조명 추출' },
 ];
-
-function ConceptPicker() {
-  const { p, set, concept } = useStore();
-  const [showAll, setShowAll] = useState(false);
-  const list = conceptsOf(p.category, p.query);
-  const shown = showAll ? list : list.slice(0, 8);
-
-  return (
-    <div className="step-block">
-      <div className="step-title">
-        <Icon name="chevron" size={14} />
-        <b>01 · 누구의 고민을 풀어 줄까요?</b>
-        <span className="count">· {p.category === 'all' ? '310' : list.length}개 콘셉트</span>
-      </div>
-      <p className="step-desc">
-        10개 카테고리마다 30개 이상 준비됐습니다. 한 사람의 구체적인 고민을 먼저 골라 보세요.
-      </p>
-
-      <div className="chips">
-        <button className={`chip ${p.category === 'all' ? 'on' : ''}`} onClick={() => set({ category: 'all' })}>
-          전체
-        </button>
-        {CATEGORIES.map((c) => (
-          <button
-            key={c.id}
-            className={`chip ${p.category === c.id ? 'on' : ''}`}
-            onClick={() => set({ category: c.id as CategoryId })}
-          >
-            {c.label}
-          </button>
-        ))}
-      </div>
-
-      <div className="search-box">
-        <Icon name="search" size={15} />
-        <input
-          className="input"
-          placeholder="대상·고민 검색   예) 연애운, 소개팅, 이직"
-          value={p.query}
-          onChange={(e) => set({ query: e.target.value })}
-        />
-      </div>
-
-      <span className="tiny muted">
-        {list.length}개 콘셉트 · 타깃과 고민을 보고 골라 보세요.
-      </span>
-
-      {list.length === 0 ? (
-        <div className="empty-block">「{p.query}」에 맞는 콘셉트가 없습니다. 다른 단어로 찾아보세요.</div>
-      ) : (
-        <div className="cgrid">
-          {shown.map((c) => (
-            <button
-              key={c.id}
-              className={`ccard ${concept.id === c.id ? 'on' : ''}`}
-              onClick={() => set({ conceptId: c.id, name: c.title, nameChecked: true })}
-            >
-              <span className="cat">{CATEGORIES.find((x) => x.id === c.cat)?.label}</span>
-              <h4>{c.title}</h4>
-              <p>{c.target}</p>
-              <p>{c.worry}</p>
-              <p>{c.covers.join(' · ')}</p>
-              <p className="q">{c.quote}</p>
-              {concept.id === c.id && <span className="pill-on">선택됨</span>}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {list.length > 8 && (
-        <button className="btn more" onClick={() => setShowAll((v) => !v)}>
-          {showAll ? '접기' : `${list.length - 8}개 더 보기`}
-          <Icon name="chevron" size={13} style={{ transform: showAll ? 'rotate(180deg)' : 'none' }} />
-        </button>
-      )}
-    </div>
-  );
-}
 
 function Select({
   value,

@@ -18,7 +18,7 @@ const NAV: { label: string; items: NavItem[] }[] = [
     label: '상품',
     items: [
       { tab: 'products', label: '내 상품', icon: 'box' },
-      { tab: 'studio', label: 'AI 컨셉 만들기', icon: 'spark' },
+      { tab: 'studio', label: 'AI 상황 스튜디오', icon: 'spark' },
       { tab: 'combo', label: '상품조합생성기', icon: 'layers' },
       { tab: 'review', label: '사연 비교 검수', icon: 'layers2' },
     ],
@@ -41,7 +41,7 @@ const NAV: { label: string; items: NavItem[] }[] = [
 
 const TITLES: Record<TabId, string> = {
   products: '내 상품',
-  studio: 'AI 컨셉 만들기',
+  studio: 'AI 상황 스튜디오',
   combo: '상품조합생성기',
   review: '사연 비교 검수',
   orders: '주문 관리',
@@ -122,7 +122,7 @@ export default function App() {
 
       <footer className="statusbar">
         <span className="dot" />
-        <span>텍스트 생성을 만들면 릴스를 만들 수 있습니다.</span>
+        <span>상황을 고르면 대본·자막·카드가 자동으로 만들어집니다.</span>
         <span className="spacer" />
         <b>자동 저장됨</b>
         <span>·</span>

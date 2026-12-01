@@ -3,7 +3,7 @@
 사주 콘텐츠를 파는 사람이 쓰는 **판매자 앱**입니다. 화면 구성은 나윤님이 보낸 화면 녹화(0:52~)에 나온 실제 판매자 프로그램을 그대로 옮겼습니다.
 한 배포에 두 화면이 들어 있습니다.
 
-- **`/` — 사주의점 Seller (판매자 앱)**: 좌측 메뉴 9개 탭 · 가운데 「AI 컨셉 만들기」 6단계 · 오른쪽 9:16 미리보기 · 릴스(webm) 생성. 소스는 `src/app/`.
+- **`/` — 사주의점 Seller (판매자 앱)**: 좌측 메뉴 9개 탭 · 가운데 「AI 상황 스튜디오」 7단계 · 오른쪽 9:16 미리보기 · 목소리까지 담은 MP4 생성. 소스는 `src/app/`.
 - **`/studio.html` — 콘텐츠 스튜디오**: 사주 5대 카테고리 20주제로 릴스·카드뉴스·글을 뽑는 기존 화면. 소스는 `src/studio/`.
 
 - 라이브(GitHub Pages): **https://nanada730.github.io/nayun-saju-app/** · **/nayun-saju-app/studio.html**
@@ -35,7 +35,7 @@
 | 그룹 | 탭 | 화면 |
 |---|---|---|
 | 상품 | 내 상품 | 상품 4종 · 판매 토글 · 매출 요약 |
-| | **AI 컨셉 만들기** | 아래 6단계 마법사 (기본 화면) |
+| | **AI 상황 스튜디오** | 아래 7단계 마법사 (기본 화면) |
 | | 상품조합생성기 | 콘셉트 2~3개를 묶어 코스 상품 만들기 |
 | | 사연 비교 검수 | 중복·민감 표현 검수, 통과/수정 요청 |
 | 판매 | 주문 관리 | 주문 5건 · 상태 필터 · 상세 |
@@ -44,22 +44,27 @@
 | | 마케팅·Meta 설정 | 픽셀·페이지·전환 이벤트·자동 마케팅 |
 | 계정 | 계정·AI 설정 | 계정·사용량·기본 표현방식/말투·알림 |
 
-### AI 컨셉 만들기 6단계
+### AI 상황 스튜디오 7단계
 
 | 단계 | 내용 | 파일 |
 |---|---|---|
-| 01 콘셉트 | 10개 카테고리 칩 · 검색 · 콘셉트 카드(대상·고민·다루는 내용·한 줄 질문) 50종 | `src/app/data/concepts.ts` |
-| 02 이름 | 닉네임 자동 제안 · 중복 확인·확정 | `src/app/tabs/Studio.tsx` |
-| 03 성별·스타일 | 성별/연령대/표현 방식 + 스타일 갤러리 8종(이미지 크게 보기) + 직접 요청 + `AI 인물 사진 생성` | `src/app/data/styles.ts` |
-| 04 PERSONAL COLOR | 색 반영 방식 · 팔레트 8종(PANTONE 코드) · 미리보기 즉시 반영 | 〃 |
-| 05 인물 표정 | 정면·기본 + 표정 4종 진행률 → 표정 선택·확정 | 〃 |
-| 06 말투·목소리 | 말투 4종 · 대본 6줄(자동 생성) · 자막/목소리 | `src/app/store.tsx` |
+| 7일 자동 편성 | 요일·계절에 맞춰 7일치 상황을 자동 배치 · 7일치 카드 35장 + 기획서를 ZIP 하나로 | `src/app/lib/schedule.ts`, `components/WeekPlanner.tsx` |
+| 01 상황 | 11개 묶음 · **상황 66종** · 검색 · 자유 입력("지금 어떤 상황인지") → 가까운 상황 3개 추천 · 상황 질문(말투만 조정) | `src/app/data/situations.ts`, `components/SituationPicker.tsx` |
+| 02 자동 생성 | 후킹 제목 3안 · 6컷 대본(훅→공감→풀이 3컷→CTA) · 자막 · 카드 5장(1080×1350) · 게시 문구·해시태그 · **발행 전 자동 검수** | `src/app/lib/situationEngine.ts`, `components/KitPanel.tsx`, `render/cards.ts` |
+| 03 이름 | 닉네임 자동 제안(상황명+보살/도령) · 중복 확인·확정 | `src/app/tabs/Studio.tsx` |
+| 04 성별·스타일 | 성별/연령대/표현 방식 + 스타일 갤러리 8종 + 직접 요청 + `AI 인물 사진 생성` | `src/app/data/styles.ts` |
+| 05 PERSONAL COLOR | 팔레트 8종(PANTONE) · 미리보기·카드에 즉시 반영 | 〃 |
+| 06 인물 표정 | 정면·기본 + 표정 4종 진행률 → 선택·확정 | 〃 |
+| 07 말투·목소리 | 말투 4종 · 대본 6줄 · 목소리(Google Chirp 3 HD / 브라우저) · 첫 컷 미리듣기 | `src/app/lib/tts.ts` |
 
 ### 오른쪽 「내 영상 미리보기 / 세로 9:16」
 
 - 고른 콘셉트·이름·성별·연령·스타일·팔레트가 바로 반영됩니다. 인물 생성 전에는 납작한 인물 그림, 생성 후에는 생성된 사진이 서고 화살표로 5컷을 넘겨 봅니다.
 - `자막 넣기 보기` — 자막 켜기/스타일 4종(기본·박스·큰 글씨·명조)/줄 고르기/문구 수정. 수정한 대본은 저장됩니다.
-- `릴스 만들기` — 목소리(브라우저 한국어 음성)·속도를 정하고 `미리보기 재생`/`음성으로 읽기`, 캔버스(720×1280)+MediaRecorder로 **webm 파일을 실제로 만들어 내려받습니다**(`src/app/lib/reels.ts`).
+- `릴스 만들기` — 목소리 3가지: **AI 목소리(Google Chirp 3 HD)** · 브라우저 음성 · 무음.
+  - AI 목소리는 줄마다 합성해 **실측 길이**로 컷·자막 타이밍을 다시 잡고, AAC로 인코딩해 MP4에 담습니다(WebCodecs `AudioEncoder` + `mp4-muxer`). 키가 없거나 브라우저가 AAC를 못 하면 **무음 MP4**로 내려가고 그 사실을 화면에 표시합니다.
+  - 목소리 기본값: 음성·속도·키는 `계정·AI 설정`에서 바꿉니다. 키는 localStorage에만 저장합니다.
+- 카드 5장은 `카드 5장 PNG 저장`으로 1080×1350 PNG로 내려받습니다(표지·CTA는 먹청, 본문은 한지, 금빛 테 45° 회전).
 
 ### 파일
 
@@ -72,7 +77,14 @@
 | `src/app/components/PreviewPanel.tsx` | 9:16 미리보기 |
 | `src/app/components/modals.tsx` | 자막 · 릴스 · 대본 · 이미지 크게 보기 |
 | `src/app/components/PersonFigure.tsx` | 생성 전 인물 그림(SVG) |
-| `src/app/data/*` | 콘셉트 · 스타일/팔레트/목소리 데이터 |
+| `src/app/data/situations.ts` | 상황 66종 · 상황 질문(묶음별 2문항) |
+| `src/app/data/concepts.ts` | 예전 콘셉트 50종(다른 탭에서 사용) |
+| `src/app/data/styles.ts` | 스타일/팔레트/말투/자막 |
+| `src/app/lib/situationEngine.ts` | 상황 → 제목·6컷·자막·카드·게시 문구 조합 + 검수 + 자유 입력 매칭 |
+| `src/app/lib/schedule.ts` | 7일 자동 편성 (요일·계절 가중) |
+| `src/app/lib/tts.ts` | Google Chirp 3 HD 합성 · 오디오 트랙 · AAC 가능 여부 확인 |
+| `src/app/lib/zip.ts` | 무압축 ZIP(카드 묶음 + 기획서) |
+| `src/app/render/cards.ts` | 카드 5장 캔버스 렌더러 (1080×1350) |
 | `src/app/app.css` | 화면 스타일 (영상 속 앱 톤: 크림 배경 `#F7F6F1` · 먹색 글자 · 세이지 강조) |
 | `public/app/people/*.jpg` | 인물 사진 12컷(생성 결과 5 · 보관함 7) |
 
@@ -91,5 +103,5 @@ npm run dev                                     # http://127.0.0.1:5173/
 npm run build                                   # tsc --noEmit && vite build
 PAGES_BASE=/nayun-saju-app/ npm run build       # GitHub Pages 서브패스 빌드
 bash scripts/deploy-pages.sh                    # gh-pages 브랜치로 배포
-npm test                                        # vitest (studio.html 쪽 로직)
+npm test                                        # vitest — 상황 엔진·편성·ZIP·렌더 스모크 + 스튜디오 로직
 ```

@@ -16,19 +16,19 @@ export function PreviewPanel({
   open: (m: Modal) => void;
   paused?: boolean;
 }) {
-  const { p, set, style, palette, displayName, script } = useStore();
+  const { p, set, style, palette, displayName, script, captions, situation, kit } = useStore();
   const idx = Math.max(
     0,
     EXPRESSION_TILES.findIndex((t) => t.id === p.pickedTile),
   );
   const tile = EXPRESSION_TILES[idx] ?? EXPRESSION_TILES[0];
   const tint = p.colorMode === 'keep' ? undefined : palette.filter;
-  const caption = script[p.captionIndex] ?? script[0] ?? '';
+  const caption = captions[p.captionIndex] ?? captions[0] ?? '';
 
   const srcs = useMemo(() => EXPRESSION_TILES.map((t) => t.img), []);
   const images = useReelImages(srcs);
   const durations = useMemo(() => lineDurations(script, p.rate), [script, p.rate]);
-  const lines = useMemo(() => (p.subtitleOn ? script : []), [p.subtitleOn, script]);
+  const lines = useMemo(() => (p.subtitleOn ? captions : []), [p.subtitleOn, captions]);
   const clock = useReelClock({ durations, loop: true });
   const { speak, stop } = useNarration(p.voiceURI, p.rate);
 
@@ -97,6 +97,7 @@ export function PreviewPanel({
               subtitleStyle={p.subtitleStyle}
               filter={tint}
               watermark="사주의점"
+              nameplate={displayName}
               subscribe={clock.onFrame}
               className="pv-canvas"
             />
@@ -163,7 +164,7 @@ export function PreviewPanel({
         </span>
       </div>
 
-      <p className="side-caption">{script[1] ?? ''}</p>
+      <p className="side-caption">{captions[1] ?? ''}</p>
 
       <div className="side-actions">
         <button className="btn-reels" onClick={() => open({ kind: 'reels' })}>
@@ -182,13 +183,31 @@ export function PreviewPanel({
         </div>
       </div>
 
+      {kit && (
+        <div className="side-kit">
+          <span>
+            <b>{kit.cuts.length}</b>컷
+          </span>
+          <span>
+            약 <b>{Math.round(kit.seconds)}</b>초
+          </span>
+          <span>
+            <b>{kit.chars}</b>자
+          </span>
+        </div>
+      )}
+
       <div className="side-meta">
         <div className="kv">
-          콘셉트
-          <b>{p.name}</b>
+          상황
+          <b>{situation ? situation.label : '콘셉트 모드'}</b>
         </div>
         <div className="kv">
           인물
+          <b>{p.name}</b>
+        </div>
+        <div className="kv">
+          설정
           <b>
             {p.gender} · {p.age}
           </b>

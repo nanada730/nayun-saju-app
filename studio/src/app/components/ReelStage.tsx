@@ -13,6 +13,8 @@ export type ReelStageProps = {
   subtitleStyle: SubtitleStyleId;
   filter?: string;
   watermark?: string;
+  /** 화면 오른쪽 위 이름표 */
+  nameplate?: string;
   /** useReelClock의 onFrame — 프레임마다 이 시각으로 다시 그립니다. */
   subscribe: (fn: (t: number) => void) => () => void;
   className?: string;
@@ -28,6 +30,7 @@ export function ReelStage({
   subtitleStyle,
   filter,
   watermark,
+  nameplate,
   subscribe,
   className,
   style,
@@ -53,9 +56,10 @@ export function ReelStage({
         subtitleStyle,
         filter,
         watermark,
+        nameplate,
       });
     },
-    [images, lines, durations, accent, frame, subtitleStyle, filter, watermark],
+    [images, lines, durations, accent, frame, subtitleStyle, filter, watermark, nameplate],
   );
 
   useEffect(() => {

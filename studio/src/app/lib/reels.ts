@@ -139,6 +139,8 @@ export type ReelAssets = {
   /** 팔레트 색 보정(CSS filter 문자열) */
   filter?: string;
   watermark?: string;
+  /** 화면 오른쪽 위 이름표 — 상황 이름(예: 재회 연락 타이밍 보살) */
+  nameplate?: string;
 };
 
 const coverCache = new WeakMap<HTMLImageElement, { key: string; canvas: HTMLCanvasElement }>();
@@ -354,6 +356,15 @@ export function drawFrame(ctx: CanvasRenderingContext2D, s: ReelFrameState, asse
   ctx.shadowColor = 'rgba(0,0,0,0.45)';
   ctx.shadowBlur = 8;
   ctx.fillText(assets.watermark ?? '사주의점', 44, 74);
+
+  // 이름표 — 누구의 풀이인지 오른쪽 위에 작게
+  if (assets.nameplate) {
+    ctx.textAlign = 'right';
+    ctx.font = "600 22px 'SellerSans', Pretendard, sans-serif";
+    ctx.fillStyle = 'rgba(255,255,255,0.82)';
+    const label = assets.nameplate.length > 16 ? `${assets.nameplate.slice(0, 16)}…` : assets.nameplate;
+    ctx.fillText(label, REEL_W - 44, 72);
+  }
   ctx.shadowBlur = 0;
 
   drawCaption(ctx, assets.lines[s.cut] ?? '', assets.subtitleStyle, s.capIn, s.capOut);
@@ -413,11 +424,13 @@ export function canRecord(): boolean {
   return recorderInfo().ok;
 }
 
-export type RecordedReel = { blob: Blob; mime: string; ext: 'mp4' | 'webm'; seconds: number };
+export type RecordedReel = { blob: Blob; mime: string; ext: 'mp4' | 'webm'; seconds: number; hasAudio: boolean };
 
 type WebCodecsWindow = {
   VideoEncoder?: any;
   VideoFrame?: any;
+  AudioEncoder?: any;
+  AudioData?: any;
 };
 
 function webCodecs(): WebCodecsWindow | null {
@@ -425,6 +438,64 @@ function webCodecs(): WebCodecsWindow | null {
   const w = window as unknown as WebCodecsWindow;
   if (typeof w.VideoEncoder !== 'function' || typeof w.VideoFrame !== 'function') return null;
   return w;
+}
+
+/** 녹화된 음성 트랙을 AAC로 인코딩해 MP4에 넣습니다. 실패하면 false. */
+type AnyMuxer = InstanceType<typeof Muxer>;
+
+async function addAudioTrack(muxer: AnyMuxer, audio: AudioBuffer, w: WebCodecsWindow): Promise<boolean> {
+  if (typeof w.AudioEncoder !== 'function' || typeof w.AudioData !== 'function') return false;
+  let failed = false;
+  const encoder = new w.AudioEncoder({
+    output: (chunk: unknown, meta: unknown) => muxer.addAudioChunk(chunk as any, meta as any),
+    error: () => {
+      failed = true;
+    },
+  });
+  try {
+    encoder.configure({ codec: 'mp4a.40.2', sampleRate: 48000, numberOfChannels: 2, bitrate: 128000 });
+  } catch {
+    return false;
+  }
+  const rate = audio.sampleRate || 48000;
+  const frames = audio.length;
+  const left = audio.getChannelData(0);
+  const right = audio.numberOfChannels > 1 ? audio.getChannelData(1) : left;
+  // 1초(48,000프레임)씩 나눠 넣습니다 — 한 번에 넣으면 인코더가 거부하는 경우가 있습니다.
+  const step = 48000;
+  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  try {
+    for (let start = 0; start < frames; start += step) {
+      if (failed) break;
+      const n = Math.min(step, frames - start);
+      const interleaved = new Float32Array(n * 2);
+      for (let i = 0; i < n; i += 1) {
+        interleaved[i * 2] = left[start + i];
+        interleaved[i * 2 + 1] = right[start + i];
+      }
+      const data = new w.AudioData({
+        format: 'f32',
+        sampleRate: rate,
+        numberOfFrames: n,
+        numberOfChannels: 2,
+        timestamp: Math.round((start / rate) * 1_000_000),
+        data: interleaved,
+      });
+      encoder.encode(data);
+      data.close();
+      if (encoder.encodeQueueSize > 8) await wait(4);
+    }
+    await encoder.flush();
+  } catch {
+    return false;
+  } finally {
+    try {
+      encoder.close();
+    } catch {
+      /* 이미 닫혔습니다. */
+    }
+  }
+  return !failed;
 }
 
 /**
@@ -435,11 +506,14 @@ async function encodeWithWebCodecs(
   assets: ReelAssets,
   durations: number[],
   onProgress?: (ratio: number) => void,
+  audio?: AudioBuffer | null,
 ): Promise<RecordedReel | null> {
   const w = webCodecs();
   if (!w) return null;
   const fps = 30;
-  const total = totalSeconds(durations);
+  const scriptTotal = totalSeconds(durations);
+  // 목소리가 더 길면 영상도 그만큼 늘립니다(마지막 프레임을 유지).
+  const total = Math.max(scriptTotal, audio ? audio.duration + 0.2 : 0);
   const frameCount = Math.max(1, Math.round(total * fps));
 
   const canvas = document.createElement('canvas');
@@ -469,8 +543,17 @@ async function encodeWithWebCodecs(
   const muxer = new Muxer({
     target,
     video: { codec: 'avc', width: REEL_W, height: REEL_H, frameRate: fps },
+    audio: audio ? { codec: 'aac', numberOfChannels: 2, sampleRate: 48000 } : undefined,
     fastStart: 'in-memory',
   });
+
+  // 오디오가 있으면 먼저 넣습니다(트랙 순서: 영상 → 소리).
+  let audioOk = false;
+  if (audio) {
+    audioOk = await addAudioTrack(muxer, audio, w);
+    if (!audioOk) return null;
+  }
+
   const encoder = new w.VideoEncoder({
     output: (chunk: unknown, meta: unknown) => muxer.addVideoChunk(chunk as any, meta as any),
     error: (e: unknown) => {
@@ -483,7 +566,7 @@ async function encodeWithWebCodecs(
   try {
     for (let i = 0; i < frameCount; i += 1) {
       if (failure) return null;
-      drawFrame(ctx, frameAt(i / fps, durations), assets);
+      drawFrame(ctx, frameAt(Math.min(i / fps, scriptTotal), durations), assets);
       const frame = new w.VideoFrame(canvas, {
         timestamp: Math.round((i * 1_000_000) / fps),
         duration: Math.round(1_000_000 / fps),
@@ -521,6 +604,7 @@ async function encodeWithWebCodecs(
     mime: 'video/mp4',
     ext: 'mp4',
     seconds: total,
+    hasAudio: audioOk,
   };
 }
 
@@ -532,9 +616,10 @@ export async function recordReel(
   assets: ReelAssets,
   durations: number[],
   onProgress?: (ratio: number) => void,
+  audio?: AudioBuffer | null,
 ): Promise<RecordedReel | null> {
   // 1순위 — WebCodecs로 프레임을 직접 인코딩(길이 정보가 정확한 MP4).
-  const coded = await encodeWithWebCodecs(assets, durations, onProgress);
+  const coded = await encodeWithWebCodecs(assets, durations, onProgress, audio);
   if (coded) return coded;
 
   // 2순위 — MediaRecorder (Safari 등 WebCodecs가 없는 브라우저)
@@ -621,7 +706,7 @@ export async function recordReel(
   if (rec.state !== 'inactive') rec.stop();
   stream.getTracks().forEach((tr) => tr.stop());
   const blob = await stopped;
-  return { blob, mime: info.mime || blob.type, ext: info.ext, seconds: total };
+  return { blob, mime: info.mime || blob.type, ext: info.ext, seconds: total, hasAudio: false };
 }
 
 /** requestFrame()이 없는 브라우저(Safari 등)용 — 초당 N프레임으로 그리며 녹화합니다. */
@@ -676,5 +761,5 @@ async function recordWithCaptureRate(
   if (rec.state !== 'inactive') rec.stop();
   stream.getTracks().forEach((tr) => tr.stop());
   const blob = await stopped;
-  return { blob, mime: info.mime || blob.type, ext: info.ext, seconds: total };
+  return { blob, mime: info.mime || blob.type, ext: info.ext, seconds: total, hasAudio: false };
 }
