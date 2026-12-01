@@ -5,7 +5,8 @@
 - **`/` — 해무리 스튜디오 v2 (AI 컨셉 빌더)**: AI 인물 컨셉을 6단계로 만들고 9:16 릴스 대본·영상까지 뽑는 화면. 한지·크림 에디토리얼 3단 레이아웃.
 - **`/studio.html` — 콘텐츠 스튜디오**: 사주 5대 카테고리 **20주제**로 **릴스·쇼츠 세로 영상(9:16)**, **인스타 카드뉴스 5장(4:5)**, **스레드·인스타·블로그 글**을 뽑는 기존 화면. 맞춤 사주(만세력)·자유 편집 포함.
 
-- 라이브: **https://haemuri-studio.nanada730.workers.dev**
+- 라이브(GitHub Pages): **https://nanada730.github.io/nayun-saju-app/** · **/nayun-saju-app/studio.html**
+- 라이브(Cloudflare Workers, v1 시점): https://haemuri-studio.nanada730.workers.dev
 - 본 서비스: https://nayun-saju.nanada730.workers.dev (`해무리` 사주 앱)
 - 브랜드: `해무리` · `@haemuri.saju`
 - 배포: Cloudflare Workers (정적 자산, 서버·로그인·DB 없음)
@@ -116,7 +117,7 @@ npm run build        # tsc --noEmit + vite build
 npx wrangler deploy  # Cloudflare Workers (계정 nanada730)
 
 # GitHub Pages 서브패스 배포 (https://nanada730.github.io/nayun-saju-app/)
-PAGES_BASE=/nayun-saju-app/ npm run build   # dist/ 를 gh-pages 브랜치에 푸시
+bash scripts/deploy-pages.sh   # PAGES_BASE 빌드 → gh-pages 브랜치 force push
 ```
 
 팩 문구가 갱신되면:
