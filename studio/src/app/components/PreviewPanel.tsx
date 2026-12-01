@@ -29,7 +29,7 @@ export function PreviewPanel({ open }: { open: (m: Modal) => void }) {
       </div>
 
       <div className="pv-frame">
-        <div className="arch" style={{ background: palette.frame }} />
+        <div className="arch" />
         <span className="pv-chip">
           {displayName} · {p.age}
         </span>
