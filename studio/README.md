@@ -114,6 +114,9 @@ npm run dev          # http://127.0.0.1:5173
 npm test             # 단위 테스트 31개
 npm run build        # tsc --noEmit + vite build
 npx wrangler deploy  # Cloudflare Workers (계정 nanada730)
+
+# GitHub Pages 서브패스 배포 (https://nanada730.github.io/nayun-saju-app/)
+PAGES_BASE=/nayun-saju-app/ npm run build   # dist/ 를 gh-pages 브랜치에 푸시
 ```
 
 팩 문구가 갱신되면:

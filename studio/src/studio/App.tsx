@@ -125,7 +125,7 @@ export default function App() {
         </a>
         <div className="top__right">
           <span className="top__handle">{HANDLE}</span>
-          <a className="btn btn--ghost btn--sm" href="/">✦ AI 컨셉 빌더</a>
+          <a className="btn btn--ghost btn--sm" href="./index.html">✦ AI 컨셉 빌더</a>
           <a className="btn btn--ghost btn--sm" href={APP_URL} target="_blank" rel="noreferrer">사주 앱 열기</a>
         </div>
       </header>

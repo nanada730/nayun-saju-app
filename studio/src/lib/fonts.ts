@@ -2,6 +2,8 @@
  * fonts.ts — 릴스·카드뉴스 렌더링에 쓰는 폰트 로더.
  * public/fonts의 해무리 폰트(나눔명조 · Pretendard)를 쓰고, 없으면 시스템 폰트로 내려갑니다.
  */
+import { asset } from './base';
+
 export const SERIF = 'HaemuriSerif';
 export const SANS = 'HaemuriSans';
 
@@ -25,9 +27,9 @@ export function ensureFonts(): Promise<void> {
   pending = (async () => {
     if (typeof document === 'undefined' || !('fonts' in document)) return;
     await Promise.all([
-      loadFace(SERIF, '/fonts/NanumMyeongjo-Regular.woff2', '400'),
-      loadFace(SERIF, '/fonts/NanumMyeongjo-Bold.woff2', '700'),
-      loadFace(SANS, '/fonts/PretendardVariable.woff2', '100 900'),
+      loadFace(SERIF, asset('/fonts/NanumMyeongjo-Regular.woff2'), '400'),
+      loadFace(SERIF, asset('/fonts/NanumMyeongjo-Bold.woff2'), '700'),
+      loadFace(SANS, asset('/fonts/PretendardVariable.woff2'), '100 900'),
     ]);
     try {
       await document.fonts.ready;

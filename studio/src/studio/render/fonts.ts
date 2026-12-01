@@ -1,4 +1,5 @@
 /** 폰트 — 나눔명조(제목·브랜드)와 프리텐다드(본문)를 앱 시작 때 미리 불러옵니다. */
+import { asset } from '../../lib/base';
 export const SERIF = 'HaemuriSerif';
 export const SANS = 'HaemuriSans';
 
@@ -18,9 +19,9 @@ export function loadFonts(): Promise<void> {
   if (ready) return ready;
   ready = (async () => {
     await Promise.all([
-      loadOne(SERIF, '/fonts/NanumMyeongjo-Regular.woff2', '400'),
-      loadOne(SERIF, '/fonts/NanumMyeongjo-Bold.woff2', '700'),
-      loadOne(SANS, '/fonts/PretendardVariable.woff2', '100 900'),
+      loadOne(SERIF, asset('/fonts/NanumMyeongjo-Regular.woff2'), '400'),
+      loadOne(SERIF, asset('/fonts/NanumMyeongjo-Bold.woff2'), '700'),
+      loadOne(SANS, asset('/fonts/PretendardVariable.woff2'), '100 900'),
     ]);
     await document.fonts.ready;
   })();

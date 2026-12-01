@@ -3,6 +3,7 @@
  * 16개 스타일 카테고리 · 48장 스타일 카드 · 팬톤 기반 팔레트 8종 ·
  * 얼굴 특징 조합 30종 · 말투 4종 · 내장 아바타 6종.
  */
+import { asset } from './base';
 import type {
   AvatarDef,
   ExpressionDef,
@@ -630,12 +631,12 @@ export const TALK_STYLES: TalkStyle[] = [
 ];
 
 export const AVATARS: AvatarDef[] = [
-  { id: 'female-hanbok-navy', label: '여성 · 한복 남색', gender: 'female', src: '/avatars/female-hanbok-navy.png', note: '한옥 상담 · 단정한 결', fallback: ['#1F2A44', '#E2BE79'] },
-  { id: 'female-modern-office', label: '여성 · 현대 오피스', gender: 'female', src: '/avatars/female-modern-office.png', note: '이직 · 커리어 상담', fallback: ['#3C4560', '#CFD6E4'] },
-  { id: 'female-webtoon-plum', label: '여성 · 웹툰 매화', gender: 'female', src: '/avatars/female-webtoon-plum.png', note: '연애 · 감정 상담', fallback: ['#7A3B48', '#F0C9B4'] },
-  { id: 'male-3d-jade', label: '남성 · 3D 옥빛', gender: 'male', src: '/avatars/male-3d-jade.png', note: '가벼운 톤 · 3D', fallback: ['#1F4B45', '#D6B46A'] },
-  { id: 'male-doryeong-moon', label: '남성 · 도령 달빛', gender: 'male', src: '/avatars/male-doryeong-moon.png', note: '사극 · 달빛', fallback: ['#2A3340', '#C8CFD6'] },
-  { id: 'male-sansa-tea', label: '남성 · 산사 차', gender: 'male', src: '/avatars/male-sansa-tea.png', note: '차분한 해설 · 전통', fallback: ['#6B4A22', '#E2BE79'] },
+  { id: 'female-hanbok-navy', label: '여성 · 한복 남색', gender: 'female', src: asset('/avatars/female-hanbok-navy.png'), note: '한옥 상담 · 단정한 결', fallback: ['#1F2A44', '#E2BE79'] },
+  { id: 'female-modern-office', label: '여성 · 현대 오피스', gender: 'female', src: asset('/avatars/female-modern-office.png'), note: '이직 · 커리어 상담', fallback: ['#3C4560', '#CFD6E4'] },
+  { id: 'female-webtoon-plum', label: '여성 · 웹툰 매화', gender: 'female', src: asset('/avatars/female-webtoon-plum.png'), note: '연애 · 감정 상담', fallback: ['#7A3B48', '#F0C9B4'] },
+  { id: 'male-3d-jade', label: '남성 · 3D 옥빛', gender: 'male', src: asset('/avatars/male-3d-jade.png'), note: '가벼운 톤 · 3D', fallback: ['#1F4B45', '#D6B46A'] },
+  { id: 'male-doryeong-moon', label: '남성 · 도령 달빛', gender: 'male', src: asset('/avatars/male-doryeong-moon.png'), note: '사극 · 달빛', fallback: ['#2A3340', '#C8CFD6'] },
+  { id: 'male-sansa-tea', label: '남성 · 산사 차', gender: 'male', src: asset('/avatars/male-sansa-tea.png'), note: '차분한 해설 · 전통', fallback: ['#6B4A22', '#E2BE79'] },
 ];
 
 export function avatarById(id: string | null): AvatarDef | undefined {

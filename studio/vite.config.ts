@@ -1,7 +1,13 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 
+// 배포 위치에 따라 base를 바꿉니다.
+//   기본(Cloudflare Workers 루트 /):                    npm run build
+//   GitHub Pages 서브패스(/nayun-saju-app/):            PAGES_BASE=/nayun-saju-app/ npm run build
+const base = process.env.PAGES_BASE ?? '/';
+
 export default defineConfig({
+  base,
   plugins: [react()],
   server: { host: '127.0.0.1' },
   preview: { host: '127.0.0.1' },
