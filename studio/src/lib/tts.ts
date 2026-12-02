@@ -74,7 +74,20 @@ export type TtsResult =
   | { kind: 'none'; reason: string };
 
 /** Worker를 거쳐 Google Chirp3-HD 음성을 받아옵니다. 키가 없으면 null. */
+/** 서버에 TTS 키가 있는지 한 번만 확인합니다 (없으면 요청 자체를 보내지 않음). */
+let serverTtsProbe: Promise<boolean> | null = null;
+export function serverTtsReady(): Promise<boolean> {
+  if (!serverTtsProbe) {
+    serverTtsProbe = fetch('/api/health')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { tts?: boolean } | null) => Boolean(data?.tts))
+      .catch(() => false);
+  }
+  return serverTtsProbe;
+}
+
 export async function fetchChirp(text: string, voiceId: string, signal?: AbortSignal): Promise<Blob | null> {
+  if (!(await serverTtsReady())) return null;
   try {
     const res = await fetch('/api/tts', {
       method: 'POST',

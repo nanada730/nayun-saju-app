@@ -7,6 +7,7 @@ import { AGE_BANDS, MEDIUMS, avatarById, faceComboById, talkById } from '../lib/
 import type { TtsSettings } from '../lib/tts';
 import type { StudioPackage } from '../lib/package';
 import type { ConceptCard, Persona, StyleCard } from '../lib/types';
+import type { ReelEdit } from '../lib/editor';
 import { StepCard } from './ui';
 import { StepConcept } from './steps/StepConcept';
 import { StepName } from './steps/StepName';
@@ -39,6 +40,9 @@ export function ConceptBuilder({
   fontsReady,
   onGoViral,
   onGoPublish,
+  edit,
+  onEditChange,
+  reelLines,
 }: {
   persona: Persona;
   update: (patch: Partial<Persona>) => void;
@@ -58,6 +62,9 @@ export function ConceptBuilder({
   fontsReady: boolean;
   onGoViral: () => void;
   onGoPublish: () => void;
+  edit: ReelEdit;
+  onEditChange: (next: ReelEdit) => void;
+  reelLines: string[];
 }) {
   const step = openStep;
   const syncStep = (next: StepKey | null) => setOpenStep(next);
@@ -156,6 +163,9 @@ export function ConceptBuilder({
           imageStatus={imageStatus}
           ai={ai}
           onNotice={onNotice}
+          edit={edit}
+          onEditChange={onEditChange}
+          reelLines={reelLines}
         />
       </StepCard>
 

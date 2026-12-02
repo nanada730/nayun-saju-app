@@ -1,16 +1,18 @@
 {
   "name": "haemuri-studio",
   "private": true,
-  "version": "2.1.0",
+  "version": "3.0.0",
   "type": "module",
-  "description": "해무리 AI 사주 자동화 스튜디오 — 6단계 캐릭터 빌더 · 딸각 패키지(영상·카드뉴스·스레드·유튜브) · 바이럴 뱅크 · 자동 업로드",
+  "description": "해무리 AI 사주 자동화 스튜디오 v3 — 터진 영상 복제기 · 토킹 캐릭터 5표정 · 자막 드래그 편집 · 원클릭 릴스",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "preview": "vite preview",
     "deploy": "npm run build && wrangler deploy",
-    "verify:live": "node scripts/verify-live.mjs"
+    "verify:live": "node scripts/verify-live.mjs",
+    "verify:v3": "node scripts/v3-verify.mjs",
+    "shots:v3": "node scripts/v3-check.mjs"
   },
   "dependencies": {
     "manseryeok": "2.0.0",

@@ -2021,7 +2021,10 @@ h3 {
     gap: 6px;
   }
   .navitem {
-    min-width: 150px;
+    min-width: 168px;
+  }
+  .navitem__label {
+    white-space: nowrap;
   }
   .main {
     grid-column: 1;
@@ -3559,5 +3562,1097 @@ h3 {
   }
   .dalggak {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   v3 — 터진 영상 복제기 · 토킹 릴스 편집기 · 자막 드래그
+   ========================================================================== */
+
+.btn--lg {
+  padding: 13px 22px;
+  font-size: 14.5px;
+  border-radius: 14px;
+}
+
+.input--lg {
+  padding: 12px 14px;
+  font-size: 14px;
+  border-radius: 12px;
+}
+
+.tag--on {
+  background: rgba(226, 190, 121, 0.22);
+  border-color: rgba(176, 139, 79, 0.5);
+  color: var(--gold-deep);
+}
+
+.tag--hot {
+  background: linear-gradient(120deg, #b24a66, #d8794c);
+  color: #fff;
+  border-color: transparent;
+  letter-spacing: 0.04em;
+}
+
+/* ── 좌측 메뉴 강조 ────────────────────────────────────────────── */
+.navitem.is-hot {
+  background: linear-gradient(120deg, rgba(178, 74, 102, 0.12), rgba(216, 121, 76, 0.1));
+  border-color: rgba(178, 74, 102, 0.28);
+}
+
+.navitem.is-hot .navitem__label {
+  color: var(--plum);
+}
+
+.navitem.is-hot .navitem__mark {
+  filter: drop-shadow(0 2px 6px rgba(216, 121, 76, 0.4));
+}
+
+/* ── 원클릭 상단 복제기 띠 ─────────────────────────────────────── */
+.oneclick__hot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 18px 22px;
+  border-radius: 20px;
+  border: 1px solid rgba(178, 74, 102, 0.24);
+  background:
+    radial-gradient(600px 180px at 12% 0%, rgba(255, 214, 170, 0.5), rgba(255, 253, 248, 0)),
+    linear-gradient(120deg, rgba(246, 231, 234, 0.9), rgba(255, 250, 242, 0.95));
+  box-shadow: var(--shadow-soft);
+}
+
+.oneclick__hotCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.oneclick__hotCopy strong {
+  font-family: var(--serif);
+  font-size: 18px;
+  letter-spacing: -0.01em;
+}
+
+.oneclick__hotCopy p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.oneclick__hotActions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* ── 터진 영상 복제기 ─────────────────────────────────────────── */
+.cloner {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 1080px;
+}
+
+.cloner__hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 26px 28px;
+  border-radius: 22px;
+  color: #fff;
+  background:
+    radial-gradient(700px 260px at 85% 20%, rgba(255, 176, 106, 0.42), rgba(255, 176, 106, 0) 65%),
+    linear-gradient(125deg, #2b1420 0%, #4a1c2a 45%, #6d2a24 100%);
+  box-shadow: 0 18px 40px rgba(43, 20, 32, 0.28);
+  position: relative;
+  overflow: hidden;
+}
+
+.cloner__hero::after {
+  content: '';
+  position: absolute;
+  inset: auto -40px -70px auto;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 196, 120, 0.32), rgba(255, 196, 120, 0));
+}
+
+.cloner__hero h2 {
+  font-size: 26px;
+  line-height: 1.42;
+  margin: 8px 0 10px;
+  color: #fff8ee;
+}
+
+.cloner__hero h2 b {
+  color: #ffd79a;
+}
+
+.cloner__hero p {
+  margin: 0;
+  max-width: 620px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: rgba(255, 248, 238, 0.76);
+}
+
+.cloner__hero p b {
+  color: #ffd79a;
+}
+
+.cloner__eyebrow {
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  color: rgba(255, 215, 154, 0.85);
+}
+
+.cloner__flame {
+  font-size: 74px;
+  filter: drop-shadow(0 10px 22px rgba(255, 150, 80, 0.5));
+  animation: flameFloat 3.4s ease-in-out infinite;
+}
+
+@keyframes flameFloat {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-8px) scale(1.04); }
+}
+
+.cloner__url {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  box-shadow: var(--shadow-soft);
+}
+
+.cloner__urlRow {
+  display: flex;
+  gap: 8px;
+}
+
+.cloner__urlRow .input {
+  flex: 1;
+}
+
+.cloner__urlMeta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cloner__result {
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: #fffdf8;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cloner__result.is-ok {
+  border-color: rgba(176, 139, 79, 0.5);
+  background: linear-gradient(120deg, rgba(255, 248, 230, 0.9), #fffdf8);
+}
+
+.cloner__result.is-warn {
+  border-color: rgba(178, 74, 102, 0.35);
+  background: linear-gradient(120deg, rgba(250, 238, 241, 0.9), #fffdf8);
+}
+
+.cloner__resultHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cloner__resultTitle {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 15px;
+}
+
+.cloner__note {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.cloner__thumb {
+  width: 120px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+}
+
+.cloner__paste,
+.cloner__presets,
+.cloner__decomp,
+.cloner__notes {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: var(--shadow-soft);
+}
+
+.cloner__pasteHead,
+.cloner__presetHead,
+.cloner__decompHead {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cloner__pasteHead h3,
+.cloner__presetHead h3,
+.cloner__decompHead h3,
+.cloner__notes h3 {
+  font-size: 15px;
+}
+
+.cloner__textarea {
+  font-family: var(--serif);
+  font-size: 14px;
+  line-height: 1.8;
+  resize: vertical;
+}
+
+.cloner__presetGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+}
+
+.presetCard {
+  text-align: left;
+  border: 1px solid var(--line);
+  background: linear-gradient(160deg, #fffdf8, #faf3e8);
+  border-radius: 14px;
+  padding: 12px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.presetCard:hover {
+  transform: translateY(-2px);
+  border-color: rgba(178, 74, 102, 0.4);
+  box-shadow: 0 12px 26px rgba(178, 74, 102, 0.14);
+}
+
+.presetCard__from {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--plum);
+}
+
+.presetCard strong {
+  font-family: var(--serif);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.presetCard__body {
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.presetCard em {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--gold-deep);
+}
+
+.cloner__decomp {
+  border-color: rgba(176, 139, 79, 0.45);
+  background: linear-gradient(180deg, #fffdf7, #fffaf0);
+}
+
+.decomp__hook,
+.decomp__body,
+.decomp__cta {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.decomp__hook > span,
+.decomp__label {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--gold-deep);
+  font-weight: 700;
+}
+
+.decomp__line {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) 30px;
+  gap: 6px;
+  align-items: center;
+}
+
+.decomp__no {
+  font-family: var(--serif);
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.decomp__remove {
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 8px;
+  height: 32px;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.decomp__remove:hover {
+  border-color: var(--plum);
+  color: var(--plum);
+}
+
+.decomp__ctaRow {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 8px;
+}
+
+.cloner__use {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-top: 1px dashed var(--line);
+  padding-top: 12px;
+}
+
+.cloner__notes ul {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+/* ── 릴스 편집기 ──────────────────────────────────────────────── */
+.reelEditor {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 1180px;
+}
+
+.reelEditor__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.reelEditor__head h2 {
+  font-size: 22px;
+  margin: 6px 0 4px;
+}
+
+.reelEditor__head p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.reelEditor__headActions {
+  display: flex;
+  gap: 8px;
+}
+
+.reelEditor__body {
+  display: grid;
+  grid-template-columns: minmax(300px, 400px) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.reelEditor__stageWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  position: sticky;
+  top: 12px;
+}
+
+.reelEditor__stage {
+  position: relative;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #0b0e18;
+  box-shadow: 0 18px 44px rgba(20, 27, 48, 0.28);
+  border: 1px solid rgba(20, 27, 48, 0.18);
+}
+
+.reelEditor__canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  height: auto;
+}
+
+.reelEditor__playbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.reelEditor__now {
+  margin-left: auto;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.reelEditor__now em {
+  font-style: normal;
+  font-weight: 700;
+}
+
+.reelEditor__cuts {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.cutCard {
+  flex: 0 0 auto;
+  width: 132px;
+  text-align: left;
+  border: 1px solid var(--line);
+  background: #fffdf8;
+  border-radius: 12px;
+  padding: 8px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.cutCard.is-active {
+  border-color: var(--gold-deep);
+  box-shadow: 0 0 0 2px rgba(226, 190, 121, 0.3);
+  background: #fffaf0;
+}
+
+.cutCard__no {
+  font-family: var(--serif);
+  font-size: 10px;
+  color: var(--gold-deep);
+}
+
+.cutCard__text {
+  font-size: 11.5px;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.cutCard em {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.reelEditor__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.editSection {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: var(--shadow-soft);
+}
+
+.editSection h3 {
+  font-size: 14.5px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.editSection h3 span {
+  font-family: var(--sans);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--gold-deep);
+  border: 1px solid rgba(176, 139, 79, 0.4);
+  border-radius: 6px;
+  padding: 1px 5px;
+}
+
+/* ── 자막 드래그 레이어 ───────────────────────────────────────── */
+.dragLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  touch-action: none;
+}
+
+.dragBox {
+  position: absolute;
+  border: 1.5px dashed rgba(255, 253, 247, 0.22);
+  border-radius: 8px;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.dragBox:hover {
+  border-color: rgba(243, 199, 112, 0.85);
+  background: rgba(243, 199, 112, 0.12);
+}
+
+.dragBox.is-active {
+  border-color: #f3c770;
+  background: rgba(243, 199, 112, 0.14);
+  box-shadow: 0 0 0 1px rgba(243, 199, 112, 0.4);
+}
+
+.dragBox.is-dragging {
+  cursor: grabbing;
+  border-style: solid;
+}
+
+.dragBox__label {
+  transform: translateY(-100%);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #1a1526;
+  background: rgba(243, 199, 112, 0.92);
+  border-radius: 5px 5px 0 0;
+  padding: 1px 6px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0.55;
+  transition: opacity 0.15s ease;
+}
+
+.dragBox:hover .dragBox__label,
+.dragBox.is-active .dragBox__label {
+  opacity: 1;
+}
+
+.dragBox.is-active .dragBox__label {
+  opacity: 1;
+}
+
+.dragBox__cross {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to right, transparent calc(50% - 0.5px), rgba(243, 199, 112, 0.7) calc(50% - 0.5px), rgba(243, 199, 112, 0.7) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+    linear-gradient(to bottom, transparent calc(50% - 0.5px), rgba(243, 199, 112, 0.7) calc(50% - 0.5px), rgba(243, 199, 112, 0.7) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+}
+
+/* ── 미리보기(작게) 위 컨트롤 ─────────────────────────────────── */
+.stage__live {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #fff6e4;
+  background: rgba(10, 13, 24, 0.55);
+  border-radius: 999px;
+  padding: 3px 9px;
+  backdrop-filter: blur(4px);
+  pointer-events: none;
+}
+
+.stage__pulse {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #8d8377;
+}
+
+.stage__pulse.is-on {
+  background: #ff6b6b;
+  box-shadow: 0 0 0 0 rgba(255, 107, 107, 0.6);
+  animation: livePulse 1.4s infinite;
+}
+
+@keyframes livePulse {
+  0% { box-shadow: 0 0 0 0 rgba(255, 107, 107, 0.55); }
+  70% { box-shadow: 0 0 0 7px rgba(255, 107, 107, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 107, 107, 0); }
+}
+
+.stage__play {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.stage__play .btn {
+  padding: 5px 10px;
+  font-size: 11.5px;
+}
+
+.stage__playInfo {
+  margin-left: auto;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.stage__subsLabel em {
+  font-style: normal;
+  font-weight: 700;
+}
+
+.stage__exprRow {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+
+.stage__row2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.stage__row2 .btn {
+  padding: 7px 8px;
+  font-size: 11.5px;
+}
+
+.stage__controls {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 9px;
+  background: #fffdf8;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stage__tabs {
+  display: flex;
+  gap: 5px;
+}
+
+/* ── 문구 조절 공통 ───────────────────────────────────────────── */
+.reelCtl {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.reelCtl__tabs {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+
+.reelCtl__tab {
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 9px;
+  padding: 6px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.reelCtl__tab.is-active {
+  background: var(--ink);
+  color: #fff8ee;
+  border-color: var(--ink);
+}
+
+.reelCtl__reset {
+  margin-left: auto;
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 9px;
+  width: 28px;
+  height: 28px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.reelCtl__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
+  flex-wrap: wrap;
+}
+
+.reelCtl__key {
+  flex: 0 0 42px;
+  font-size: 10.5px;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+}
+
+.reelCtl__chips {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.reelCtl__row input[type='range'] {
+  flex: 1;
+  min-width: 90px;
+  accent-color: var(--gold-deep);
+}
+
+.reelCtl__value {
+  font-size: 10.5px;
+  color: var(--muted);
+  min-width: 34px;
+  text-align: right;
+}
+
+.reelCtl__hint {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.miniChip {
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 11px;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.miniChip.is-active {
+  background: rgba(226, 190, 121, 0.24);
+  border-color: var(--gold-deep);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.swatches {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.swatch {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid rgba(20, 27, 48, 0.16);
+}
+
+.swatch.is-active {
+  border-color: var(--gold-deep);
+  box-shadow: 0 0 0 2px rgba(226, 190, 121, 0.35);
+}
+
+.swatches input[type='color'] {
+  width: 24px;
+  height: 22px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  padding: 0 2px;
+}
+
+/* ── 컷별 표정 ────────────────────────────────────────────────── */
+.cutExpr {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.cutExpr__row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 4px 8px;
+  padding: 7px 8px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #fffdf8;
+}
+
+.cutExpr__no {
+  font-family: var(--serif);
+  font-size: 11px;
+  color: var(--gold-deep);
+  padding-top: 1px;
+}
+
+.cutExpr__text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.cutExpr__text span {
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.cutExpr__text em {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.cutExpr__chips {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  padding-left: 30px;
+}
+
+.exprChip {
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 7px;
+  padding: 3px 7px;
+  font-size: 10.5px;
+  color: var(--ink-soft);
+}
+
+.exprChip.is-active {
+  background: var(--ink);
+  color: #fff8ee;
+  border-color: var(--ink);
+}
+
+.exprChip--ghost {
+  display: none;
+}
+
+/* ── CTA 빌더 ─────────────────────────────────────────────────── */
+.ctaBuilder {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.switchRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.switchRow input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--gold-deep);
+}
+
+.ctaBuilder__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ctaBuilder__row .input {
+  width: 100px;
+}
+
+.ctaBuilder__templates {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ctaTemplate {
+  text-align: left;
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 10px;
+  padding: 7px 10px;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.ctaTemplate.is-active {
+  border-color: var(--gold-deep);
+  background: rgba(226, 190, 121, 0.18);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.ctaBuilder__preview {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 12px;
+  color: var(--gold-deep);
+}
+
+/* ── 장면·움직임 ──────────────────────────────────────────────── */
+.sceneRow2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 6px;
+}
+
+.sceneChip {
+  text-align: left;
+  border: 1px solid var(--line);
+  background: #fffdf8;
+  border-radius: 11px;
+  padding: 8px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sceneChip.is-active {
+  border-color: var(--gold-deep);
+  background: rgba(226, 190, 121, 0.16);
+}
+
+.sceneChip span {
+  font-size: 14px;
+}
+
+.sceneChip strong {
+  font-size: 12px;
+}
+
+.sceneChip em {
+  font-style: normal;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.motionRow {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.motionChip {
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 10px;
+  padding: 6px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  text-align: left;
+}
+
+.motionChip strong {
+  font-size: 11.5px;
+}
+
+.motionChip em {
+  font-style: normal;
+  font-size: 9.5px;
+  color: var(--muted);
+}
+
+.motionChip.is-active {
+  border-color: var(--gold-deep);
+  background: rgba(226, 190, 121, 0.16);
+}
+
+.reelEditor__mouth {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.reelEditor__mouth input[type='range'] {
+  flex: 1;
+  min-width: 120px;
+  accent-color: var(--gold-deep);
+}
+
+.reelEditor__mouth em {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--muted);
+  min-width: 38px;
+  text-align: right;
+}
+
+/* ── 반응형 ───────────────────────────────────────────────────── */
+@media (max-width: 1180px) {
+  .reelEditor__body {
+    grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 960px) {
+  .reelEditor__body {
+    grid-template-columns: 1fr;
+  }
+  .reelEditor__stageWrap {
+    position: static;
+    max-width: 420px;
+    margin: 0 auto;
+    width: 100%;
+  }
+  .oneclick__hot {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .cloner__hero {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .cloner__flame {
+    font-size: 52px;
   }
 }

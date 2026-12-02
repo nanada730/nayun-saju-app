@@ -5,11 +5,13 @@
  */
 import type { AiSettings } from './ai';
 import type { Persona } from './types';
+import { normalizeEdit, type ReelEdit } from './editor';
 
 const KEY_PEOPLE = 'haemuri.studio.v2.people';
 const KEY_DRAFT = 'haemuri.studio.v2.draft';
 const KEY_AI = 'haemuri.studio.v2.ai';
 const KEY_STUDIO = 'haemuri.studio.v2.studio';
+const KEY_EDIT = 'haemuri.studio.v3.edit';
 
 /** 초안에는 큰 업로드 이미지를 담지 않습니다 (보관함에 저장할 때만 함께 남깁니다). */
 const DRAFT_UPLOAD_LIMIT = 400_000;
@@ -110,6 +112,14 @@ export function loadStudioTopic(): string | null {
 
 export function saveStudioTopic(packId: string): void {
   write(KEY_STUDIO, packId);
+}
+
+export function loadEdit(): ReelEdit {
+  return normalizeEdit(read<unknown>(KEY_EDIT, null));
+}
+
+export function saveEdit(edit: ReelEdit): boolean {
+  return write(KEY_EDIT, edit);
 }
 
 export function makeId(): string {

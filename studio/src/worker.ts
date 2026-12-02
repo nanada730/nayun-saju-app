@@ -3,6 +3,7 @@
  * 정적 자산(dist)은 Cloudflare가 그대로 서빙하고, /api/* 만 이 스크립트가 처리합니다.
  *
  *   GET  /api/health                 연결 상태 (TTS 키·R2·버전)
+ *   POST /api/extract-reel           터진 영상 복제기 — 제목·설명·자막 추출
  *   POST /api/tts                    Google Cloud TTS Chirp3-HD 프록시
  *   POST /api/publish/youtube        YouTube Data API v3 업로드
  *   POST /api/publish/instagram      Instagram Graph API 릴스·캐러셀
@@ -23,7 +24,9 @@ interface Env {
   STUDIO_VERSION?: string;
 }
 
-const VERSION = '2.1.0';
+const VERSION = '3.0.0';
+const UA =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36';
 const GRAPH = 'https://graph.facebook.com/v21.0';
 const THREADS = 'https://graph.threads.net/v1.0';
 
@@ -60,6 +63,216 @@ async function graphError(res: Response): Promise<string> {
   } catch {
     return `${res.status} ${res.statusText}`;
   }
+}
+
+/* ───────────────────── 터진 영상 복제기 (메타 추출) ───────────────────── */
+
+interface ExtractBody {
+  url?: string;
+}
+
+function decodeEntities(value: string): string {
+  return value
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&#(\d+);/g, (_, code: string) => String.fromCharCode(Number(code)));
+}
+
+/** 유튜브 자막(XML 또는 json3) → 문장 덩어리 */
+async function fetchCaptions(baseUrl: string): Promise<string> {
+  try {
+    const res = await fetch(baseUrl, { headers: { 'User-Agent': UA } });
+    if (!res.ok) return '';
+    const raw = await res.text();
+    if (!raw.trim()) return '';
+    let chunks: string[] = [];
+    if (raw.trim().startsWith('{')) {
+      const data = JSON.parse(raw) as { events?: { segs?: { utf8?: string }[] }[] };
+      chunks = (data.events ?? []).map((event) => (event.segs ?? []).map((seg) => seg.utf8 ?? '').join(''));
+    } else {
+      chunks = Array.from(raw.matchAll(/<text[^>]*>([\s\S]*?)<\/text>/g)).map((match) => decodeEntities(match[1].replace(/<[^>]+>/g, ' ')));
+    }
+    const lines: string[] = [];
+    let sentence = '';
+    for (const chunk of chunks) {
+      const text = chunk.replace(/\s+/g, ' ').trim();
+      if (!text || text === '\n') continue;
+      sentence = sentence ? `${sentence} ${text}` : text;
+      if (/[.!?…]$/.test(text) || sentence.length > 60) {
+        lines.push(sentence.trim());
+        sentence = '';
+      }
+    }
+    if (sentence.trim()) lines.push(sentence.trim());
+    return lines.slice(0, 40).join('\n');
+  } catch {
+    return '';
+  }
+}
+
+async function extractYoutube(url: string): Promise<Response> {
+  const id = url.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{6,})/)?.[1] ?? '';
+  if (!id) return fail(400, '유튜브 영상 ID를 찾지 못했어요.', 'youtube.com/watch?v=… 또는 /shorts/… 주소를 넣어 주세요.');
+  const watchUrl = `https://www.youtube.com/watch?v=${id}`;
+
+  let title = '';
+  let author = '';
+  let thumbnail = '';
+  try {
+    const oembed = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(watchUrl)}&format=json`, {
+      headers: { 'User-Agent': UA },
+    });
+    if (oembed.ok) {
+      const data = (await oembed.json()) as { title?: string; author_name?: string; thumbnail_url?: string };
+      title = data.title ?? '';
+      author = data.author_name ?? '';
+      thumbnail = data.thumbnail_url ?? '';
+    }
+  } catch {
+    /* oEmbed가 막혀도 아래 페이지 시도는 계속합니다. */
+  }
+
+  let description = '';
+  let transcript = '';
+  let transcriptSource: 'captions' | 'description' | 'none' = 'none';
+  try {
+    const page = await fetch(`${watchUrl}&hl=ko`, {
+      headers: { 'User-Agent': UA, 'Accept-Language': 'ko-KR,ko;q=0.9,en;q=0.8' },
+    });
+    if (page.ok) {
+      const html = await page.text();
+      if (!title) title = decodeEntities(html.match(/<meta name="title" content="([^"]+)"/)?.[1] ?? '');
+      const descRaw = html.match(/"shortDescription":"((?:[^"\\]|\\.)*)"/)?.[1];
+      if (descRaw) {
+        try {
+          description = JSON.parse(`"${descRaw}"`) as string;
+        } catch {
+          description = descRaw.replace(/\\n/g, '\n');
+        }
+      }
+      const captionsRaw = html.match(/"captionTracks":(\[[^\]]*\])/)?.[1];
+      if (captionsRaw) {
+        try {
+          const tracks = JSON.parse(captionsRaw) as { baseUrl?: string; languageCode?: string; kind?: string }[];
+          const track = tracks.find((t) => (t.languageCode ?? '').startsWith('ko')) ?? tracks[0];
+          if (track?.baseUrl) {
+            transcript = await fetchCaptions(track.baseUrl.replace(/\\u0026/g, '&'));
+            if (transcript) transcriptSource = 'captions';
+          }
+        } catch {
+          /* 자막 트랙이 깨졌으면 설명글로 */
+        }
+      }
+    }
+  } catch {
+    /* 페이지가 막혀도 oEmbed 결과는 돌려줍니다. */
+  }
+
+  if (!transcript && description) transcriptSource = 'description';
+  const usable = transcript || description;
+  if (!title && !usable) {
+    return json({
+      ok: false,
+      platform: 'youtube',
+      title: '',
+      author: '',
+      description: '',
+      transcript: '',
+      transcriptSource: 'none',
+      note: '유튜브가 이 요청을 막았어요. 영상 설명이나 대사를 아래에 직접 붙여넣어 주세요.',
+    });
+  }
+  return json({
+    ok: true,
+    platform: 'youtube',
+    title,
+    author,
+    description,
+    transcript: transcript || description,
+    transcriptSource,
+    thumbnail,
+    note:
+      transcriptSource === 'captions'
+        ? '유튜브 자막을 문장 단위로 뽑았어요.'
+        : transcriptSource === 'description'
+          ? '자막은 막혀서 영상 설명글로 대신했어요.'
+          : '제목만 가져왔어요. 대사를 붙여넣어 주세요.',
+  });
+}
+
+async function extractTiktok(url: string): Promise<Response> {
+  let title = '';
+  let author = '';
+  let thumbnail = '';
+  let ok = false;
+  try {
+    const res = await fetch(`https://www.tiktok.com/oembed?url=${encodeURIComponent(url)}`, { headers: { 'User-Agent': UA } });
+    if (res.ok) {
+      const data = (await res.json()) as { title?: string; author_name?: string; thumbnail_url?: string };
+      title = data.title ?? '';
+      author = data.author_name ?? '';
+      thumbnail = data.thumbnail_url ?? '';
+      ok = Boolean(title);
+    }
+  } catch {
+    /* 아래 안내로 */
+  }
+  if (!ok) {
+    return json({
+      ok: false,
+      platform: 'tiktok',
+      title: '',
+      author: '',
+      description: '',
+      transcript: '',
+      transcriptSource: 'none',
+      note: '틱톡이 이 영상의 공개 정보를 막았어요. 대사를 아래에 직접 붙여넣으면 똑같이 분해해 드려요.',
+    });
+  }
+  return json({
+    ok: true,
+    platform: 'tiktok',
+    title,
+    author,
+    description: title,
+    transcript: title,
+    transcriptSource: 'description',
+    thumbnail,
+    note: '틱톡은 공개 설명글까지만 열려요. 영상 속 대사는 붙여넣기로 보태 주세요.',
+  });
+}
+
+function extractInstagram(): Response {
+  return json({
+    ok: false,
+    platform: 'instagram',
+    title: '',
+    author: '',
+    description: '',
+    transcript: '',
+    transcriptSource: 'none',
+    note: '인스타그램은 로그인 없이 영상 정보를 주지 않아요. 영상 속 대사를 아래에 붙여넣으면 후킹·본론·CTA로 똑같이 나눠 드립니다.',
+  });
+}
+
+async function handleExtract(request: Request): Promise<Response> {
+  const body = await readJson<ExtractBody>(request);
+  const url = (body?.url ?? '').trim();
+  if (!url) return fail(400, '복제할 영상 주소가 비어 있어요.');
+  let host = '';
+  try {
+    host = new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return fail(400, '주소 형식이 아니에요.', 'https://로 시작하는 영상 주소를 넣어 주세요.');
+  }
+  if (/youtu\.be|youtube\.com|youtube-nocookie\.com/.test(host)) return extractYoutube(url);
+  if (/tiktok\.com/.test(host)) return extractTiktok(url);
+  if (/instagram\.com|instagr\.am/.test(host)) return extractInstagram();
+  return fail(400, '지원하지 않는 주소예요.', '유튜브·인스타그램·틱톡 주소만 복제할 수 있어요.');
 }
 
 /* ─────────────────────────────── TTS ─────────────────────────────── */
@@ -359,6 +572,9 @@ export default {
             media: Boolean(env.MEDIA),
             version: env.STUDIO_VERSION || VERSION,
           });
+        case '/api/extract-reel':
+          if (request.method !== 'POST') return fail(405, 'POST만 지원해요.');
+          return handleExtract(request);
         case '/api/tts':
           if (request.method !== 'POST') return fail(405, 'POST만 지원해요.');
           return handleTts(request, env);

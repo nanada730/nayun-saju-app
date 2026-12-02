@@ -27,6 +27,8 @@ export function OneClickStudio({
   onGoPublish,
   onCopyThread,
   onCopyYoutube,
+  onOpenCloner,
+  onOpenReel,
 }: {
   persona: Persona;
   pkg: StudioPackage | null;
@@ -38,6 +40,8 @@ export function OneClickStudio({
   onGoPublish: () => void;
   onCopyThread: () => void;
   onCopyYoutube: () => void;
+  onOpenCloner: () => void;
+  onOpenReel: () => void;
 }) {
   const quick = VIRAL_CASES.slice(0, 4);
 
@@ -59,6 +63,22 @@ export function OneClickStudio({
         <div className="hero__sign">
           <span>解</span>
           <em>해무리</em>
+        </div>
+      </section>
+
+      <section className="oneclick__hot">
+        <div className="oneclick__hotCopy">
+          <span className="tag tag--hot">NEW · 터진 영상 복제기</span>
+          <strong>🔥 터진 영상의 대사만 가져와 내 캐릭터로 다시 찍기</strong>
+          <p>릴스·쇼츠·틱톡 주소 하나면 후킹 → 본론 3~5컷 → 댓글 CTA로 쪼개 드립니다. 캐릭터는 숨 쉬고 말하고, 컷마다 표정이 바뀌는 9:16 토킹 영상으로 나옵니다.</p>
+        </div>
+        <div className="oneclick__hotActions">
+          <button type="button" className="btn btn--ink" onClick={onOpenCloner}>
+            영상 복제하기
+          </button>
+          <button type="button" className="btn btn--line" onClick={onOpenReel}>
+            릴스 편집기 열기
+          </button>
         </div>
       </section>
 

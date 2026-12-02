@@ -8,6 +8,8 @@ import { buildScenePrompt } from '../../lib/prompt';
 import { AVATARS, EXPRESSIONS } from '../../lib/styles';
 import { drawExpressionThumb, drawSceneThumb } from '../../render/expressions';
 import type { CropKey, ExpressionKey, Persona } from '../../lib/types';
+import { fitExpressions, type ReelEdit } from '../../lib/editor';
+import { CutExpressions } from '../reel/ReelControls';
 import { Field, Spinner } from '../ui';
 
 function ExpressionThumb({
@@ -75,6 +77,9 @@ export function StepPhoto({
   imageStatus,
   ai,
   onNotice,
+  edit,
+  onEditChange,
+  reelLines,
 }: {
   persona: Persona;
   update: (patch: Partial<Persona>) => void;
@@ -82,6 +87,9 @@ export function StepPhoto({
   imageStatus: 'empty' | 'loading' | 'ready' | 'missing';
   ai: AiSettings;
   onNotice: (message: string, tone?: 'ok' | 'warn') => void;
+  edit: ReelEdit;
+  onEditChange: (next: ReelEdit) => void;
+  reelLines: string[];
 }) {
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [generating, setGenerating] = useState(false);
@@ -197,8 +205,17 @@ export function StepPhoto({
         <p className="hint">정면 표정 5종을 준비했습니다. 표정을 눌러 확인해 보세요.</p>
       </Field>
 
-      <Field label="영상에 사용할 장면" hint="세로 9:16에 들어갈 구도">
-        <div className="sceneRow">
+      <Field label="컷별 표정 (토킹 영상에서 실제로 바뀝니다)" hint="대사 컷마다 기본·웃음·강조·찡그림·행복">
+        <CutExpressions
+          lines={reelLines.slice(0, 8)}
+          expressions={fitExpressions(edit.cutExpressions, reelLines.length)}
+          onChange={(next) => onEditChange({ ...edit, cutExpressions: next })}
+          compact
+        />
+        <p className="hint">1컷 경고 → 찡그림, 2컷 희망 → 웃음, 마지막 → 행복처럼 감정을 따라가게 맞춀 수 있어요.</p>
+      </Field>
+
+      <Field label="영상에 사용할 장면" hint="세로 9:16에 들어갈 구도">        <div className="sceneRow">
           <SceneThumb
             image={image}
             persona={persona}

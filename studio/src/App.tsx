@@ -3,6 +3,8 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ConceptBuilder, type StepKey } from './components/ConceptBuilder';
+import { ClonerPanel } from './components/ClonerPanel';
+import { ReelEditor } from './components/ReelEditor';
 import { OneClickStudio } from './components/OneClickStudio';
 import { PersonLibrary } from './components/PersonLibrary';
 import { PublishPanel } from './components/PublishPanel';
@@ -33,11 +35,13 @@ import {
   duplicatePersona,
   loadAiSettings,
   loadDraft,
+  loadEdit,
   loadPeople,
   makeId,
   removePersona,
   saveAiSettings,
   saveDraft,
+  saveEdit,
   upsertPersona,
 } from './lib/storage';
 import {
@@ -50,6 +54,13 @@ import {
 } from './lib/publish';
 import { AVATARS, PALETTES, STYLE_CARDS, TALK_STYLES, faceComboById, paletteById, talkById } from './lib/styles';
 import { downloadBlob, safeFilename } from './lib/recorder';
+import {
+  defaultExpressions,
+  fitExpressions,
+  hookOf,
+  linesWithCta,
+  type ReelEdit,
+} from './lib/editor';
 import {
   DEFAULT_TTS,
   loadTtsSettings,
@@ -143,6 +154,8 @@ function recommendedPersona(): Persona {
 }
 
 const TITLES: Record<ViewKey, { eyebrow: string; title: string }> = {
+  cloner: { eyebrow: 'VIRAL CLONER', title: '🔥 터진 영상 복제기' },
+  reel: { eyebrow: 'TALKING REEL', title: '🎬 토킹 릴스 편집기' },
   oneclick: { eyebrow: 'HAEMURI STUDIO', title: '딸각! 원클릭 스튜디오' },
   concept: { eyebrow: 'AI CONCEPT BUILDER', title: 'AI 컨셉 빌더 · 6단계' },
   viral: { eyebrow: 'VIRAL BANK', title: '바이럴 사례 뱅크' },
@@ -162,6 +175,7 @@ export default function App() {
   const [view, setView] = useState<ViewKey>('oneclick');
   const [persona, setPersona] = useState<Persona>(() => initialPersona());
   const [people, setPeople] = useState<Persona[]>(() => loadPeople());
+  const [edit, setEdit] = useState<ReelEdit>(() => loadEdit());
   const [ai, setAi] = useState<AiSettings>(() => loadAiSettings() ?? DEFAULT_AI_SETTINGS);
   const [tts, setTts] = useState<TtsSettings>(() => loadTtsSettings());
   const [publish, setPublish] = useState<PublishSettings>(() => loadPublishSettings() ?? DEFAULT_PUBLISH);
@@ -192,6 +206,12 @@ export default function App() {
     saveDraft(persona);
   }, [persona]);
 
+  useEffect(() => {
+    saveEdit(edit);
+  }, [edit]);
+
+  const updateEdit = useCallback((next: ReelEdit) => setEdit(next), []);
+
   const notify = useCallback((message: string, tone: 'ok' | 'warn' = 'ok') => {
     if (toastTimer.current) window.clearTimeout(toastTimer.current);
     const next = { id: Date.now(), message, tone };
@@ -210,6 +230,9 @@ export default function App() {
     return persona.script.split('\n').map((l) => l.trim()).filter(Boolean);
   }, [pkg, persona.script]);
 
+  /** 대사 + 마지막 CTA 컷 — 미리보기와 녹화가 함께 쓰는 실제 대사 목록 */
+  const reelLines = useMemo(() => linesWithCta(previewLines, edit), [previewLines, edit]);
+
   const stageTags = useMemo(
     () => (pkg ? pkg.hashtags.slice(0, 3) : concept?.keywords.slice(0, 3)),
     [pkg, concept],
@@ -223,6 +246,32 @@ export default function App() {
       conceptTitle: pkg.title,
     };
   }, [pkg, persona]);
+
+  const stageHook = useMemo(() => hookOf(edit, stagePersona.conceptTitle), [edit, stagePersona.conceptTitle]);
+
+  /** 복제기에서 뽑은 대사를 현재 캐릭터의 대본으로 올립니다. */
+  const handleUseCloneScript = useCallback(
+    (payload: { lines: string[]; hook: string; keyword: string; templateId: string; source: string }) => {
+      const ctaWords = /댓글|DM|디엠|링크|팔로우|저장/;
+      const body = payload.lines.filter((line) => !(ctaWords.test(line) && line === payload.lines[payload.lines.length - 1]));
+      setPersona((prev) => ({
+        ...prev,
+        script: body.join('\n'),
+        conceptTitle: prev.conceptTitle || payload.hook,
+        updatedAt: Date.now(),
+      }));
+      setEdit((prev) => ({
+        ...prev,
+        hookText: payload.hook,
+        cta: { enabled: true, keyword: payload.keyword, templateId: payload.templateId },
+        cutExpressions: fitExpressions(prev.cutExpressions, body.length + 1),
+      }));
+      setPkg(null);
+      setVideo(null);
+      setView('reel');
+    },
+    [],
+  );
 
   const copyText = useCallback(
     async (text: string, label: string) => {
@@ -281,6 +330,7 @@ export default function App() {
       const palette = paletteById(v.paletteId);
       const nextPersona = { ...persona, paletteId: palette.id, palette, updatedAt: Date.now() };
       setPersona(nextPersona);
+      setEdit((prev) => ({ ...prev, hookText: '' }));
       const next = packageFromViral(v, nextPersona);
       setPkg(next);
       setSelectedViral(v.id);
@@ -364,6 +414,7 @@ export default function App() {
       concept: card,
       conceptTitle: card.title,
     });
+    setEdit((prev) => ({ ...prev, hookText: '' }));
     update({
       conceptId: card.id,
       conceptTitle: card.title,
@@ -402,6 +453,7 @@ export default function App() {
   const handleNew = () => {
     clearDraft();
     setPersona(basePersona());
+    setEdit((prev) => ({ ...prev, hookText: '' }));
     setPkg(null);
     setVideo(null);
     setOpenStep('concept');
@@ -497,6 +549,26 @@ export default function App() {
       />
 
       <main className="main">
+        {view === 'cloner' ? (
+          <ClonerPanel edit={edit} onUseScript={handleUseCloneScript} onNotice={notify} />
+        ) : null}
+
+        {view === 'reel' ? (
+          <ReelEditor
+            persona={stagePersona}
+            lines={reelLines}
+            image={image}
+            fontsReady={fontsReady}
+            tags={stageTags}
+            edit={edit}
+            onEditChange={updateEdit}
+            tts={tts}
+            onNotice={notify}
+            onVideo={setVideo}
+            onBack={() => setView('oneclick')}
+          />
+        ) : null}
+
         {view === 'oneclick' ? (
           <OneClickStudio
             persona={persona}
@@ -512,6 +584,8 @@ export default function App() {
             onGoPublish={() => setView('publish')}
             onCopyThread={packageActions.copyThread}
             onCopyYoutube={packageActions.copyYoutube}
+            onOpenCloner={() => setView('cloner')}
+            onOpenReel={() => setView('reel')}
           />
         ) : null}
 
@@ -535,6 +609,9 @@ export default function App() {
             fontsReady={fontsReady}
             onGoViral={() => setView('viral')}
             onGoPublish={() => setView('publish')}
+            edit={edit}
+            onEditChange={updateEdit}
+            reelLines={reelLines}
           />
         ) : null}
 
@@ -579,16 +656,19 @@ export default function App() {
       <aside className="rightpane">
         <VideoStage
           persona={stagePersona}
-          lines={previewLines}
+          lines={reelLines}
           image={image}
           fontsReady={fontsReady}
           tags={stageTags}
+          edit={edit}
+          onEditChange={updateEdit}
           onNotice={notify}
           registerRenderer={(fn) => {
             rendererRef.current = fn;
           }}
           onVideo={setVideo}
           tts={tts}
+          onOpenEditor={() => setView('reel')}
         />
 
         <div className="sidecard">
