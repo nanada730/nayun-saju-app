@@ -3,6 +3,7 @@
  * 01 고민 · 02 이름 · 03 비디오 스타일 · 04 인물 이미지 · 05 말투·TTS · 06 딸각 패키지
  */
 import type { AiSettings } from '../lib/ai';
+import type { ExpressionImages } from '../hooks/useImageSource';
 import { AGE_BANDS, MEDIUMS, avatarById, faceComboById, talkById } from '../lib/styles';
 import type { TtsSettings } from '../lib/tts';
 import type { StudioPackage } from '../lib/package';
@@ -26,6 +27,7 @@ export function ConceptBuilder({
   update,
   ai,
   image,
+  images,
   imageStatus,
   concept,
   onPickConcept,
@@ -48,6 +50,7 @@ export function ConceptBuilder({
   update: (patch: Partial<Persona>) => void;
   ai: AiSettings;
   image: HTMLImageElement | null;
+  images?: ExpressionImages;
   imageStatus: 'empty' | 'loading' | 'ready' | 'missing';
   concept: ConceptCard | undefined;
   onPickConcept: (card: ConceptCard) => void;
@@ -151,7 +154,7 @@ export function ConceptBuilder({
       <StepCard
         index="04"
         title="AI 인물 이미지 & 장면"
-        subtitle="내장 사주 캐릭터 6종 · 직접 업로드 · 표정 5종 · 구도"
+        subtitle="대표 캐릭터 5표정 · 내장 사주 캐릭터 7종 · 직접 업로드 · 구도"
         open={step === 'photo'}
         summary={summaries.photo}
         onToggle={() => toggle('photo')}
@@ -160,6 +163,7 @@ export function ConceptBuilder({
           persona={persona}
           update={update}
           image={image}
+          images={images}
           imageStatus={imageStatus}
           ai={ai}
           onNotice={onNotice}

@@ -58,7 +58,7 @@ export function PersonLibrary({
                     <img src={persona.uploadDataUrl} alt="" />
                   ) : avatar ? (
                     <img
-                      src={avatar.src}
+                      src={avatar.profileSrc ?? avatar.src}
                       alt=""
                       onError={(event) => {
                         event.currentTarget.style.display = 'none';
@@ -69,6 +69,7 @@ export function PersonLibrary({
                 </span>
                 <span className="person__body">
                   <strong>{persona.nickname || '이름 없음'}</strong>
+                  {avatar?.featured ? <span className="person__pick">대표 캐릭터 · 5표정</span> : null}
                   <span className="person__concept">{persona.conceptTitle || '컨셉 미선택'}</span>
                   <span className="person__meta">
                     {talkById(persona.talkId).label} · {persona.palette.name} · {when(persona.updatedAt)}

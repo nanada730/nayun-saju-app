@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useReelPreview } from '../hooks/useReelPreview';
 import { downloadBlob, recordingSupported } from '../lib/recorder';
 import { frameAt, buildTimeline, renderReelVideo, type RenderedVideo } from '../lib/reel-video';
+import type { ExpressionImages } from '../hooks/useImageSource';
 import { fitExpressions, hookOf, type ReelEdit, type TextCard } from '../lib/editor';
 import { talkById } from '../lib/styles';
 import type { Persona } from '../lib/types';
@@ -26,6 +27,7 @@ export function VideoStage({
   persona,
   lines,
   image,
+  images,
   fontsReady,
   tags,
   edit,
@@ -39,6 +41,7 @@ export function VideoStage({
   persona: Persona;
   lines: string[];
   image: HTMLImageElement | null;
+  images?: ExpressionImages;
   fontsReady: boolean;
   tags?: string[];
   edit: ReelEdit;
@@ -81,6 +84,7 @@ export function VideoStage({
   const source = useMemo(
     () => ({
       image,
+      images,
       palette: persona.palette,
       nickname: persona.nickname || '해무리',
       conceptTitle: persona.conceptTitle,
@@ -94,7 +98,7 @@ export function VideoStage({
       fontsReady,
       speakingOverride,
     }),
-    [speakingOverride, image, persona.palette, persona.nickname, persona.conceptTitle, talk.label, safeLines, persona.crop, persona.expression, edit, expressions, hookText, tags, fontsReady],
+    [speakingOverride, image, images, persona.palette, persona.nickname, persona.conceptTitle, talk.label, safeLines, persona.crop, persona.expression, edit, expressions, hookText, tags, fontsReady],
   );
 
   useReelPreview(canvasRef, {

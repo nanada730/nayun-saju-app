@@ -9,6 +9,7 @@ import { fitExpressions, hookOf, type ReelEdit, type TextCard } from '../lib/edi
 import { buildTimeline, renderReelVideo, type RenderedVideo } from '../lib/reel-video';
 import { recordingSupported } from '../lib/recorder';
 import { talkById } from '../lib/styles';
+import type { ExpressionImages } from '../hooks/useImageSource';
 import type { Persona } from '../lib/types';
 import type { TtsSettings } from '../lib/tts';
 import { EXPRESSION_BADGE } from '../render/motion';
@@ -19,6 +20,7 @@ export function ReelEditor({
   persona,
   lines,
   image,
+  images,
   fontsReady,
   tags,
   edit,
@@ -31,6 +33,7 @@ export function ReelEditor({
   persona: Persona;
   lines: string[];
   image: HTMLImageElement | null;
+  images?: ExpressionImages;
   fontsReady: boolean;
   tags?: string[];
   edit: ReelEdit;
@@ -59,6 +62,7 @@ export function ReelEditor({
   const source = useMemo(
     () => ({
       image,
+      images,
       palette: persona.palette,
       nickname: persona.nickname || '해무리',
       conceptTitle: persona.conceptTitle,
@@ -71,7 +75,7 @@ export function ReelEditor({
       tags,
       fontsReady,
     }),
-    [image, persona.palette, persona.nickname, persona.conceptTitle, talk.label, safeLines, persona.crop, persona.expression, edit, expressions, hookText, tags, fontsReady],
+    [image, images, persona.palette, persona.nickname, persona.conceptTitle, talk.label, safeLines, persona.crop, persona.expression, edit, expressions, hookText, tags, fontsReady],
   );
 
   useReelPreview(canvasRef, { source, playing, manualIndex: index, onIndexChange: setIndex });

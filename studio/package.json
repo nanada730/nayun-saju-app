@@ -1,7 +1,7 @@
 {
   "name": "haemuri-studio",
   "private": true,
-  "version": "3.0.0",
+  "version": "3.1.0",
   "type": "module",
   "description": "해무리 AI 사주 자동화 스튜디오 v3 — 터진 영상 복제기 · 토킹 캐릭터 5표정 · 자막 드래그 편집 · 원클릭 릴스",
   "scripts": {

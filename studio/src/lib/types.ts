@@ -195,6 +195,12 @@ export interface Persona {
   crop: CropKey;
 }
 
+/**
+ * 표정 이미지 키 — 엔진 표정 5종(ExpressionKey)에 대표 캐릭터의 고유 표정을 더한 값.
+ * 'talking'은 표정 선택이 아니라 발화 상태, 'sharp'(단호)·'warning'(경고)은 대표 캐릭터 이미지 이름입니다.
+ */
+export type AvatarExpressionKey = ExpressionKey | 'talking' | 'sharp' | 'warning';
+
 export interface AvatarDef {
   id: string;
   label: string;
@@ -203,6 +209,12 @@ export interface AvatarDef {
   note: string;
   /** 파일이 없을 때 쓰는 대체 그라디언트 */
   fallback: [string, string];
+  /** 표정별 전용 이미지 — 있으면 캔버스 필터 대신 이 이미지를 그립니다. */
+  expressions?: Partial<Record<AvatarExpressionKey, string>>;
+  /** 1:1 프로필(프사)용 이미지 */
+  profileSrc?: string;
+  /** 대표 캐릭터(1순위 프리셋) */
+  featured?: boolean;
 }
 
 /* ─────────────────────────── 콘텐츠 산출물 ─────────────────────────── */

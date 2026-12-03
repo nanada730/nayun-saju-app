@@ -10,6 +10,8 @@ export interface ThumbOptions {
   expression: ExpressionKey;
   crop: CropKey;
   palette: Palette;
+  /** 표정 전용 이미지일 때 — 이미 표정이 담겨 있어 캔버스 필터를 걷어냅니다 */
+  dedicated?: boolean;
 }
 
 /** 5종 표정 썸네일 (정사각 240×300) */
@@ -57,7 +59,7 @@ export function drawExpressionThumb(
   ctx.beginPath();
   ctx.rect(0, 0, w, h);
   ctx.clip();
-  ctx.filter = EXPRESSION_FILTERS[options.expression];
+  ctx.filter = options.dedicated ? 'none' : EXPRESSION_FILTERS[options.expression];
   ctx.drawImage(image, dx, dy, dw, dh);
   ctx.filter = 'none';
   if (options.expression === 'happy' || options.expression === 'smile') {
@@ -106,7 +108,7 @@ export function drawSceneThumb(
     ctx.beginPath();
     ctx.rect(0, 0, w, h);
     ctx.clip();
-    ctx.filter = EXPRESSION_FILTERS[options.expression];
+    ctx.filter = options.dedicated ? 'none' : EXPRESSION_FILTERS[options.expression];
     ctx.drawImage(image, (w - dw) / 2, (h - dh) * 0.3, dw, dh);
     ctx.filter = 'none';
     ctx.restore();

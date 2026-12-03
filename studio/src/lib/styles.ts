@@ -1,11 +1,13 @@
 /**
  * styles.ts — 「03 · 성별·스타일」과 「04 · 세부 조정」의 재료.
  * 16개 스타일 카테고리 · 48장 스타일 카드 · 팬톤 기반 팔레트 8종 ·
- * 얼굴 특징 조합 30종 · 말투 4종 · 내장 아바타 6종.
+ * 얼굴 특징 조합 30종 · 말투 4종 · 내장 아바타 7종(대표 캐릭터 1순위).
  */
 import type {
   AvatarDef,
+  AvatarExpressionKey,
   ExpressionDef,
+  ExpressionKey,
   FaceCombo,
   Palette,
   StyleCard,
@@ -580,10 +582,26 @@ export const FACE_COMBOS: FaceCombo[] = [
 export const EXPRESSIONS: ExpressionDef[] = [
   { key: 'neutral', label: '정면 기본', hint: '무표정에 가까운 기본 얼굴' },
   { key: 'smile', label: '웃음', hint: '입꼬리와 눈이 함께 풀리는 웃음' },
-  { key: 'emphasis', label: '강조', hint: '눈썹이 올라가고 시선이 곧아진 표정' },
-  { key: 'frown', label: '찡그림', hint: '미간이 좁아지고 입이 굳는 표정' },
+  { key: 'emphasis', label: '강조·단호', hint: '눈썹이 올라가고 시선이 곧아진 단호한 표정' },
+  { key: 'frown', label: '찡그림·경고', hint: '미간이 좁아지고 입이 굳는 경고 표정' },
   { key: 'happy', label: '행복', hint: '눈이 접히고 광대가 올라간 표정' },
 ];
+
+/**
+ * 엔진 표정 키 → 대표 캐릭터 표정 이미지 키.
+ * 강조는 단호(sharp), 찡그림은 경고(warning) 이미지가 그대로 맞고,
+ * 행복은 전용 이미지가 없어 웃음 이미지에 밝은 색감을 얹어 씁니다.
+ */
+export const AVATAR_EXPRESSION_KEY: Record<ExpressionKey, AvatarExpressionKey> = {
+  neutral: 'neutral',
+  smile: 'smile',
+  emphasis: 'sharp',
+  frown: 'warning',
+  happy: 'smile',
+};
+
+/** 확정 대표 캐릭터(해무리) 아바타 ID — 새 인물의 1순위 기본값 */
+export const HAEMURI_AVATAR_ID = 'haemuri-hero';
 
 export const CROPS = [
   { key: 'face', label: '가까운 얼굴', hint: '9:16에서 얼굴이 크게 잡히는 구도' },
@@ -630,6 +648,23 @@ export const TALK_STYLES: TalkStyle[] = [
 ];
 
 export const AVATARS: AvatarDef[] = [
+  {
+    id: HAEMURI_AVATAR_ID,
+    label: '해무리 대표',
+    gender: 'female',
+    src: '/avatars/haemuri-neutral.webp',
+    note: '확정 캐릭터 · 5표정',
+    fallback: ['#F1E0C4', '#B92B36'],
+    expressions: {
+      neutral: '/avatars/haemuri-neutral.webp',
+      talking: '/avatars/haemuri-talking.webp',
+      smile: '/avatars/haemuri-smile.webp',
+      warning: '/avatars/haemuri-warning.webp',
+      sharp: '/avatars/haemuri-sharp.webp',
+    },
+    profileSrc: '/avatars/haemuri-profile.webp',
+    featured: true,
+  },
   { id: 'female-hanbok-navy', label: '여성 · 한복 남색', gender: 'female', src: '/avatars/female-hanbok-navy.png', note: '한옥 상담 · 단정한 결', fallback: ['#1F2A44', '#E2BE79'] },
   { id: 'female-modern-office', label: '여성 · 현대 오피스', gender: 'female', src: '/avatars/female-modern-office.png', note: '이직 · 커리어 상담', fallback: ['#3C4560', '#CFD6E4'] },
   { id: 'female-webtoon-plum', label: '여성 · 웹툰 매화', gender: 'female', src: '/avatars/female-webtoon-plum.png', note: '연애 · 감정 상담', fallback: ['#7A3B48', '#F0C9B4'] },
@@ -641,6 +676,26 @@ export const AVATARS: AvatarDef[] = [
 export function avatarById(id: string | null): AvatarDef | undefined {
   if (!id) return undefined;
   return AVATARS.find((a) => a.id === id);
+}
+
+/** 대표 캐릭터 — 새 인물의 기본값 */
+export const HERO_AVATAR: AvatarDef = AVATARS[0];
+
+/** 아바타가 표정별 전용 이미지를 갖고 있으면 그 주소를, 없으면 null을 돌려줍니다. */
+export function avatarExpressionSrc(
+  avatar: AvatarDef | undefined,
+  expression: AvatarExpressionKey,
+): string | null {
+  if (!avatar?.expressions) return null;
+  return avatar.expressions[expression] ?? null;
+}
+
+/** 엔진 표정 키로 전용 이미지 주소를 찾습니다 (행복 → 웃음 이미지 등 매핑 포함). */
+export function avatarExpressionSrcFor(
+  avatar: AvatarDef | undefined,
+  expression: ExpressionKey,
+): string | null {
+  return avatarExpressionSrc(avatar, AVATAR_EXPRESSION_KEY[expression]);
 }
 
 export function faceComboById(id: string | null): FaceCombo | undefined {

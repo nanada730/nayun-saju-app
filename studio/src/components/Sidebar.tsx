@@ -77,7 +77,7 @@ export function Sidebar({
 
       <div className="sidebar__note">
         <p>영상·카드·글은 이 브라우저에서 만들어집니다. 인물과 연동 정보는 이 기기의 저장소에만 남습니다.</p>
-        <span className="sidebar__version">해무리 스튜디오 v3.0</span>
+        <span className="sidebar__version">해무리 스튜디오 v3.1</span>
       </div>
     </aside>
   );

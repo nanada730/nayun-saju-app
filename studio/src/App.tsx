@@ -52,7 +52,7 @@ import {
   type PlatformKey,
   type PublishSettings,
 } from './lib/publish';
-import { AVATARS, PALETTES, STYLE_CARDS, TALK_STYLES, faceComboById, paletteById, talkById } from './lib/styles';
+import { AVATARS, HAEMURI_AVATAR_ID, PALETTES, STYLE_CARDS, TALK_STYLES, faceComboById, paletteById, talkById } from './lib/styles';
 import { downloadBlob, safeFilename } from './lib/recorder';
 import {
   defaultExpressions,
@@ -93,7 +93,7 @@ function basePersona(): Persona {
     palette: PALETTES[0],
     faceComboId: null,
     face: { faceShape: '', eyes: '', brows: '', lips: '', hair: '', point: '' },
-    avatarId: null,
+    avatarId: HAEMURI_AVATAR_ID,
     uploadDataUrl: null,
     talkId: TALK_STYLES[0].id,
     script: '',
@@ -106,7 +106,7 @@ function demoPersona(): Persona {
   const concept = CONCEPT_CARDS.find((c) => c.id === 'L1') ?? CONCEPT_CARDS[0];
   const style = STYLE_CARDS.find((card) => card.paletteId === 'hanji-ink') ?? STYLE_CARDS[0];
   const palette = paletteById(style.paletteId);
-  const avatar = AVATARS.find((a) => a.gender === 'female') ?? AVATARS[0];
+  const avatar = AVATARS.find((a) => a.featured) ?? AVATARS.find((a) => a.gender === 'female') ?? AVATARS[0];
   const talk = TALK_STYLES[2] ?? TALK_STYLES[0];
   const nickname = '해무리';
   return {
@@ -168,7 +168,10 @@ function initialPersona(): Persona {
   const draft = loadDraft();
   if (!draft) return demoPersona();
   const blank = !draft.conceptId && !draft.nickname.trim() && !draft.script.trim();
-  return blank ? demoPersona() : draft;
+  if (blank) return demoPersona();
+  // 인물을 아직 고르지 않은 예전 저장본은 대표 캐릭터(1순위)로 이어 줍니다.
+  if (!draft.avatarId && !draft.uploadDataUrl) return { ...draft, avatarId: HAEMURI_AVATAR_ID };
+  return draft;
 }
 
 export default function App() {
@@ -190,7 +193,7 @@ export default function App() {
   const toastTimer = useRef<number | null>(null);
   const rendererRef = useRef<(() => Promise<void>) | null>(null);
 
-  const { image, status: imageStatus } = useImageSource(persona);
+  const { image, status: imageStatus, images } = useImageSource(persona);
 
   useEffect(() => {
     let alive = true;
@@ -558,6 +561,7 @@ export default function App() {
             persona={stagePersona}
             lines={reelLines}
             image={image}
+            images={images}
             fontsReady={fontsReady}
             tags={stageTags}
             edit={edit}
@@ -595,6 +599,7 @@ export default function App() {
             update={update}
             ai={ai}
             image={image}
+            images={images}
             imageStatus={imageStatus}
             concept={concept}
             onPickConcept={handlePickConcept}
@@ -658,6 +663,7 @@ export default function App() {
           persona={stagePersona}
           lines={reelLines}
           image={image}
+          images={images}
           fontsReady={fontsReady}
           tags={stageTags}
           edit={edit}

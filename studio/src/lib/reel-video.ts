@@ -6,7 +6,7 @@ import { drawReel as renderFrame, REEL_H, REEL_W } from '../render/draw';
 import type { ReelFrameInput } from '../render/draw';
 import { downloadBlob, extensionFor, recordCanvas, safeFilename } from './recorder';
 import { narrationBlob, synthNarrationBed, type TtsSettings } from './tts';
-import type { CropKey, ExpressionKey, Palette } from './types';
+import type { AvatarExpressionKey, CropKey, ExpressionKey, Palette } from './types';
 import type { ReelEdit } from './editor';
 
 export interface RenderedVideo {
@@ -57,6 +57,8 @@ export function frameAt(timeline: Timeline, ms: number): { index: number; progre
 
 export interface ReelRenderOptions {
   image: CanvasImageSource | null;
+  /** 표정별 전용 이미지 (대표 캐릭터 5표정) */
+  images?: Partial<Record<AvatarExpressionKey, CanvasImageSource>>;
   palette: Palette;
   nickname: string;
   conceptTitle: string;
@@ -81,6 +83,7 @@ export function frameInputOf(
 ): ReelFrameInput {
   return {
     image: options.image,
+    images: options.images,
     palette: options.palette,
     nickname: options.nickname,
     conceptTitle: options.conceptTitle,

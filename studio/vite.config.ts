@@ -9,12 +9,13 @@ export default defineConfig({
     target: 'es2019',
     outDir: 'dist',
     assetsInlineLimit: 4096,
-    // Cloudflare가 index.html을 잠시 캐시해도 항상 지금 배포된 앱을 가리키도록 파일 이름을 고정합니다.
+    // index.html은 no-store로 서빙되고, 자산 이름에 해시를 붙여 새 배포가 항상 새 파일을 가리키게 합니다.
     rollupOptions: {
       output: {
-        entryFileNames: 'assets/app.js',
-        chunkFileNames: 'assets/[name].js',
-        assetFileNames: (info) => (info.name && info.name.endsWith('.css') ? 'assets/app.css' : 'assets/[name][extname]'),
+        entryFileNames: 'assets/[name]-[hash].js',
+        chunkFileNames: 'assets/[name]-[hash].js',
+        assetFileNames: (info) =>
+          info.name && info.name.endsWith('.css') ? 'assets/[name]-[hash].css' : 'assets/[name][extname]',
       },
     },
   },

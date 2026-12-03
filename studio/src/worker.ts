@@ -24,7 +24,7 @@ interface Env {
   STUDIO_VERSION?: string;
 }
 
-const VERSION = '3.0.0';
+const VERSION = '3.1.0';
 const UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36';
 const GRAPH = 'https://graph.facebook.com/v21.0';

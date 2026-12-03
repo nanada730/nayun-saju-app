@@ -8,9 +8,10 @@
  *  · 배경 시차(Parallax) + 켄번즈 카메라 무빙
  *  · 대문글·자막·CTA는 사용자가 드래그한 좌표 그대로 (textcard.ts)
  */
-import type { CropKey, ExpressionKey, Palette } from '../lib/types';
+import type { AvatarExpressionKey, CropKey, ExpressionKey, Palette } from '../lib/types';
 import type { ReelEdit } from '../lib/editor';
 import { hookOf } from '../lib/editor';
+import { AVATAR_EXPRESSION_KEY } from '../lib/styles';
 import { serifStack, sansStack } from '../lib/fonts';
 import { cameraFor, moodFor, speechEnvelope, type CameraState, type Mood } from './motion';
 import { drawAtmosphere, drawScene } from './scene';
@@ -43,6 +44,8 @@ export const PORTRAIT_BOX = { x: 90, y: 292, w: 900, h: 1010 };
 
 export interface ReelFrameInput {
   image: CanvasImageSource | null;
+  /** 표정별 전용 이미지 (대표 캐릭터 5표정) — 있으면 필터 대신 이 이미지를 씁니다 */
+  images?: Partial<Record<AvatarExpressionKey, CanvasImageSource>>;
   palette: Palette;
   nickname: string;
   conceptTitle: string;
@@ -102,13 +105,16 @@ export function portraitMapping(
   crop: CropKey,
   expression: ExpressionKey,
   box: { x: number; y: number; w: number; h: number } = PORTRAIT_BOX,
+  /** 표정 전용 이미지 — 프레임이 같은 5장을 돌려쓰므로 표정별 확대를 끕니다 */
+  dedicated = false,
 ): { dx: number; dy: number; dw: number; dh: number; mouthX: number; mouthY: number } {
   const cover = Math.max(box.w / iw, box.h / ih);
-  const zoom = (crop === 'face' ? 1.42 : 1.02) * EXPRESSION_SCALE[expression];
+  // 표정 전용 이미지(대표 캐릭터)는 머리 위 여백이 적게 그려져 있어 조금 덜 당기고 위쪽을 살립니다.
+  const zoom = dedicated ? (crop === 'face' ? 1.26 : 1.0) : (crop === 'face' ? 1.42 : 1.02) * EXPRESSION_SCALE[expression];
   const scale = cover * zoom;
   const dw = iw * scale;
   const dh = ih * scale;
-  const anchorY = crop === 'face' ? 0.2 : 0.34;
+  const anchorY = dedicated ? (crop === 'face' ? 0.1 : 0.26) : crop === 'face' ? 0.2 : 0.34;
   const dx = box.x + (box.w - dw) / 2;
   const dy = box.y + (box.h - dh) * anchorY;
   return {
@@ -119,6 +125,26 @@ export function portraitMapping(
     mouthX: dx + dw * 0.5,
     mouthY: dy + dh * 0.348,
   };
+}
+
+/**
+ * 이번 프레임에 그릴 인물 이미지를 고릅니다.
+ * 표정 전용 이미지가 있으면 그 이미지를, 말하는 중이면 입이 벌어진 talking 이미지를 씁니다.
+ * 둘 다 없으면 원본 한 장에 캔버스 필터를 걸어 표정을 흉내 냅니다.
+ */
+export function pickPortraitImage(input: {
+  image: CanvasImageSource | null;
+  images?: Partial<Record<AvatarExpressionKey, CanvasImageSource>>;
+  expression: ExpressionKey;
+  speaking: number;
+}): { image: CanvasImageSource | null; dedicated: boolean; talking: boolean } {
+  const set = input.images;
+  if (set) {
+    if (set.talking && input.speaking > 0.18) return { image: set.talking, dedicated: true, talking: true };
+    const still = set[AVATAR_EXPRESSION_KEY[input.expression]];
+    if (still) return { image: still, dedicated: true, talking: false };
+  }
+  return { image: input.image, dedicated: false, talking: false };
 }
 
 /** 입 벌림 + 턱 그림자 — 사진 위에 얹는 말하는 모션 레이어 (곱하기 합성이라 피부색을 죽이지 않습니다) */
@@ -242,17 +268,18 @@ export function drawReel(ctx: CanvasRenderingContext2D, input: ReelFrameInput): 
   ctx.clip();
 
   let mouth = { x: cx, y: box.y + box.h * 0.4 };
-  if (input.image) {
-    const iw = 'width' in input.image ? Number(input.image.width) : box.w;
-    const ih = 'height' in input.image ? Number(input.image.height) : box.h;
+  const portrait = pickPortraitImage({ image: input.image, images: input.images, expression, speaking });
+  if (portrait.image) {
+    const iw = 'width' in portrait.image ? Number(portrait.image.width) : box.w;
+    const ih = 'height' in portrait.image ? Number(portrait.image.height) : box.h;
     if (iw > 0 && ih > 0) {
-      const map = portraitMapping(iw, ih, input.crop, expression, box);
+      const map = portraitMapping(iw, ih, input.crop, expression, box, portrait.dedicated);
       mouth = {
         x: map.mouthX,
         y: map.mouthY + (edit?.mouthOffset ?? 0) * box.h,
       };
-      ctx.filter = EXPRESSION_FILTERS[expression];
-      ctx.drawImage(input.image, map.dx, map.dy, map.dw, map.dh);
+      ctx.filter = portrait.dedicated ? 'none' : EXPRESSION_FILTERS[expression];
+      ctx.drawImage(portrait.image, map.dx, map.dy, map.dw, map.dh);
       ctx.filter = 'none';
     }
   } else {
@@ -268,7 +295,8 @@ export function drawReel(ctx: CanvasRenderingContext2D, input: ReelFrameInput): 
     ctx.fillText('먼저 골라 주세요', cx, cy + 56);
   }
 
-  drawTalkingMouth(ctx, mouth, speaking, box.w, palette);
+  // 표정 전용 이미지가 있으면 그 이미지의 입이 진짜 표정입니다 — 합성 입은 얹지 않습니다.
+  if (!portrait.dedicated) drawTalkingMouth(ctx, mouth, speaking, box.w, palette);
 
   // 표정 색감 — 따뜻함/차가움을 옅게 덧입힘
   if (Math.abs(mood.warmth) > 0.05) {
